@@ -27,6 +27,9 @@ import { useUnits } from "@/lib/useUnits";
 import CampgroundsSection from "./CampgroundsSection";
 import HikedBySection from "./HikedBySection";
 import WeatherSection, { useTrailForecast } from "./WeatherSection";
+import WinterSection from "./WinterSection";
+import { useSeasonMode } from "@/lib/useSeasonMode";
+import { hideSummerStats } from "@/lib/winterTrail";
 import styles from "./page.module.css";
 
 const SEASON_LABELS: Record<SeasonalCondition["season"], string> = {
@@ -103,14 +106,22 @@ function TrailView({
   const nights = trail.typical_duration_nights;
   const [readinessOpen, setReadinessOpen] = useState(false);
   const hasLocation = trail.latitude != null && trail.longitude != null;
+  // Winter: the season, or the Explore toggle on Winter (lib/useSeasonMode).
+  const winter = useSeasonMode().mode === "winter";
+  // A partial winter route: the summer figures would describe the wrong outing.
+  const winterRouteOnly = hideSummerStats(trail, winter);
 
   const stats: StatItem[] = [];
-  const distance = formatTrailDistance(trail.distance_km, trail.route_type, units);
-  if (distance) stats.push({ label: "Distance", value: distance });
-  const gain = formatTrailElevation(trail.elevation_gain_m, units);
-  if (gain) stats.push({ label: "Elevation gain", value: gain });
-  const highPoint = formatTrailElevation(trail.max_elevation_m, units);
-  if (highPoint) stats.push({ label: "High point", value: highPoint });
+  if (winterRouteOnly) {
+    stats.push({ label: "Winter route", value: "Shorter: see below" });
+  } else {
+    const distance = formatTrailDistance(trail.distance_km, trail.route_type, units);
+    if (distance) stats.push({ label: "Distance", value: distance });
+    const gain = formatTrailElevation(trail.elevation_gain_m, units);
+    if (gain) stats.push({ label: "Elevation gain", value: gain });
+    const highPoint = formatTrailElevation(trail.max_elevation_m, units);
+    if (highPoint) stats.push({ label: "High point", value: highPoint });
+  }
   if (nights != null) {
     stats.push({ label: "Typical trip", value: tripLengthLabel(nights) });
   }
@@ -185,6 +196,8 @@ function TrailView({
           <p className={styles.muted}>We don&apos;t have a description for this trail yet.</p>
         )}
       </section>
+
+      {winter && <WinterSection trail={trail} units={units} className={styles.section} />}
 
       <HikedBySection
         trailId={trail.id}

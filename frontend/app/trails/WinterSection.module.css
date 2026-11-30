@@ -1,0 +1,182 @@
+.winter {
+  padding: 1.25rem 1.25rem 1.4rem;
+  border: 1px solid color-mix(in srgb, #3b6b8f 30%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, #3b6b8f 6%, var(--color-cream));
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--color-dark-olive);
+}
+
+.title svg {
+  color: #2f5a78;
+}
+
+.subtitle {
+  margin: 1.4rem 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.lead {
+  margin-bottom: 0.5rem;
+  line-height: 1.55;
+}
+
+.activities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #3b6b8f 14%, var(--color-cream));
+  color: #24465f;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.note {
+  margin-top: 0.5rem;
+  line-height: 1.55;
+}
+
+.aside {
+  color: var(--color-muted-text);
+}
+
+.ates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.atesLabel {
+  font-weight: 600;
+}
+
+/* Colour plus the text label: never colour alone. */
+.atesBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.atesBadge[data-exposure="none"],
+.atesBadge[data-exposure="simple"] {
+  background: #e3efdf;
+  border-color: #6f9a62;
+  color: #2e4a26;
+}
+
+.atesBadge[data-exposure="challenging"] {
+  background: #dfe9f3;
+  border-color: #4f78a0;
+  color: #1f3a55;
+}
+
+.atesBadge[data-exposure="complex"] {
+  background: #2b2b2b;
+  border-color: #2b2b2b;
+  color: #ffffff;
+}
+
+.atesBadge[data-exposure="unknown"] {
+  background: #fbeccf;
+  border-color: #c48a2a;
+  color: #5a3a06;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+}
+
+.fact {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, white 60%, transparent);
+}
+
+.fact dt {
+  font-size: 0.78rem;
+  color: var(--color-muted-text);
+}
+
+.fact dd {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.source,
+.muted {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--color-muted-text);
+}
+
+.source a,
+.links a,
+.forecast a {
+  color: var(--color-rust-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.forecast {
+  margin-top: 1.4rem;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid #c48a2a;
+  border-radius: 0.5rem;
+  background: #fff7e6;
+  line-height: 1.5;
+}
+
+.forecastTitle {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.forecastLink {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 1rem;
+}
+
+.disclaimer {
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--color-muted-text);
+}
+
+.links {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.1rem;
+}
