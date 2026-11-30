@@ -265,6 +265,39 @@ Supabase dashboard settings (email confirmation, redirect URLs, password
 policy, SMTP) are listed in
 [docs/supabase-and-accounts.md](docs/supabase-and-accounts.md#required-supabase-dashboard-settings-hosted-project).
 
+## Performance
+
+Lighthouse, mobile (simulated slow 4G and 4x CPU), median of 3 runs against
+production:
+
+| Page | Before (2026-11-23) | After (2026-11-30) |
+| --- | --- | --- |
+| `/` | 90, LCP 3.6 s | 91, LCP 3.5 s |
+| `/trail-list` (Explore) | 77, LCP 5.9 s | 76, LCP 6.1 s |
+| `/trails/lake-agnes-tea-house` | 82, LCP 5.0 s | 88, LCP 3.8 s |
+
+Accessibility, Best Practices and SEO are 100 on all three. (`/activity`
+scores 66 for SEO on purpose: robots.txt keeps the social feed out of search,
+because profiles only reach search engines when their owner opts in.)
+
+What changed:
+
+- **Trail page:** the hero and avatars go through `next/image` (AVIF, then
+  WebP), sized for each screen: a phone gets a ~27 KB AVIF hero instead of a
+  197 KB WebP. Trail photos also have a ~1000 px rendition
+  (`trail_photos.medium_path`).
+- **Explore:** the server sends the first 24 cards (`FIRST_CARDS`) and the
+  rest render right after; only the first card's photo is high priority;
+  the browser preconnects to Supabase Storage; the heading font isn't
+  preloaded.
+- **Everywhere:** Sentry's tracing code is compiled out of the frontend
+  (errors are still reported); fonts are served from the repo
+  (`next/font/local`, see `app/fonts.ts`).
+
+Explore's simulated score is limited by framework JavaScript and
+supabase-js (see Known follow-ups); its real first paint, the
+server-rendered first photo, is about 0.45 s unthrottled.
+
 ## Testing
 
 ```bash
