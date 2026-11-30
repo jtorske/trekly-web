@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Caveat } from "next/font/google";
 import type { ReactNode } from "react";
+import { handVariable } from "./fonts";
 
 // Handwriting for journal notes and polaroid captions; loaded only here.
-const hand = Caveat({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-hand", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Trail Journal",
@@ -11,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function JournalLayout({ children }: { children: ReactNode }) {
-  return <div className={`${hand.variable} flex flex-1 flex-col`}>{children}</div>;
+  return <div className="flex flex-1 flex-col" style={handVariable}>{children}</div>;
 }

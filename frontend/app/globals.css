@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+/* Size-matched stand-ins shown while the brand fonts load (app/fonts.ts):
+   the exact overrides next/font/google generated, so text keeps the same
+   line breaks and height when the real font swaps in. */
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Times New Roman");
+  ascent-override: 84.71%;
+  descent-override: 22.09%;
+  line-gap-override: 0%;
+  size-adjust: 115.45%;
+}
+
+@font-face {
+  font-family: "DM Sans Fallback";
+  src: local("Arial");
+  ascent-override: 94.9%;
+  descent-override: 29.66%;
+  line-gap-override: 0%;
+  size-adjust: 104.53%;
+}
+
+@font-face {
+  font-family: "Caveat Fallback";
+  src: local("Arial");
+  ascent-override: 124.77%;
+  descent-override: 38.99%;
+  line-gap-override: 0%;
+  size-adjust: 76.94%;
+}
+
 :root {
   --color-olive: #606c38;
   --color-dark-olive: #283618;

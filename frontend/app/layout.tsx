@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { preconnect } from "react-dom";
-import { Fraunces, DM_Sans } from "next/font/google";
 import "./globals.css";
+import { fontVariables } from "./fonts";
 import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "@/components/AuthProvider";
 import Navbar from "@/components/Navbar";
@@ -16,28 +16,9 @@ import OnboardingGate from "@/components/OnboardingGate";
 import PageMemory from "@/components/PageMemory";
 import { isIndexable, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
-// Display/heading font: organic, editorial character that complements the
-// hand-drawn Trekly logo. UI/body font: clean and highly readable so the
-// interface itself doesn't compete with it. Loaded once here so every page
-// inherits the same typography without re-importing fonts per page.
-const display = Fraunces({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-display",
-  display: "swap",
-  // Not preloaded: its two files (~80 KB) would share a phone's bandwidth
-  // with Explore's first photo (the LCP). Headings show in the size-matched
-  // fallback for a moment, then swap. The body font below stays preloaded.
-  preload: false,
-});
-
-const sans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans",
-  display: "swap",
-});
+// Display/heading font (Fraunces): organic, editorial character that
+// complements the hand-drawn Trekly logo. UI/body font (DM Sans): clean and
+// highly readable. Both are served from the repo; see app/fonts.ts.
 
 // Search Console is already verified for the production domain with this
 // token; GOOGLE_SITE_VERIFICATION (Vercel env var) overrides it when set.
@@ -74,7 +55,7 @@ export default function RootLayout({
   // is found (saves a DNS + TCP + TLS round trip on Explore's first photo).
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL);
   return (
-    <html lang="en" className={`h-full ${display.variable} ${sans.variable}`}>
+    <html lang="en" className="h-full" style={fontVariables}>
       <body className="flex min-h-full flex-col overflow-x-hidden">
         <AuthProvider>
           <Navbar />
