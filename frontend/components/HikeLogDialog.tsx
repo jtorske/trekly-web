@@ -10,6 +10,7 @@ import { partsLabel } from "@/lib/moderation";
 import { useAuth } from "./AuthProvider";
 import { HIKE_NOTE_MAX, type HikeLog, type HikeLogInput } from "@/lib/hikeLogsApi";
 import { fromMinutes, toMinutes } from "@/lib/hikeDuration";
+import { ACTIVITY_OPTIONS, activityChoice, activityToSave, type ActivityType } from "@/lib/hikeActivity";
 import { undatedLabel } from "@/lib/hikeDate";
 import { VERIFIED_LABEL } from "./VerifiedCheck";
 import { PHOTO_ACCEPT, PHOTO_HINT, PREPARING_PHOTO, photoProblemMessage } from "@/lib/photoPrep";
@@ -57,6 +58,8 @@ export default function HikeLogDialog({
   const [undated, setUndated] = useState(entry ? entry.hiked_on === null : false);
   const dateChanged = entry?.verified && (undated || date !== entry.hiked_on);
   const [note, setNote] = useState(entry?.note ?? "");
+  const [activity, setActivity] = useState<ActivityType>(activityChoice(entry?.activity_type));
+  const activityId = useId();
   const savedTime = fromMinutes(entry?.duration_minutes);
   const [hours, setHours] = useState(savedTime.hours);
   const [minutes, setMinutes] = useState(savedTime.minutes);
@@ -118,6 +121,7 @@ export default function HikeLogDialog({
         hiked_on: undated ? null : date,
         note: note.trim() || null,
         duration_minutes: duration === "invalid" ? (entry?.duration_minutes ?? null) : duration,
+        activity_type: activityToSave(activity),
         photo_path: photoPath,
         // Only sent when it can take effect (or to take a post down); never from a post's own Edit.
         ...(!post && (shareAllowed || (entry?.shared && !share)) ? { share } : {}),
@@ -207,6 +211,24 @@ export default function HikeLogDialog({
               This hike is {VERIFIED_LABEL.toLowerCase()}. Changing its date removes the check.
             </span>
           )}
+        </div>
+
+        <div className={ui.field}>
+          <label htmlFor={activityId} className={ui.label}>
+            Activity
+          </label>
+          <select
+            id={activityId}
+            className={ui.input}
+            value={activity}
+            onChange={(event) => setActivity(event.target.value as ActivityType)}
+          >
+            {ACTIVITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <fieldset className={ui.field} aria-describedby={`${timeId}-hint`}>

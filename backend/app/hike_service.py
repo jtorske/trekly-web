@@ -42,6 +42,8 @@ class NewHike:
     photo_path: str | None = None
     # "Time on trail" in minutes, for Trekly Guide's pace.
     duration_minutes: int | None = None
+    # hike / winter_hike / snowshoe / xc_ski; None = a hike.
+    activity_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,7 @@ def _insert(db: Session, user_id: UUID, hikes: list[NewHike]) -> list[UUID]:
         return HikeLog(
             user_id=user_id, trail_id=hike.trail_id, hiked_on=hike.hiked_on, note=hike.note, photo_path=hike.photo_path,
             duration_minutes=hike.duration_minutes,
+            activity_type=hike.activity_type,
         )
 
     for hike in hikes:

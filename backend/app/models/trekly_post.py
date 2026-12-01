@@ -32,7 +32,7 @@ from sqlalchemy.types import JSON
 
 from app.database import Base
 
-POST_TYPES = ("trending", "spotlight", "new_on_trekly", "roundup", "fun_fact", "conditions")
+POST_TYPES = ("trending", "spotlight", "new_on_trekly", "roundup", "fun_fact", "conditions", "winter_pick")
 DRAFT_STATUSES = ("draft", "scheduled", "published", "rejected", "expired")
 WRITERS = ("template", "ai", "admin")
 MAX_FACT_TEXT = 400

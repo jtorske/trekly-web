@@ -33,6 +33,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.season import by_date as season_by_date
 from app.catalog.presenters import effective_weight
 from app.milestones_config import (
     ACTIVE, BIG_THREE_SLOTS, CATEGORIES, CORE_SLOT_CATEGORIES, TIER_POINTS, WORN_BY_DEFAULT, Milestone,
@@ -57,6 +58,8 @@ class Hike:
     verified: bool = False
     # The track's own nights (overnight GPX), overriding the trail's typical nights.
     track_nights: int | None = None
+    # hike / winter_hike / snowshoe / xc_ski as logged; None = a hike.
+    activity_type: str | None = None
 
     @property
     def nights(self) -> int:
@@ -249,6 +252,21 @@ def in_months(facts: Facts, months: Iterable[int]) -> Result:
     return Result(earned=any(month in months for _, month in _months(facts)))
 
 
+def activity(facts: Facts, types: Iterable[str], goal: int = 1) -> Result:
+    """Outings logged as one of `types` (hike_logs.activity_type)."""
+    types = set(types)
+    return _count(sum(1 for hike in facts.hikes if hike.activity_type in types), goal)
+
+
+def winter_trail(facts: Facts) -> Result:
+    """A dated outing in winter (app/season.py) on a trail the parks list for
+    winter use. Undated hikes can't count: the date is what makes it winter."""
+    return Result(earned=any(
+        hike.trail.winter_activities and any(season_by_date(day) == "winter" for day in hike.days())
+        for hike in facts.hikes
+    ))
+
+
 def seasons(facts: Facts, seasons: dict[str, Iterable[int]]) -> Result:
     hiked = {month for _, month in _months(facts)}
     return _count(sum(1 for months in seasons.values() if hiked & set(months)), len(seasons))
@@ -341,7 +359,8 @@ RULES: dict[str, Callable[..., Result]] = {
     for rule in (
         hikes, every_trail, trip_nights, total_nights, distance, longest, climb_one, high_point, total_gain,
         regions, parks_all, provinces, any_province, every_group, park_complete, less_popular, most_popular,
-        difficulties, difficulty, route_type, tagged_in_window, in_months, seasons, consecutive_months,
+        difficulties, difficulty, route_type, tagged_in_window, in_months, activity, winter_trail, seasons,
+        consecutive_months,
         calendar_months, consecutive_days, same_day, on_date, notes, photos, plans, alerts, alert_notified,
         setup_core, base_weight,
     )
@@ -518,7 +537,7 @@ def hike_fact(log: HikeLog) -> Hike:
     """One journal entry as the rules read it (its trail must be loaded)."""
     return Hike(
         log.trail, log.hiked_on, bool(log.note), bool(log.photo_path), log.created_at.date(),
-        verified=bool(log.verified), track_nights=log.nights,
+        verified=bool(log.verified), track_nights=log.nights, activity_type=log.activity_type,
     )
 
 

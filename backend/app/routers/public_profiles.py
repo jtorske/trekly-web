@@ -52,7 +52,7 @@ from app.routers.activity import optional_user, profile_activity_count
 from app.routers.availability import get_today
 from app.routers.me_gear import _item_query
 from app.schemas.gear import CapacityOut, CategoryRef, ProductSummaryOut, VariantOut, WeightOut
-from app.schemas.trail import TrailListItemOut
+from app.schemas.trail import ActivityType, TrailListItemOut
 from app.streaks import Streak, current_on, earliest_today
 
 router = APIRouter(prefix="/api/profiles", tags=["public profiles"])
@@ -75,6 +75,9 @@ class PublicJournalEntry(BaseModel):
     photo_path: str | None
     # Matched against a GPS track.
     verified: bool
+    # hike / winter_hike / snowshoe / xc_ski; null for a plain hike, and
+    # always null when the owner hides dates (it would reveal the season).
+    activity_type: ActivityType | None = None
 
 
 class PublicJournal(BaseModel):
@@ -215,6 +218,8 @@ def _journal(db: Session, owner: UUID, hide_dates: bool) -> PublicJournal:
                 note=log.note,
                 photo_path=log.photo_path,
                 verified=bool(log.verified),
+                # A winter activity gives the season away, so it hides with the dates.
+                activity_type=None if hide_dates else log.activity_type,
             )
             for log in logs
         ],

@@ -107,3 +107,43 @@ export function hideSummerStats(
 ): boolean {
   return winter && Boolean(trail.winter_route_ends) && (trail.winter_activities ?? []).length > 0;
 }
+
+export interface KitItem {
+  key: string;
+  label: string;
+  /** Why it's on the list, in a few words. */
+  why: string;
+  /** Gear catalogue subcategories with matching products; empty when the catalogue has none yet. */
+  categories: string[];
+}
+
+/**
+ * The winter kit for a trail: always traction, poles, warm layers, toque and
+ * gloves, and a headlamp; snowshoes when the park lists it for snowshoeing;
+ * avalanche rescue gear (and the training to use it) when the trail is rated
+ * Challenging or Complex.
+ */
+export function winterKit(trail: Pick<TrailDetail, "winter_activities" | "avalanche_exposure">): KitItem[] {
+  const kit: KitItem[] = [
+    { key: "traction", label: "Traction: microspikes or ice cleats", why: "Packed and icy trails", categories: [] },
+  ];
+  if ((trail.winter_activities ?? []).includes("snowshoe")) {
+    kit.push({ key: "snowshoes", label: "Snowshoes", why: "Deep or unpacked snow", categories: [] });
+  }
+  kit.push(
+    { key: "poles", label: "Poles with snow baskets", why: "Balance on snow and ice", categories: ["trekking-poles"] },
+    { key: "layers", label: "Insulated jacket and warm base layers", why: "Cold stops and wind", categories: ["insulation", "base-layers"] },
+    { key: "hands-head", label: "Toque, gloves or mitts", why: "Wind chill", categories: ["headwear-gloves"] },
+    { key: "headlamp", label: "Headlamp", why: "Short days", categories: ["lighting"] },
+  );
+  const exposure = exposureOf(trail);
+  if (exposure === "challenging" || exposure === "complex") {
+    kit.push({
+      key: "avalanche",
+      label: "Avalanche transceiver, probe and shovel, and the training to use them",
+      why: "Rated avalanche terrain",
+      categories: [],
+    });
+  }
+  return kit;
+}

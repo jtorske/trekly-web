@@ -123,7 +123,7 @@ def release_lock(db: Session, now: datetime, result: str) -> None:
 # Types that always wait for a person: spotlights recommend a trail for the
 # season (in winter, a winter trail), so someone checks each one first. No
 # config value or admin toggle can turn their auto-publish on.
-ALWAYS_REVIEWED = frozenset({"spotlight"})
+ALWAYS_REVIEWED = frozenset({"spotlight", "winter_pick"})
 
 
 def auto_publish_settings(db: Session, config: PostsConfig) -> dict[str, bool]:

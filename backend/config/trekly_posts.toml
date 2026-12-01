@@ -79,6 +79,16 @@ expires_after_days = 3
 min_hikers = 5
 min_hikes = 8
 
+[types.winter_pick]
+enabled = true
+# A weekly winter trail suggestion, in winter only (app/season.py). Always
+# reviewed on /admin/trekly-posts (ALWAYS_REVIEWED), and posted word for
+# word: the safety reminder is part of the text.
+auto_publish = false
+days = ["fri"]
+ai = false
+expires_after_days = 6
+
 [types.fun_fact]
 enabled = true
 # Facts go to the review queue on /admin/trekly-posts before they post.

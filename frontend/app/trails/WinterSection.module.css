@@ -180,3 +180,34 @@
   gap: 0.35rem;
   padding-left: 1.1rem;
 }
+
+.kit {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.kitItem {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, white 60%, transparent);
+}
+
+.kitLabel {
+  font-weight: 700;
+}
+
+.kitWhy,
+.kitExamples {
+  font-size: 0.85rem;
+  color: var(--color-muted-text);
+}
+
+.kitExamples a {
+  color: var(--color-rust-text);
+  font-weight: 600;
+  text-decoration: underline;
+}

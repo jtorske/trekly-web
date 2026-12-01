@@ -8,6 +8,7 @@ import {
   hideSummerStats,
   showAvalancheForecast,
   winterActivityNames,
+  winterKit,
   winterLinks,
 } from "./winterTrail.ts";
 
@@ -84,4 +85,16 @@ test("a park's Parks Canada conditions page fills in when the trail has no repor
   assert.equal(own.filter((l) => l.href.includes("etat-sentiers")).length, 0);
   assert.equal(winterLinks({ park_name: "Kootenay National Park", province_code: "BC", avalanche_exposure: "unknown" })[0].label,
     "DriveBC road conditions");
+});
+
+test("the winter kit: always the basics, snowshoes and avalanche gear only when they apply", () => {
+  const keys = (trail: Parameters<typeof winterKit>[0]) => winterKit(trail).map((k) => k.key);
+  assert.deepEqual(keys({ winter_activities: ["winter_hike"], avalanche_exposure: "simple" }),
+    ["traction", "poles", "layers", "hands-head", "headlamp"]);
+  assert.ok(keys({ winter_activities: ["snowshoe"], avalanche_exposure: "unknown" }).includes("snowshoes"));
+  assert.ok(keys({ winter_activities: [], avalanche_exposure: "challenging" }).includes("avalanche"));
+  assert.ok(keys({ winter_activities: [], avalanche_exposure: "complex" }).includes("avalanche"));
+  assert.ok(!keys({ winter_activities: [], avalanche_exposure: "unknown" }).includes("avalanche"));
+  const avalanche = winterKit({ avalanche_exposure: "complex" }).find((k) => k.key === "avalanche")!;
+  assert.match(avalanche.label, /training/);
 });

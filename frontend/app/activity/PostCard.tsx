@@ -1,5 +1,6 @@
 "use client";
 
+import { activityLabel } from "@/lib/hikeActivity";
 import { useState } from "react";
 import Link from "next/link";
 import { ExternalLink, EyeOff, Flag, Hand, MessageCircle, MessageCircleOff, Pencil, Sparkles, Trash2 } from "lucide-react";
@@ -185,6 +186,7 @@ export default function PostCard({
         <span className={styles.meta}>
           @{post.author.username}
           {when && <> · {when}</>}
+          {activityLabel(post.hike?.activity_type) && <> · {activityLabel(post.hike?.activity_type)}</>}
           {post.edited && (
             <>
               {" · "}

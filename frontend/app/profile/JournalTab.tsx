@@ -1,5 +1,6 @@
 "use client";
 
+import { activityLabel } from "@/lib/hikeActivity";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import TrailBadge from "@/components/TrailBadge";
@@ -116,9 +117,16 @@ export default function JournalTab({
                   {hike.verified && <> <VerifiedCheck /></>}
                 </span>
                 {hike.hiked_on ? (
-                  <span className={styles.stampDate}>{formatHikeDate(hike.hiked_on)}</span>
+                  <span className={styles.stampDate}>
+                    {formatHikeDate(hike.hiked_on)}
+                    {activityLabel(hike.activity_type) && <> · {activityLabel(hike.activity_type)}</>}
+                  </span>
                 ) : (
-                  undatedCaption && <span className={styles.stampDate}>{undatedCaption}</span>
+                  (undatedCaption || activityLabel(hike.activity_type)) && (
+                    <span className={styles.stampDate}>
+                      {[undatedCaption, activityLabel(hike.activity_type)].filter(Boolean).join(" · ")}
+                    </span>
+                  )
                 )}
               </Link>
             </li>

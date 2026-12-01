@@ -28,6 +28,8 @@ MAX_NOTE_LENGTH = 500
 # "Time on trail", minutes: 10 minutes up to two weeks.
 MIN_DURATION_MINUTES = 10
 MAX_DURATION_MINUTES = 14 * 24 * 60
+# What the outing was (migration c5a8e2f7d3b9); null reads as "hike".
+ACTIVITY_TYPES = ("hike", "winter_hike", "snowshoe", "xc_ski")
 
 
 class HikeLog(Base):
@@ -49,6 +51,10 @@ class HikeLog(Base):
         CheckConstraint(
             "not verified or (hiked_on is not null and match_score is not null)", name="hike_logs_verified_check"
         ),
+        CheckConstraint(
+            "activity_type is null or activity_type in ('hike', 'winter_hike', 'snowshoe', 'xc_ski')",
+            name="hike_logs_activity_type_check",
+        ),
     )
 
     id = Column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -63,6 +69,8 @@ class HikeLog(Base):
     # Optional "Time on trail" the owner entered, start to finish. Owner-only:
     # Trekly Guide compares it with the trail's estimate for their pace.
     duration_minutes = Column(Integer)
+    # hike / winter_hike / snowshoe / xc_ski, chosen when logging; null = hike.
+    activity_type = Column(Text)
     # Matched against a GPS track (the track itself is never kept).
     verified = Column(Boolean, nullable=False, default=False, server_default="false")
     # 0-1: how much of the trail's route the track covered.

@@ -385,6 +385,31 @@ def conditions(ctx: GenContext) -> Candidate | None:
     return None
 
 
+# --- Winter pick -------------------------------------------------------------
+
+def winter_pick(ctx: GenContext) -> Candidate | None:
+    """Once a week in winter: a trail the parks list for winter use, a
+    different one each week. Reviewed before it goes out (ALWAYS_REVIEWED);
+    never says terrain is safe."""
+    if season_rules.by_date(ctx.today) != "winter":
+        return None
+    week = _iso_week(ctx.today)
+    key = f"winter_pick:{week}"
+    if ctx.key_used(key):
+        return None
+    options = [t for t in ctx.db.scalars(_live(ctx.db).order_by(Trail.popularity_rank, Trail.name)).all()
+               if t.winter_activities and t.id not in ctx.excluded_trails]
+    if not options:
+        return None
+    trail = options[ctx.today.isocalendar().week % len(options)]
+    body = (f"A winter pick for the week: {trail.name} in {place_of(trail)}, listed for "
+            f"{activities_phrase(trail.winter_activities)} in winter. {winter_stats(trail)} "
+            "Check trail conditions and the avalanche forecast before you go.")
+    return Candidate("winter_pick", key, body,
+                     trail_data(trail) | {"reason": "winter", "winter_activities": list(trail.winter_activities)},
+                     trail_id=trail.id)
+
+
 GENERATORS: dict[str, Callable[[GenContext], Candidate | None]] = {
     "conditions": conditions,
     "trending": trending,
@@ -392,6 +417,7 @@ GENERATORS: dict[str, Callable[[GenContext], Candidate | None]] = {
     "new_on_trekly": new_on_trekly,
     "roundup": roundup,
     "fun_fact": fun_fact,
+    "winter_pick": winter_pick,
 }
 
 

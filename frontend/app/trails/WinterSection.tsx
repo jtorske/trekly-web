@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { MountainSnow, Snowflake, TriangleAlert } from "lucide-react";
 import AtesInfo from "@/components/AtesInfo";
 import { WINTER_ACTIVITY_ICONS } from "@/components/WinterBadge";
+import Link from "next/link";
+import { popularProducts, type ProductSummary } from "@/lib/gearApi";
 import { getSnowConditions, type SnowConditions } from "@/lib/snowConditions";
 import type { TrailDetail, WinterActivity } from "@/lib/trailsApi";
 import { formatElevation, formatSnow, formatTemperature, formatWind, type UnitSystem } from "@/lib/units";
@@ -16,7 +18,9 @@ import {
   WINTER_ACTIVITY_NAMES,
   exposureOf,
   showAvalancheForecast,
+  winterKit,
   winterLinks,
+  type KitItem,
 } from "@/lib/winterTrail";
 import styles from "./WinterSection.module.css";
 
@@ -83,6 +87,54 @@ function SnowFacts({ state, units }: { state: SnowState; units: UnitSystem }) {
         </a>{" "}
         (CC BY 4.0).
       </p>
+    </>
+  );
+}
+
+/** Popular catalogue products for the kit's categories, one per category; empty on any failure. */
+function useKitProducts(kit: KitItem[]): Map<string, ProductSummary> {
+  const categories = [...new Set(kit.flatMap((item) => item.categories))].sort();
+  const key = categories.join(",");
+  const [found, setFound] = useState<{ key: string; byCategory: Map<string, ProductSummary> } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+    popularProducts(key.split(","), 12, controller.signal)
+      .then((products) => {
+        const byCategory = new Map<string, ProductSummary>();
+        for (const product of products) {
+          if (!byCategory.has(product.category.slug)) byCategory.set(product.category.slug, product);
+        }
+        setFound({ key, byCategory });
+      })
+      .catch(() => setFound({ key, byCategory: new Map() }));
+    return () => controller.abort();
+  }, [key]);
+  return found?.key === key ? found.byCategory : new Map();
+}
+
+function WinterKit({ kit }: { kit: KitItem[] }) {
+  const products = useKitProducts(kit);
+  return (
+    <>
+      <h3 className={styles.subtitle}>Winter kit</h3>
+      <ul className={styles.kit}>
+        {kit.map((item) => {
+          const examples = item.categories.map((c) => products.get(c)).filter((p): p is ProductSummary => Boolean(p));
+          return (
+            <li key={item.key} className={styles.kitItem}>
+              <span className={styles.kitLabel}>{item.label}</span>
+              <span className={styles.kitWhy}>{item.why}</span>
+              {examples.length > 0 && (
+                <span className={styles.kitExamples}>
+                  In the gear catalogue: {examples.map((p) => p.display_name).join(", ")}.{" "}
+                  <Link href="/gear">Add to my gear</Link>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }
@@ -188,6 +240,8 @@ export default function WinterSection({
           <p className={styles.disclaimer}>{AVALANCHE_DISCLAIMER}</p>
         </div>
       )}
+
+      <WinterKit kit={winterKit(trail)} />
 
       {links.length > 0 && (
         <>

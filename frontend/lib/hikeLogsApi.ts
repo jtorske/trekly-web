@@ -1,3 +1,4 @@
+import type { ActivityType } from "./hikeActivity";
 import { apiFetch } from "./api";
 import type { ReviewState } from "./moderation";
 import type { Tier } from "./milestones";
@@ -17,6 +18,8 @@ export interface HikeLog {
   nights: number | null;
   /** "Time on trail" in minutes; private to the owner. */
   duration_minutes?: number | null;
+  /** What the outing was; null is a plain hike. */
+  activity_type?: ActivityType | null;
   logged_at: string;
   updated_at: string;
   /** Posted to the Activity feed. */
@@ -32,6 +35,8 @@ export interface HikeLogInput {
   photo_path: string | null;
   /** Minutes on trail; left out keeps the saved time, null clears it. */
   duration_minutes?: number | null;
+  /** What the outing was; left out keeps the saved one, null is a plain hike. */
+  activity_type?: ActivityType | null;
   /** "Share to Activity": true posts it, false removes its post, left out changes nothing. */
   share?: boolean;
 }

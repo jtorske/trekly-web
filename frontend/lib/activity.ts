@@ -1,3 +1,4 @@
+import type { ActivityType } from "./hikeActivity";
 import type { ReviewState } from "./moderation";
 import type { AccountLabel } from "./accountLabels";
 import type { FollowState } from "./follows";
@@ -52,6 +53,8 @@ export interface ActivityPost {
     note: string | null;
     photo_path: string | null;
     verified: boolean;
+    /** What the outing was; null for a plain hike. */
+    activity_type?: ActivityType | null;
   } | null;
   /** A post from the official Trekly account. */
   announcement?: {

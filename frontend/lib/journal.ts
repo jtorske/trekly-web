@@ -1,3 +1,4 @@
+import type { ActivityType } from "./hikeActivity";
 import type { HikeLog } from "./hikeLogsApi";
 import type { TrailListItem } from "./trailsApi";
 import { milestoneSpreads, type Milestones, type MilestoneSpread } from "./milestones.ts";
@@ -206,7 +207,14 @@ export function hikedInGroup(group: JournalGroup, hiked: { has: (id: string) => 
 export const CATALOGUE_SIZE = 145;
 
 /** A hike as the profile sees it: a visitor's copy has no date when the owner hides dates. */
-export type SummaryHike = { trail: TrailListItem; hiked_on: string | null; verified?: boolean; nights?: number | null };
+export type SummaryHike = {
+  trail: TrailListItem;
+  hiked_on: string | null;
+  verified?: boolean;
+  nights?: number | null;
+  /** What the outing was; null for a plain hike (shows no label). */
+  activity_type?: ActivityType | null;
+};
 
 export interface JournalSummary {
   hiked: number;

@@ -35,7 +35,7 @@ from app.trekly_posts.service import (
 
 router = APIRouter(prefix="/api/admin/trekly-posts", tags=["admin"], dependencies=[Depends(require_admin)])
 
-PostType = Literal["trending", "spotlight", "new_on_trekly", "roundup", "fun_fact", "conditions"]
+PostType = Literal["trending", "spotlight", "new_on_trekly", "roundup", "fun_fact", "conditions", "winter_pick"]
 TYPE_LABELS = {
     "trending": "Trending trails",
     "spotlight": "Trail spotlight",
@@ -43,6 +43,7 @@ TYPE_LABELS = {
     "roundup": "Community roundup",
     "fun_fact": "Fun fact",
     "conditions": "Conditions and warnings",
+    "winter_pick": "Winter pick",
 }
 NO_STORE = {"Cache-Control": "no-store"}
 

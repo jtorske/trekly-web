@@ -53,11 +53,13 @@ def progress(milestone_id: str, f: Facts) -> tuple:
 # ------------------------------------------------------------ the config
 
 
-def test_the_final_set_of_fifty():
-    assert len(MILESTONES) == 50
+def test_the_final_set_of_fifty_plus_three_winter():
+    # The final 50, plus three winter milestones (2026-11-30): Snowshoe debut,
+    # Kick and glide (bronze) and Winter trails (silver).
+    assert len(MILESTONES) == 53
     tiers = [m.tier for m in MILESTONES]
-    assert (tiers.count("bronze"), tiers.count("silver"), tiers.count("gold")) == (16, 20, 14)
-    assert sum(TIER_POINTS[t] for t in tiers) == 1360
+    assert (tiers.count("bronze"), tiers.count("silver"), tiers.count("gold")) == (18, 21, 14)
+    assert sum(TIER_POINTS[t] for t in tiers) == 1405
     assert TIER_POINTS == {"bronze": 10, "silver": 25, "gold": 50}
     assert [m.id for m in MILESTONES if m.secret] == ["every-last-trail", "canada-day", "first-day-hike",
                                                       "lucky-break"]
@@ -554,7 +556,7 @@ def test_my_milestones(client, alice):  # noqa: F811
     body = client.get("/api/me/milestones", headers=alice).json()
     assert [c["id"] for c in body["categories"]] == [key for key, _ in CATEGORIES]
     assert body["tier_points"] == TIER_POINTS
-    assert len(body["milestones"]) == 50
+    assert len(body["milestones"]) == len(MILESTONES)
     by_id = {m["id"]: m for m in body["milestones"] if m["id"]}
     assert by_id["first-hike"]["earned"] and by_id["first-hike"]["progress"] is None
     assert by_id["trail-regular"]["progress"] == {"current": 4, "goal": 10, "unit": None, "near": None}
@@ -658,3 +660,29 @@ def test_a_hidden_journal_sends_no_milestones(client, alice_public):
     body = client.get("/api/profiles/alice").json()
     assert body["journal"] is None
     assert "First steps" not in json.dumps(body)
+
+
+# -------------------------------------------------- winter milestones
+
+def _winter_trail(name="Snowshoe Lake", acts=("snowshoe",)):
+    return Trail(id=uuid.uuid4(), name=name, region="Banff National Park, AB", country_code="CA", province_code="AB",
+                 terrain_difficulty="easy", typical_duration_nights=0, winter_activities=list(acts))
+
+
+def test_snowshoe_and_ski_debuts_count_logged_activity_types():
+    from app.milestones import Facts, Hike, activity
+    trail = _winter_trail()
+    facts = Facts(hikes=[Hike(trail, date(2027, 1, 10), activity_type="snowshoe")])
+    assert activity(facts, ["snowshoe"]).earned
+    assert not activity(facts, ["xc_ski"]).earned
+    # A plain hike (no activity type) is not a snowshoe outing.
+    assert not activity(Facts(hikes=[Hike(trail, date(2027, 1, 10))]), ["snowshoe"]).earned
+
+
+def test_winter_trails_needs_a_winter_date_and_a_winter_listed_trail():
+    from app.milestones import Facts, Hike, winter_trail
+    listed, summer_only = _winter_trail(), _winter_trail("Alpine Pass", acts=())
+    assert winter_trail(Facts(hikes=[Hike(listed, date(2026, 12, 5))])).earned
+    assert not winter_trail(Facts(hikes=[Hike(listed, date(2027, 7, 5))])).earned       # summer
+    assert not winter_trail(Facts(hikes=[Hike(summer_only, date(2026, 12, 5))])).earned  # not listed
+    assert not winter_trail(Facts(hikes=[Hike(listed, None)])).earned                   # undated

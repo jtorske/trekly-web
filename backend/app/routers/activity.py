@@ -59,7 +59,7 @@ from app.points_config import RANKS
 from app.privacy import Visibility, ensure_settings, visibility
 from app.routers.availability import get_today
 from app.routers.trails import live_trails
-from app.schemas.trail import TrailListItemOut
+from app.schemas.trail import ActivityType, TrailListItemOut
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +97,8 @@ class ActivityHike(BaseModel):
     # In the hike-photos bucket; visible to anyone while the journal is public.
     photo_path: str | None
     verified: bool
+    # hike / winter_hike / snowshoe / xc_ski; null for a plain hike.
+    activity_type: ActivityType | None = None
 
 
 class ActivityRank(BaseModel):
@@ -376,6 +378,8 @@ def _out(post, profile, settings, log, public, counts, mine_ids, viewer, badge_d
             note=log.note,
             photo_path=log.photo_path,
             verified=bool(log.verified),
+            # A winter activity gives the season away, so it hides with the dates.
+            activity_type=None if hide_dates else log.activity_type,
         )
     elif post.kind == "announcement":
         if not post.body:

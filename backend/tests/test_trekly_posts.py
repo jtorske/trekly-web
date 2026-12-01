@@ -881,3 +881,37 @@ def test_the_seed_facts_are_all_unapproved_and_sourced():
         assert fact["source_url"].startswith("https://")
         assert 0 < len(fact["text"]) <= 400
         assert "approved" not in fact
+
+
+# -------------------------------------------------------- weekly winter pick
+
+def test_winter_pick_runs_in_winter_only_on_winter_trails(session_factory, trails):
+    db = session_factory()
+    _winterize(db, trails, "Lake Low", ["snowshoe"])
+    friday = date(2026, 12, 4)
+    candidate = GENERATORS["winter_pick"](ctx(db, today=friday, now=datetime(2026, 12, 4, 16, tzinfo=timezone.utc)))
+    assert candidate.post_type == "winter_pick" and candidate.trail_id == trails["Lake Low"]
+    assert candidate.dedupe_key == "winter_pick:2026-W49"
+    assert "avalanche forecast" in candidate.template_body and "safe" not in candidate.template_body.lower()
+    summer = date(2027, 7, 9)
+    assert GENERATORS["winter_pick"](ctx(db, today=summer, now=datetime(2027, 7, 9, 16, tzinfo=timezone.utc))) is None
+
+
+def test_winter_pick_is_always_reviewed_and_never_reworded():
+    cfg = load_config()
+    assert cfg.type("winter_pick").auto_publish is False and cfg.type("winter_pick").ai is False
+    assert "winter_pick" in service.ALWAYS_REVIEWED
+
+
+def test_winter_pick_never_auto_publishes(session_factory, trails):
+    db = session_factory()
+    make_official(db)
+    _winterize(db, trails, "Lake Low", ["snowshoe"])
+    db.add(TreklyPostTypeSetting(post_type="winter_pick", auto_publish=True))
+    db.commit()
+    # Spotlight off: it would take the only winter trail first (30-day trail cooldown).
+    cfg = config(**{"types.conditions.enabled": False, "types.spotlight.enabled": False})
+    report = run(db, cfg, now=datetime(2026, 12, 4, 16, tzinfo=timezone.utc))
+    assert "winter_pick" in report.drafted and report.published != "winter_pick"
+    draft = db.scalar(select(TreklyPostDraft).where(TreklyPostDraft.post_type == "winter_pick"))
+    assert draft.status == "draft"

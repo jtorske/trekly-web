@@ -15,6 +15,8 @@ TripType = Literal["overnight", "day"]
 WinterActivity = Literal["winter_hike", "snowshoe", "xc_ski"]
 AvalancheExposure = Literal["none", "simple", "challenging", "complex", "unknown"]
 SeasonMode = Literal["summer", "winter"]
+# What a logged outing was (hike_logs.activity_type); null reads as "hike".
+ActivityType = Literal["hike", "winter_hike", "snowshoe", "xc_ski"]
 
 
 class TrailOut(BaseModel):

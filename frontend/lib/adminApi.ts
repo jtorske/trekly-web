@@ -277,7 +277,14 @@ export const officialPostsApi = {
 };
 
 /** The review queue for automatic @trekly posts (/admin/trekly-posts). */
-export type TreklyPostType = "trending" | "spotlight" | "new_on_trekly" | "roundup" | "fun_fact" | "conditions";
+export type TreklyPostType =
+  | "trending"
+  | "spotlight"
+  | "new_on_trekly"
+  | "roundup"
+  | "fun_fact"
+  | "conditions"
+  | "winter_pick";
 export type TreklyDraftStatus = "draft" | "scheduled" | "published" | "rejected" | "expired";
 export type TreklyQueueFilter = "waiting" | "published" | "closed";
 

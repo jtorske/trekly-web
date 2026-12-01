@@ -183,3 +183,16 @@ def test_account_deletion_removes_only_own_entries(client, auth_headers, alice, 
     assert client.request("DELETE", "/api/me", json={"confirm": "delete my account"}, headers=auth_headers(alice)).status_code == 204
     assert client.get("/api/me/hike-logs", headers=auth_headers(alice)).json() == []
     assert len(client.get("/api/me/hike-logs", headers=auth_headers(bob)).json()) == 1
+
+
+def test_activity_type_is_saved_kept_and_cleared(client, auth_headers, alice, trails):
+    url, headers = f"/api/me/hike-logs/{trails[0]}", auth_headers(alice)
+    created = client.put(url, json={"hiked_on": "2026-08-14", "activity_type": "snowshoe"}, headers=headers)
+    assert created.status_code == 201 and created.json()["activity_type"] == "snowshoe"
+    # Left out, an edit keeps it.
+    kept = client.put(url, json={"hiked_on": "2026-08-15"}, headers=headers)
+    assert kept.json()["activity_type"] == "snowshoe"
+    # Null goes back to a plain hike.
+    cleared = client.put(url, json={"hiked_on": "2026-08-15", "activity_type": None}, headers=headers)
+    assert cleared.json()["activity_type"] is None
+    assert client.put(url, json={"hiked_on": "2026-08-15", "activity_type": "ski_touring"}, headers=headers).status_code == 422
