@@ -10,6 +10,7 @@ Opt-in and local-only, like test_profile_privacy_policies.py: set
 LOCAL_SUPABASE_DB_URL. Every test runs in a transaction that is rolled back.
 """
 
+from datetime import date
 import uuid
 
 import pytest
@@ -80,7 +81,8 @@ def test_admin_queries_run_on_postgres(conn, people):  # noqa: F811
     for sort in admin_router.SORTS:
         admin_router.list_users(db=db, q="", sort=sort, direction="asc", filter="public", page=1, per_page=5)
     admin_router.list_users(db=db, q="", sort="joined", direction="desc", filter="banned", page=1, per_page=5)
-    overview = admin_router.overview(db=db)
+    overview = admin_router.overview(db=db, today=date.today())
+    admin_router.guide_metrics(db=db, today=date.today())
     assert overview.users_total >= 2 and len(overview.signups_by_week) == admin_router.SIGNUP_WEEKS
     detail = admin_router.user_detail(alice, db=db)
     assert detail.id == alice and detail.joined_at.tzinfo is not None

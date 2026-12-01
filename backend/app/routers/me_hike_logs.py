@@ -66,6 +66,34 @@ from app.schemas.trail import TrailListItemOut
 
 router = APIRouter(prefix="/api/me/hike-logs", tags=["trail journal"])
 
+
+def _update_guide_plans(db: Session, user_id: UUID, trail_id: UUID, hiked_on: date | None, today: date) -> None:
+    """A dated hike that matches a Trekly Guide plan step marks it done and
+    re-plans (app/guide/plans.py). Never stops the hike from saving."""
+    if hiked_on is None:
+        return
+    try:
+        from app.guide import plans as guide_plans
+        from app.guide.profile import get_hiker_profile
+        from app.routers.guide import facts_of, load_catalogue
+
+        catalogue = {}
+
+        def facts():
+            if not catalogue:
+                catalogue.update({f.id: f for f in facts_of(load_catalogue(db), today)})
+            return catalogue
+
+        changed = guide_plans.on_hike_logged(db, user_id, trail_id, hiked_on,
+                                             lambda: get_hiker_profile(db, user_id), facts, today)
+        if changed:
+            db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        import logging
+
+        logging.getLogger(__name__).exception("Updating Trekly Guide plans after a hike failed")
+
 # Matches what the client uploads after resizing/re-encoding (see migration 739722285c4e).
 PHOTO_NAME = re.compile(r"^[0-9a-f-]{36}\.(?:webp|jpg)$")
 EARLIEST = date(1900, 1, 1)
@@ -369,6 +397,7 @@ def put_hike_log(
             db.commit()
             services.run_after_commit()
             after_hike_saved(db, user_id, added, payload.share, before, today)
+            _update_guide_plans(db, user_id, trail_id, payload.hiked_on, today)
             return HikeSavedOut(
                 **_one(db, added, _shared_ids(db, user_id)).model_dump(), progress=progress_out(result.progress)
             )
@@ -388,6 +417,8 @@ def put_hike_log(
     services.run_after_commit()
     log = _find(db, user_id, trail_id)
     after_hike_saved(db, user_id, log, payload.share, before, today)
+    if redated:
+        _update_guide_plans(db, user_id, trail_id, payload.hiked_on, today)
     progress = None
     if facts_before is not None:
         # A new date can earn or lose seasonal and calendar milestones (and so points and rank).

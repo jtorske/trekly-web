@@ -91,6 +91,9 @@ class Facts:
     # setups and base_weights_kg; app/milestone_dates.py uses them.
     setup_dates: list[date] = field(default_factory=list)
     base_weight_dates: list[date] = field(default_factory=list)
+    # Trekly Guide: when each goal plan was started, and when each was completed.
+    guide_plan_dates: list[date] = field(default_factory=list)
+    goal_completed_dates: list[date] = field(default_factory=list)
 
     @property
     def trails(self) -> list[Trail]:
@@ -327,6 +330,14 @@ def plans(facts: Facts, goal: int) -> Result:
     return _count(facts.plans, goal)
 
 
+def guide_plans(facts: Facts, goal: int) -> Result:
+    return _count(len(facts.guide_plan_dates), goal)
+
+
+def goal_plans_completed(facts: Facts, goal: int) -> Result:
+    return _count(len(facts.goal_completed_dates), goal)
+
+
 def alerts(facts: Facts, goal: int) -> Result:
     return _count(facts.alerts, goal)
 
@@ -361,7 +372,8 @@ RULES: dict[str, Callable[..., Result]] = {
         regions, parks_all, provinces, any_province, every_group, park_complete, less_popular, most_popular,
         difficulties, difficulty, route_type, tagged_in_window, in_months, activity, winter_trail, seasons,
         consecutive_months,
-        calendar_months, consecutive_days, same_day, on_date, notes, photos, plans, alerts, alert_notified,
+        calendar_months, consecutive_days, same_day, on_date, notes, photos, plans, guide_plans,
+        goal_plans_completed, alerts, alert_notified,
         setup_core, base_weight,
     )
 }
@@ -558,6 +570,15 @@ def gather(db: Session, user_id: UUID) -> Facts:
         ) > 0,
         catalogue=list(db.scalars(select(Trail).where(Trail.retired_at.is_(None)))),
     )
+    from app.models.guide_plan import GuidePlan
+
+    for created, completed in db.execute(
+        select(GuidePlan.created_at, GuidePlan.completed_at).where(GuidePlan.user_id == user_id,
+                                                                   GuidePlan.type == "goal")
+    ).all():
+        facts.guide_plan_dates.append(created.date())
+        if completed is not None:
+            facts.goal_completed_dates.append(completed.date())
     setups = db.scalars(
         select(GearSetup)
         .where(GearSetup.user_id == user_id)

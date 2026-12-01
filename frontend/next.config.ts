@@ -105,6 +105,15 @@ const nextConfig: NextConfig = {
           ...(process.env.VERCEL_ENV === "production" ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
         ],
       },
+      // Shared trip links and plans: never indexed, and the token in the URL
+      // never leaves in a Referer header (the page links to official sites).
+      ...["/share/:path*", "/guide/plans/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
     ];
   },
 };

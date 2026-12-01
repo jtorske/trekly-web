@@ -49,7 +49,8 @@ def earned_dates(
         return {}
     hike_dates = [hike.hiked_on or hike.logged_on for hike in facts.hikes]
     days = sorted(
-        {d for d in [*hike_dates, *plan_dates, *alert_dates, *notified_dates, *facts.setup_dates, *facts.base_weight_dates] if d}
+        {d for d in [*hike_dates, *plan_dates, *alert_dates, *notified_dates, *facts.setup_dates, *facts.base_weight_dates,
+         *facts.guide_plan_dates, *facts.goal_completed_dates] if d}
     )
     found: dict[str, date] = {}
     for day in days:
@@ -91,6 +92,8 @@ def facts_on(
         alert_notified=any(d <= day for d in notified_dates),
         setups=[s for s, d in zip(facts.setups, facts.setup_dates) if d <= day],
         base_weights_kg=[w for w, d in zip(facts.base_weights_kg, facts.base_weight_dates) if d <= day],
+        guide_plan_dates=[d for d in facts.guide_plan_dates if d <= day],
+        goal_completed_dates=[d for d in facts.goal_completed_dates if d <= day],
     )
 
 

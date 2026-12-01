@@ -21,6 +21,7 @@ from app.auth import CurrentUser, get_current_user
 from app.database import get_db
 from app.models.comment import ActivityComment
 from app.models.guide_chat import GuideChatUsage
+from app.models.guide_plan import GuidePlan, GuidePlanStep
 from app.models.account import Profile, SavedTrail
 from app.models.hike_log import HikeLog
 from app.models.nudge import NudgeDismissal
@@ -362,6 +363,9 @@ def delete_account(
     db.execute(delete(UserGearItem).where(UserGearItem.user_id == user.id))
     db.execute(delete(SavedTrail).where(SavedTrail.user_id == user.id))
     db.execute(delete(GuideChatUsage).where(GuideChatUsage.user_id == user.id))
+    plan_ids = select(GuidePlan.id).where(GuidePlan.user_id == user.id)
+    db.execute(delete(GuidePlanStep).where(GuidePlanStep.plan_id.in_(plan_ids)))
+    db.execute(delete(GuidePlan).where(GuidePlan.user_id == user.id))
     # Their comments (and the replies under them); auth.users' cascade does it
     # too, but not every database has that foreign key.
     db.execute(delete(ActivityComment).where(ActivityComment.user_id == user.id))

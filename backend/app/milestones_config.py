@@ -225,6 +225,10 @@ MILESTONES = (
       {"goal": 5}),
     # Planning
     M("planner", "planning", "Planner", "Create your first trip plan", "bronze", "map", "plans", {"goal": 1}),
+    M("training-plan", "planning", "In training", "Start a Trekly Guide training plan", "bronze", "path",
+      "guide_plans", {"goal": 1}),
+    M("fast-tracked", "planning", "Fast-tracked", "Complete a Trekly Guide fast-track plan", "gold", "summit",
+      "goal_plans_completed", {"goal": 1}),
     M("permit-hunter", "planning", "Permit hunter", "Set your first campsite alert", "bronze", "bell",
       "alerts", {"goal": 1}),
     M("lucky-break", "planning", "Lucky break", "Have an alert find an open campsite", "silver", "clover",

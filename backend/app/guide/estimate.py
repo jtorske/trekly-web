@@ -92,6 +92,8 @@ class TrailFacts:
     dog_policy: str
     popularity_rank: int | None
     has_photo: bool
+    latitude: float | None = None
+    longitude: float | None = None
 
     @property
     def days(self) -> int:
@@ -136,6 +138,8 @@ class TrailFacts:
                                         getattr(trail, "dog_policy", None) or "unknown", today or date.today()),
             popularity_rank=trail.popularity_rank,
             has_photo=trail.photo is not None,
+            latitude=float(trail.latitude) if getattr(trail, "latitude", None) is not None else None,
+            longitude=float(trail.longitude) if getattr(trail, "longitude", None) is not None else None,
         )
 
 

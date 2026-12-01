@@ -53,13 +53,14 @@ def progress(milestone_id: str, f: Facts) -> tuple:
 # ------------------------------------------------------------ the config
 
 
-def test_the_final_set_of_fifty_plus_three_winter():
+def test_the_final_set_plus_winter_and_guide():
     # The final 50, plus three winter milestones (2026-11-30): Snowshoe debut,
-    # Kick and glide (bronze) and Winter trails (silver).
-    assert len(MILESTONES) == 53
+    # Kick and glide (bronze) and Winter trails (silver), and the two Trekly
+    # Guide plan milestones: In training (bronze) and Fast-tracked (gold).
+    assert len(MILESTONES) == 55
     tiers = [m.tier for m in MILESTONES]
-    assert (tiers.count("bronze"), tiers.count("silver"), tiers.count("gold")) == (18, 21, 14)
-    assert sum(TIER_POINTS[t] for t in tiers) == 1405
+    assert (tiers.count("bronze"), tiers.count("silver"), tiers.count("gold")) == (19, 21, 15)
+    assert sum(TIER_POINTS[t] for t in tiers) == 1465
     assert TIER_POINTS == {"bronze": 10, "silver": 25, "gold": 50}
     assert [m.id for m in MILESTONES if m.secret] == ["every-last-trail", "canada-day", "first-day-hike",
                                                       "lucky-break"]

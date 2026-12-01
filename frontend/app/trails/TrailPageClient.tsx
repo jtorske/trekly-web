@@ -8,6 +8,7 @@ import HikeLogButton from "@/components/HikeLogButton";
 import AlertsChip from "@/components/AlertsChip";
 import SaveTrailButton from "@/components/SaveTrailButton";
 import ReadinessCard from "@/components/guide/ReadinessCard";
+import PlanActions from "@/components/guide/PlanActions";
 import ui from "@/components/ui.module.css";
 import TrailPhoto, { PhotoCredit } from "@/components/TrailPhoto";
 import { creditPlace } from "@/lib/trailPhoto";
@@ -186,6 +187,7 @@ function TrailView({
           )}
         </div>
         {readinessOpen && <ReadinessCard slug={trail.slug} onClose={() => setReadinessOpen(false)} />}
+        <PlanActions trail={trail} />
       </div>
 
       <section className={styles.section}>

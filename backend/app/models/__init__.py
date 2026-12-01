@@ -22,6 +22,7 @@ from app.models.hike_log import HikeLog
 from app.models.moderation import AccountRestriction, ModerationItem
 from app.models.nudge import NudgeDismissal
 from app.models.guide_chat import GuideChatMetrics, GuideChatUsage
+from app.models.guide_plan import GuidePlan, GuidePlanStep
 from app.models.preferences import ProfilePreferences
 from app.models.privacy import ProfileModeration, ProfileReport, ProfileSettings
 from app.models.setup import GearSetup, GearSetupItem
@@ -40,6 +41,8 @@ from app.models.trekly_post import TreklyFact, TreklyPostDraft, TreklyPostTypeSe
 __all__ = [
     "GuideChatMetrics",
     "GuideChatUsage",
+    "GuidePlan",
+    "GuidePlanStep",
     "ActivityComment",
     "AccountRestriction",
     "ModerationItem",

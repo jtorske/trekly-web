@@ -21,6 +21,7 @@ from app.routers import (
     gear,
     guide,
     guide_chat,
+    guide_plans,
     hiker_search,
     me_account,
     me_alerts,
@@ -132,6 +133,8 @@ app.include_router(guide.router)
 app.include_router(guide.settings_router)
 app.include_router(season.router)
 app.include_router(guide_chat.router)
+app.include_router(guide_plans.router)
+app.include_router(guide_plans.shared_router)
 app.include_router(signup_email.router)
 app.include_router(trail_hikers.router)
 app.include_router(activity.router)
