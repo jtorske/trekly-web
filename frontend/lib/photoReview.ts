@@ -4,7 +4,10 @@
  */
 
 export interface ReviewItemState {
-  trail: { photo?: unknown | null };
+  /** The slot under review: the main photo, or the winter photo. */
+  season?: "summer" | "winter";
+  /** That slot's current photo. */
+  current_photo: unknown | null;
   candidates: readonly unknown[];
   /** When the trail's candidates were loaded (ISO); null for none. */
   candidates_loaded_at?: string | null;
@@ -22,14 +25,19 @@ function time(value: string | null | undefined): number {
  * fresh candidates. Trails with a photo (approved or your own) never show.
  */
 export function hasNewCandidates(item: ReviewItemState): boolean {
-  if (item.candidates.length === 0 || item.trail.photo) return false;
+  if (item.candidates.length === 0 || item.current_photo) return false;
   if (!item.review) return true;
   return item.review.decision === "rejected" && time(item.candidates_loaded_at) > time(item.review.reviewed_at);
 }
 
 /** Nothing usable was found and the trail has no photo: upload your own or keep the topo. */
 export function hasNoCandidates(item: ReviewItemState): boolean {
-  return item.candidates.length === 0 && !item.trail.photo;
+  return item.candidates.length === 0 && !item.current_photo;
+}
+
+/** A winter-slot entry: a snow photo for a winter-listed trail, shown in winter mode only. */
+export function isWinterSlot(item: ReviewItemState): boolean {
+  return item.season === "winter";
 }
 
 export type ReviewShortcut =

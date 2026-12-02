@@ -9,6 +9,7 @@ import { TERRAIN_COLORS, TERRAIN_LABELS, type Terrain } from "@/lib/terrain";
 import type { TrailSearchItem } from "@/lib/trailsApi";
 import styles from "./page.module.css";
 import { trailHref } from "@/lib/site";
+import { seasonPhoto } from "@/lib/trailPhoto";
 
 /**
  * OpenFreeMap: free OpenStreetMap vector tiles, no key or view limits, and
@@ -68,14 +69,15 @@ const TERRAIN_COLOR: CirclePaint["circle-color"] = [
 ];
 
 /** The marker popup, built from DOM nodes so trail data never becomes HTML. */
-function popupContent(trail: TrailSearchItem, title: string, onOpen: (id: string) => void): HTMLElement {
+function popupContent(trail: TrailSearchItem, title: string, onOpen: (id: string) => void, winter = false): HTMLElement {
   const root = document.createElement("div");
   root.className = styles.popup;
   const href = trailHref(trail);
-  if (trail.photo) {
+  const photo = seasonPhoto(trail, winter);
+  if (photo) {
     const img = document.createElement("img");
     img.className = styles.popupPhoto;
-    img.src = trail.photo.thumb_url;
+    img.src = photo.thumb_url;
     img.alt = "";
     img.width = 240;
     img.height = 135;
@@ -135,6 +137,8 @@ function groupContent(trails: TrailSearchItem[], titles: Map<string, string>, on
 
 export interface ExploreMapProps {
   trails: TrailSearchItem[];
+  /** Winter mode: popups show a trail's winter photo when it has one. */
+  winter?: boolean;
   titles: Map<string, string>;
   /** The card under the pointer or keyboard focus. */
   hoveredId: string | null;
@@ -392,7 +396,12 @@ export default function ExploreMap(props: ExploreMapProps) {
     const popup = new maplibregl.Popup({ offset: 14, maxWidth: "260px", focusAfterOpen: false, className: styles.mapPopup })
       .setLngLat([trail.longitude, trail.latitude])
       .setDOMContent(
-        popupContent(trail, latest.current.titles.get(trail.id) ?? trail.name, (id) => latest.current.onOpen(id)),
+        popupContent(
+          trail,
+          latest.current.titles.get(trail.id) ?? trail.name,
+          (id) => latest.current.onOpen(id),
+          latest.current.winter,
+        ),
       )
       .addTo(map);
     popup.on("close", () => {

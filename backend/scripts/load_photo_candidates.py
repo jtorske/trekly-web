@@ -13,6 +13,11 @@ Run from backend/ (DATABASE_URL picks the database; backend/.env is local):
     python scripts/load_photo_candidates.py photo_candidates.json --dry-run
     python scripts/load_photo_candidates.py photo_candidates.json
 
+A winter search (find_trail_photos.py --winter, "season": "winter" in the
+file) loads into the winter slot: trails not listed for winter use are
+refused, and a trail that already has a winter photo is skipped. Its normal
+(summer) candidates are left alone, and the other way round.
+
 Writing anywhere but a local database also needs --confirm-host <hostname>,
 matching the DATABASE_URL host, so a hosted write is always deliberate.
 
@@ -46,7 +51,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.config import TRAIL_CATALOG_COUNTRIES, TRAIL_CATALOG_LIMIT
 from app.models.trail import Trail
-from app.models.trail_photo import TrailPhoto, TrailPhotoCandidates
+from app.models.trail_photo import PHOTO_MODELS, PHOTO_SEASONS, TrailPhotoCandidates
 from app.trail_photos import CANDIDATE_PREFIX, allowed_fetch_url, is_candidate_copy, public_photo_url, storage_from_env
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -68,6 +73,7 @@ class LoadPlan:
     has_photo: list[str] = field(default_factory=list)      # skipped: an approved or uploaded photo
     kept_earlier: list[str] = field(default_factory=list)   # skipped: nothing new found, earlier candidates stay
     table_exists: bool = True                               # migration aa84e0d9e26b has run
+    season: str = "summer"                                  # the photo slot these candidates are for
 
 
 def candidate_problem(c: dict) -> str | None:
@@ -177,18 +183,26 @@ def copy_pixabay(data: dict, write: bool, log=print) -> tuple[int, list[str]]:
 
 
 def plan_load(db, data: dict) -> LoadPlan:
-    plan = LoadPlan()
+    plan = LoadPlan(season=data.get("season") or "summer")
+    if plan.season not in PHOTO_SEASONS:
+        plan.problems.append(f"unknown season {plan.season!r}")
+        return plan
     # Columns only: a dry run must work before the photo migrations have run there.
     trails = {(t.name, t.province_code): t for t in db.query(Trail).options(noload("*")).all()}
     live = {
         key for key, t in trails.items()
         if t.retired_at is None and t.country_code in TRAIL_CATALOG_COUNTRIES
         and t.popularity_rank is not None and t.popularity_rank <= TRAIL_CATALOG_LIMIT
+        and (plan.season == "summer" or t.winter_activities)
     }
     # A dry run works before migration aa84e0d9e26b; a write doesn't.
     plan.table_exists = inspect(db.get_bind()).has_table(TrailPhotoCandidates.__tablename__)
-    existing = {row.trail_id for row in db.query(TrailPhotoCandidates.trail_id).all()} if plan.table_exists else set()
-    with_photo = {row.trail_id for row in db.query(TrailPhoto.trail_id).all()}
+    existing = {
+        row.trail_id for row in db.query(TrailPhotoCandidates.trail_id)
+        .filter(TrailPhotoCandidates.season == plan.season).all()
+    } if plan.table_exists else set()
+    photo_model = PHOTO_MODELS[plan.season]
+    with_photo = {row.trail_id for row in db.query(photo_model.trail_id).all()}
     # Set explicitly: merge() on an existing row leaves the server default alone,
     # and the review page compares this with the trail's last decision.
     loaded_at = datetime.now(timezone.utc)
@@ -203,6 +217,9 @@ def plan_load(db, data: dict) -> LoadPlan:
             continue
         seen.add(key)
         candidates = entry.get("candidates", [])
+        if plan.season == "winter" and not trail.winter_activities:
+            plan.problems.append(f"{label}: not listed for winter use, so it gets no winter photo")
+            continue
         if trail.id in with_photo:
             plan.has_photo.append(label)
             continue
@@ -219,6 +236,7 @@ def plan_load(db, data: dict) -> LoadPlan:
         plan.replaced += trail.id in existing
         plan.rows.append(TrailPhotoCandidates(
             trail_id=trail.id,
+            season=plan.season,
             destination=entry.get("destination"),
             best_confidence=entry.get("best_confidence"),
             default_choice=entry.get("default_choice"),
@@ -269,6 +287,7 @@ def main():
     try:
         plan = plan_load(db, data)
         with_any = sum(1 for r in plan.rows if r.candidates)
+        print(f"Photo slot: {plan.season}")
         print(f"Trails in file: {len(data.get('trails', []))}")
         print(f"Matched: {len(plan.rows)} ({with_any} with candidates, "
               f"{sum(len(r.candidates) for r in plan.rows)} candidates, "

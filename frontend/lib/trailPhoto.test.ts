@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { creditPlace, photoCredit, shownTrailImage, trailImageAlt } from "./trailPhoto.ts";
+import { creditPlace, photoCredit, seasonPhoto, shownTrailImage, trailImageAlt } from "./trailPhoto.ts";
 import type { TrailPhoto } from "./trailsApi";
 
 const PHOTO: TrailPhoto = {
@@ -67,4 +67,14 @@ test("the shown image (and so its credit) falls through failed loads", () => {
   assert.equal(shownTrailImage("p.webp", "m.webp", ["p.webp", "m.webp"]), null);
   assert.equal(shownTrailImage(null, "m.webp", []), "map");
   assert.equal(shownTrailImage(null, null, []), null);
+});
+
+test("winter mode shows the winter photo, falls back to the normal one; summer never uses it", () => {
+  const normal = { hero_url: "normal" } as unknown as TrailPhoto;
+  const snow = { hero_url: "snow" } as unknown as TrailPhoto;
+  assert.equal(seasonPhoto({ photo: normal, winter_photo: snow }, true), snow);
+  assert.equal(seasonPhoto({ photo: normal, winter_photo: snow }, false), normal);
+  assert.equal(seasonPhoto({ photo: normal, winter_photo: null }, true), normal);
+  assert.equal(seasonPhoto({ photo: normal }, true), normal);
+  assert.equal(seasonPhoto({ photo: null, winter_photo: null }, true), null);
 });

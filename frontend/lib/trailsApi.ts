@@ -104,6 +104,8 @@ export interface TrailListItem extends TrailSummary {
   /** Set once a trail leaves the catalogue; bookmarks to it still resolve. */
   retired_at: string | null;
   photo?: TrailPhoto | null;
+  /** A winter-listed trail's snow photo: winter mode shows it instead of `photo` (lib/trailPhoto seasonPhoto). */
+  winter_photo?: TrailPhoto | null;
   /** Null for trails without a stored route: they keep the plain topo. */
   route_map?: TrailRouteMap | null;
   /** What the parks list it for in winter; empty means not recommended in winter. */

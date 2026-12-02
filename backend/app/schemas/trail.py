@@ -126,6 +126,9 @@ class TrailListItemOut(TrailOut):
     retired_at: datetime | None = None
     # The approved hero photo; null means show the route map, or the topo fallback.
     photo: TrailPhotoOut | None = None
+    # A winter-listed trail's snow photo: winter mode shows it in place of
+    # `photo`, and falls back to `photo` without one. Summer never uses it.
+    winter_photo: TrailPhotoOut | None = None
     # The trail's route drawn on the topo style (trails with a stored route).
     route_map: TrailRouteMapOut | None = None
     # Winter use (app/trail_winter.py): empty means not recommended in winter.

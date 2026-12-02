@@ -59,7 +59,7 @@ def seed_catalogue(db) -> None:
 def catalogue_session():
     engine = create_engine("sqlite://")
     Base.metadata.create_all(
-        engine, tables=[Base.metadata.tables[t] for t in ("trails", "trail_photos", "trail_route_maps")]
+        engine, tables=[Base.metadata.tables[t] for t in ("trails", "trail_photos", "trail_winter_photos", "trail_route_maps")]
     )
     db = sessionmaker(bind=engine, expire_on_commit=False)()
     seed_catalogue(db)

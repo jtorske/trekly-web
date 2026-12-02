@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { absoluteUrl, SITE_NAME, trailHref } from "@/lib/site";
 import { jsonLdScript, trailDescription, trailJsonLd, trailTitle } from "@/lib/trailSeo";
-import { getTrailBySlug, TrailApiUnavailable } from "@/lib/trailsServer";
+import { getSeasonOnServer, getTrailBySlug, TrailApiUnavailable } from "@/lib/trailsServer";
 import TrailPageClient from "../TrailPageClient";
 import styles from "../page.module.css";
 
@@ -84,13 +84,16 @@ export default async function TrailPage({ params, searchParams }: Props) {
   }
 
   const save = typeof query.save === "string" ? query.save : null;
+  // Only a trail with a winter photo needs the season up front: the first HTML
+  // then has the right hero instead of swapping it once the season loads.
+  const season = trail.winter_photo ? await getSeasonOnServer() : null;
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(trailJsonLd(trail, absoluteUrl(trailHref(trail)))) }}
       />
-      <TrailPageClient trail={trail} saveParam={save} />
+      <TrailPageClient trail={trail} saveParam={save} season={season} />
     </>
   );
 }

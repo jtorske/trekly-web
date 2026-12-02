@@ -72,6 +72,17 @@ export function routeMapCredit(source: RouteSource | null | undefined): { text: 
   };
 }
 
+/**
+ * The photo to show for the season mode: in winter, the trail's approved
+ * winter photo, else its normal photo; in summer, always the normal photo.
+ */
+export function seasonPhoto(
+  trail: { photo?: TrailPhoto | null; winter_photo?: TrailPhoto | null },
+  winter: boolean,
+): TrailPhoto | null {
+  return (winter ? trail.winter_photo : null) ?? trail.photo ?? null;
+}
+
 /** Where the photo credit's park comes from: the park, else the region ("Kananaskis, AB"). */
 export function creditPlace(trail: { park_name?: string | null; region?: string | null }): string | null {
   return trail.park_name?.trim() || trail.region?.trim() || null;

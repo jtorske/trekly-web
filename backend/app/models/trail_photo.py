@@ -1,11 +1,14 @@
 """The credited hero photo for a trail, and the review decision behind it.
 
-One current photo per trail (see migration dfc16ffa2de3). Only the backend
+One current photo per trail (see migration dfc16ffa2de3), plus an optional
+winter photo for winter-listed trails (trail_winter_photos, migration
+e4b8d1f6a3c7) that the site shows in winter mode instead. Only the backend
 writes these rows, after checking the caller is a photo admin; the processed
 files live in the public trail-photos Storage bucket.
 """
 
 from sqlalchemy import Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Text, Uuid
+from sqlalchemy.orm import declared_attr
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -17,20 +20,18 @@ PHOTO_SCOPES = ("trail", "nearby", "park")
 # Candidate confidence -> photo scope. Older searches stored park-level matches as low / off_topic.
 SCOPE_BY_CONFIDENCE = {"high": "trail", "medium": "nearby", "park": "park", "low": "park", "off_topic": "park"}
 REVIEW_DECISIONS = ("approved", "rejected", "uploaded")
+# Photo slots: "summer" is the trail's normal, all-year photo; "winter" is shown
+# in winter mode when one is approved (winter-listed trails only).
+PHOTO_SEASONS = ("summer", "winter")
 
 
-class TrailPhoto(Base):
-    __tablename__ = "trail_photos"
-    __table_args__ = (
-        CheckConstraint("source in ('commons','openverse','pixabay','pexels','owner')", name="trail_photos_source_check"),
-        CheckConstraint("scope is null or scope in ('trail','nearby','park')", name="trail_photos_scope_check"),
-        CheckConstraint(
-            "source = 'owner' or (license is not null and source_url is not null)",
-            name="trail_photos_credit_check",
-        ),
-    )
+class _PhotoRow:
+    """The columns of a published trail photo (summer and winter alike)."""
 
-    trail_id = Column(Uuid, ForeignKey("trails.id", ondelete="RESTRICT"), primary_key=True)
+    @declared_attr
+    def trail_id(cls):
+        return Column(Uuid, ForeignKey("trails.id", ondelete="RESTRICT"), primary_key=True)
+
     # 'commons' / 'openverse' / 'pixabay' / 'pexels' (a reviewed candidate) or 'owner' (uploaded by the site owner).
     source = Column(Text, nullable=False)
     # 'trail' / 'nearby' / 'park': a 'park' photo's credit names the park (migration b9e4d2a7c1f6).
@@ -55,15 +56,49 @@ class TrailPhoto(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
+class TrailPhoto(_PhotoRow, Base):
+    __tablename__ = "trail_photos"
+    __table_args__ = (
+        CheckConstraint("source in ('commons','openverse','pixabay','pexels','owner')", name="trail_photos_source_check"),
+        CheckConstraint("scope is null or scope in ('trail','nearby','park')", name="trail_photos_scope_check"),
+        CheckConstraint(
+            "source = 'owner' or (license is not null and source_url is not null)",
+            name="trail_photos_credit_check",
+        ),
+    )
+
+
+class TrailWinterPhoto(_PhotoRow, Base):
+    """A winter-listed trail's snow photo (migration e4b8d1f6a3c7). Winter
+    mode shows it in place of the trail's photo; summer never does."""
+
+    __tablename__ = "trail_winter_photos"
+    __table_args__ = (
+        CheckConstraint("source in ('commons','openverse','pixabay','pexels','owner')",
+                        name="trail_winter_photos_source_check"),
+        CheckConstraint("scope is null or scope in ('trail','nearby','park')", name="trail_winter_photos_scope_check"),
+        CheckConstraint(
+            "source = 'owner' or (license is not null and source_url is not null)",
+            name="trail_winter_photos_credit_check",
+        ),
+    )
+
+
+PHOTO_MODELS = {"summer": TrailPhoto, "winter": TrailWinterPhoto}
+
+
 class TrailPhotoReview(Base):
     __tablename__ = "trail_photo_reviews"
     __table_args__ = (
         CheckConstraint(
             "decision in ('approved','rejected','uploaded')", name="trail_photo_reviews_decision_check"
         ),
+        CheckConstraint("season in ('summer','winter')", name="trail_photo_reviews_season_check"),
     )
 
     trail_id = Column(Uuid, ForeignKey("trails.id", ondelete="RESTRICT"), primary_key=True)
+    # Which photo slot was decided: 'summer' (the normal photo) or 'winter'.
+    season = Column(Text, primary_key=True, nullable=False, default="summer", server_default="summer")
     decision = Column(Text, nullable=False)
     candidate_id = Column(Text)
     reviewed_by = Column(Uuid, nullable=False)
@@ -75,8 +110,14 @@ class TrailPhotoCandidates(Base):
     loaded by scripts/load_photo_candidates.py."""
 
     __tablename__ = "trail_photo_candidates"
+    __table_args__ = (
+        CheckConstraint("season in ('summer','winter')", name="trail_photo_candidates_season_check"),
+    )
 
     trail_id = Column(Uuid, ForeignKey("trails.id", ondelete="RESTRICT"), primary_key=True)
+    # 'summer': candidates for the normal photo; 'winter': snow photos for the
+    # winter slot (scripts/find_trail_photos.py --winter).
+    season = Column(Text, primary_key=True, nullable=False, default="summer", server_default="summer")
     destination = Column(Text)
     best_confidence = Column(Text)
     # Preselected candidate id; null starts the trail on the topo fallback.

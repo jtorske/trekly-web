@@ -34,8 +34,19 @@ export interface PhotoCandidate {
   low_res: boolean;
 }
 
+/**
+ * A trail's photo slots: "summer" is its main photo (shown all year, and in
+ * winter mode when there's no winter photo); "winter" is a snow photo for
+ * trails listed for winter use, shown in winter mode only.
+ */
+export type PhotoSeason = "summer" | "winter";
+
 export interface ReviewTrail {
   trail: TrailListItem;
+  /** Which slot this entry reviews. */
+  season: PhotoSeason;
+  /** The slot's current photo (the main photo, or the winter photo). */
+  current_photo: TrailPhoto | null;
   destination: string | null;
   best_confidence: Confidence | null;
   /** Preselected candidate; null starts the trail on the topo fallback. */
@@ -52,22 +63,34 @@ export interface ReviewTrail {
 
 const BASE = "/api/admin/trail-photos";
 
+/** "?season=winter" for the winter slot; the main photo needs nothing. */
+const slot = (season: PhotoSeason) => (season === "winter" ? "?season=winter" : "");
+
+/** One review entry per trail and slot: a winter-listed trail has two. */
+export const reviewKey = (item: Pick<ReviewTrail, "trail" | "season">) => `${item.trail.id}:${item.season}`;
+
 export const trailPhotosAdminApi = {
   isAdmin: () => apiFetch<{ admin: true }>(`${BASE}/me`, { auth: true }),
   list: () => apiFetch<ReviewTrail[]>(BASE, { auth: true }),
-  approve: (trailId: string, candidateId: string) =>
-    apiFetch<TrailPhoto>(`${BASE}/${trailId}/approve`, { method: "POST", auth: true, body: { candidate_id: candidateId } }),
-  reject: (trailId: string) => apiFetch<void>(`${BASE}/${trailId}/reject`, { method: "POST", auth: true }),
-  removePhoto: (trailId: string) => apiFetch<void>(`${BASE}/${trailId}/photo`, { method: "DELETE", auth: true }),
+  approve: (trailId: string, candidateId: string, season: PhotoSeason = "summer") =>
+    apiFetch<TrailPhoto>(`${BASE}/${trailId}/approve${slot(season)}`, {
+      method: "POST",
+      auth: true,
+      body: { candidate_id: candidateId },
+    }),
+  reject: (trailId: string, season: PhotoSeason = "summer") =>
+    apiFetch<void>(`${BASE}/${trailId}/reject${slot(season)}`, { method: "POST", auth: true }),
+  removePhoto: (trailId: string, season: PhotoSeason = "summer") =>
+    apiFetch<void>(`${BASE}/${trailId}/photo${slot(season)}`, { method: "DELETE", auth: true }),
 
   /** Your own photo as the raw request body; the server resizes it and credits your profile name. */
-  async upload(trailId: string, file: File): Promise<TrailPhoto> {
+  async upload(trailId: string, file: File, season: PhotoSeason = "summer"): Promise<TrailPhoto> {
     const { data } = await getSupabaseClient().auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw new ApiError("Sign in to continue.", 401);
     let response: Response;
     try {
-      response = await fetch(`${API_BASE}${BASE}/${trailId}/upload`, {
+      response = await fetch(`${API_BASE}${BASE}/${trailId}/upload${slot(season)}`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
         body: file,

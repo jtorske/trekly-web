@@ -9,7 +9,7 @@ import WinterBadge from "@/components/WinterBadge";
 import ui from "@/components/ui.module.css";
 import { exploreHref } from "@/lib/exploreFilters";
 import { TERRAIN_LABELS } from "@/lib/terrain";
-import { photoCredit } from "@/lib/trailPhoto";
+import { photoCredit, seasonPhoto } from "@/lib/trailPhoto";
 import type { TrailPhoto as Photo, TrailSearchItem } from "@/lib/trailsApi";
 import { tripLengthLabel } from "@/lib/tripLength";
 import { formatTrailDistance, formatTrailElevation, formatWholeDistance, type UnitSystem } from "@/lib/units";
@@ -151,6 +151,8 @@ export default function TrailCard({
   ref,
 }: TrailCardProps) {
   const winterActivities = winter ? (trail.winter_activities ?? []) : [];
+  // Winter mode: the trail's snow photo when one is approved.
+  const photo = seasonPhoto(trail, winter);
   // A partial winter route: the summer distance and gain would mislead.
   const partialWinter = winterActivities.length > 0 && Boolean(trail.winter_route_ends);
   const distance = partialWinter ? null : formatTrailDistance(trail.distance_km, trail.route_type, units);
@@ -179,8 +181,8 @@ export default function TrailCard({
           button and the photo credit sit above it. */}
       <div className={styles.card}>
         <div className={styles.cardPhoto}>
-          <TrailPhoto photo={trail.photo} routeMap={trail.route_map} name={trail.name} variant="thumb" priority={priority} />
-          {trail.photo && <PhotoInfo photo={trail.photo} />}
+          <TrailPhoto photo={photo} routeMap={trail.route_map} name={trail.name} variant="thumb" priority={priority} />
+          {photo && <PhotoInfo photo={photo} />}
         </div>
         <div className={styles.cardBody}>
           <div className={styles.cardMain}>

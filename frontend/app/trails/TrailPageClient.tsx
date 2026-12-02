@@ -11,7 +11,7 @@ import ReadinessCard from "@/components/guide/ReadinessCard";
 import PlanActions from "@/components/guide/PlanActions";
 import ui from "@/components/ui.module.css";
 import TrailPhoto, { PhotoCredit } from "@/components/TrailPhoto";
-import { creditPlace, shownTrailImage, type ShownTrailImage } from "@/lib/trailPhoto";
+import { creditPlace, seasonPhoto, shownTrailImage, type ShownTrailImage } from "@/lib/trailPhoto";
 import { useHikeLogs } from "@/lib/useHikeLogs";
 import { useSavedTrails } from "@/lib/useSavedTrails";
 import { TERRAIN_LABELS } from "@/lib/terrain";
@@ -21,6 +21,7 @@ import {
   getTrailCampgrounds,
   type SeasonalCondition,
   type TrailCampgrounds,
+  type SeasonMode,
   type TrailDetail,
 } from "@/lib/trailsApi";
 import { formatDegrees, formatTemperature, formatTrailDistance, formatTrailElevation, type UnitSystem } from "@/lib/units";
@@ -88,6 +89,7 @@ function SeasonCard({ condition, units }: { condition: SeasonalCondition; units:
 
 function TrailView({
   trail,
+  season,
   campgrounds,
   campgroundsFailed,
   saved,
@@ -96,6 +98,7 @@ function TrailView({
   hikeLogs,
 }: {
   trail: TrailDetail;
+  season: SeasonMode | null;
   campgrounds: TrailCampgrounds | null;
   campgroundsFailed: boolean;
   saved: boolean;
@@ -109,16 +112,19 @@ function TrailView({
   const [readinessOpen, setReadinessOpen] = useState(false);
   const hasLocation = trail.latitude != null && trail.longitude != null;
   // Winter: the season, or the Explore toggle on Winter (lib/useSeasonMode).
-  const winter = useSeasonMode().mode === "winter";
+  // Until the mode loads, the server's season (passed only for trails with a winter photo).
+  const winter = (useSeasonMode().mode ?? season) === "winter";
   // A partial winter route: the summer figures would describe the wrong outing.
   const winterRouteOnly = hideSummerStats(trail, winter);
   // The route map shows the summer route, so it isn't the hero then either.
   const heroMap = winterRouteOnly ? null : trail.route_map;
+  // Winter mode shows the trail's snow photo when one is approved; summer never does.
+  const seasonal = seasonPhoto(trail, winter);
   // What the hero actually shows (a photo can fail to load): the credit follows it.
   const [heroShown, setHeroShown] = useState<ShownTrailImage>(() =>
-    shownTrailImage(trail.photo?.hero_url, heroMap?.hero_url, []),
+    shownTrailImage(seasonal?.hero_url, heroMap?.hero_url, []),
   );
-  const heroPhoto = heroShown === "photo" ? trail.photo : null;
+  const heroPhoto = heroShown === "photo" ? seasonal : null;
   const heroMapShown = heroShown === "map" ? heroMap : null;
 
   const stats: StatItem[] = [];
@@ -141,7 +147,7 @@ function TrailView({
     <article className={styles.article}>
       <figure className={styles.photo}>
         <TrailPhoto
-          photo={trail.photo}
+          photo={seasonal}
           routeMap={heroMap}
           name={trail.name}
           variant="hero"
@@ -289,7 +295,16 @@ function TrailView({
  * photo are in the first HTML; campgrounds, "Hiked by", the forecast and
  * the save / log buttons load here in the browser.
  */
-export default function TrailPageClient({ trail, saveParam }: { trail: TrailDetail; saveParam: string | null }) {
+export default function TrailPageClient({
+  trail,
+  saveParam,
+  season = null,
+}: {
+  trail: TrailDetail;
+  saveParam: string | null;
+  /** The current season from the server, used until the person's own mode loads. */
+  season?: SeasonMode | null;
+}) {
   const router = useRouter();
   const id = trail.id;
   const { status: authStatus } = useAuth();
@@ -333,6 +348,7 @@ export default function TrailPageClient({ trail, saveParam }: { trail: TrailDeta
         </Link>
         <TrailView
           trail={trail}
+          season={season}
           campgrounds={trailCampgrounds?.data ?? null}
           campgroundsFailed={trailCampgrounds?.failed ?? false}
           saved={savedTrails.savedIds.has(trail.id)}

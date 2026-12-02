@@ -2,12 +2,13 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Snowflake } from "lucide-react";
 import TrailPhoto, { PhotoCredit } from "@/components/TrailPhoto";
 import { creditPlace } from "@/lib/trailPhoto";
 import ui from "@/components/ui.module.css";
 import { ApiError } from "@/lib/api";
 import { pageOf } from "@/lib/paging";
-import { hasNewCandidates, hasNoCandidates, moveActive, reviewShortcut } from "@/lib/photoReview";
+import { hasNewCandidates, hasNoCandidates, isWinterSlot, moveActive, reviewShortcut } from "@/lib/photoReview";
 import { formatDistance } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 import { PHOTO_ACCEPT, PHOTO_HINT, PREPARING_PHOTO, photoProblemMessage } from "@/lib/photoPrep";
@@ -16,6 +17,7 @@ import {
   CONFIDENCE_LABELS,
   CONFIDENCE_TONE,
   SOURCE_LABELS,
+  reviewKey,
   trailPhotosAdminApi as api,
   type PhotoCandidate,
   type ReviewTrail,
@@ -29,7 +31,7 @@ const TOPO = "topo";
 // Only this many trails (about 50 preview images) render at once.
 const PAGE_SIZE = 10;
 const DECISION_LABELS = { approved: "Photo approved", rejected: "Topo fallback", uploaded: "Your photo" } as const;
-type Filter = "todo" | "none" | "all";
+type Filter = "todo" | "winter" | "none" | "all";
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : "That didn't work. Try again.";
@@ -122,7 +124,13 @@ const TrailReview = forwardRef<
   TrailReviewHandle,
   { item: ReviewTrail; active: boolean; onActivate: () => void; onChange: (next: ReviewTrail) => void }
 >(function TrailReview({ item, active, onActivate, onChange }, ref) {
-  const { trail } = item;
+  const { trail, season } = item;
+  const winter = season === "winter";
+  const current = item.current_photo;
+  const key = reviewKey(item);
+  // The slot's photo changed: the main slot is also the trail's own photo.
+  const withPhoto = (photo: ReviewTrail["current_photo"]): Partial<ReviewTrail> =>
+    winter ? { current_photo: photo } : { current_photo: photo, trail: { ...trail, photo } };
   const [choice, setChoice] = useState<string>(
     item.review?.decision === "approved" && item.review.candidate_id ? item.review.candidate_id : item.default_choice ?? TOPO,
   );
@@ -152,12 +160,12 @@ const TrailReview = forwardRef<
   const save = () =>
     run(async () => {
       if (choice === TOPO) {
-        await api.reject(trail.id);
+        await api.reject(trail.id, season);
         const keepsOwn = item.review?.decision === "uploaded";
-        return { trail: { ...trail, photo: keepsOwn ? trail.photo : null }, review: reviewed("rejected", null) };
+        return { ...withPhoto(keepsOwn ? current : null), review: reviewed("rejected", null) };
       }
-      const photo = await api.approve(trail.id, choice);
-      return { trail: { ...trail, photo }, review: reviewed("approved", choice) };
+      const photo = await api.approve(trail.id, choice, season);
+      return { ...withPhoto(photo), review: reviewed("approved", choice) };
     });
 
   useImperativeHandle(ref, () => ({
@@ -185,34 +193,49 @@ const TrailReview = forwardRef<
       setPreparing(false);
     }
     void run(async () => {
-      const photo = await api.upload(trail.id, file);
-      return { trail: { ...trail, photo }, review: reviewed("uploaded", null) };
+      const photo = await api.upload(trail.id, file, season);
+      return { ...withPhoto(photo), review: reviewed("uploaded", null) };
     });
   };
 
   const remove = () =>
     run(async () => {
-      await api.removePhoto(trail.id);
-      return { trail: { ...trail, photo: null }, review: null };
+      await api.removePhoto(trail.id, season);
+      return { ...withPhoto(null), review: null };
     });
 
   return (
     <section
-      id={`review-${trail.id}`}
-      className={`${styles.trail} ${active ? styles.trailActive : ""}`}
+      id={`review-${key}`}
+      className={`${styles.trail} ${winter ? styles.trailWinter : ""} ${active ? styles.trailActive : ""}`}
       aria-busy={busy || preparing}
       aria-current={active ? "true" : undefined}
       onPointerDown={onActivate}
       onFocus={onActivate}
     >
       <div className={styles.current}>
-        <TrailPhoto photo={trail.photo} routeMap={trail.route_map} name={trail.name} variant="thumb" />
-        <PhotoCredit photo={trail.photo} place={creditPlace(trail)} />
+        {/* The winter slot falls back to the main photo in winter mode, so that's what shows without one. */}
+        <TrailPhoto photo={current ?? (winter ? trail.photo : null)} routeMap={trail.route_map} name={trail.name} variant="thumb" />
+        <PhotoCredit photo={current ?? (winter ? trail.photo : null)} place={creditPlace(trail)} />
+        {winter && !current && <p className={styles.currentNote}>No winter photo yet: winter mode shows the main photo.</p>}
       </div>
       <div className={styles.body}>
         <h2 className={styles.trailName}>
           <Link href={trailHref(trail)}>{trail.name}</Link>
+          {winter ? (
+            <span className={`${styles.slot} ${styles.slotWinter}`}>
+              <Snowflake size={14} aria-hidden="true" /> Winter photo
+            </span>
+          ) : (
+            (trail.winter_activities?.length ?? 0) > 0 && <span className={styles.slot}>Main photo</span>
+          )}
         </h2>
+        {winter && (
+          <p className={styles.slotNote}>
+            Shown in winter mode only. The main photo stays for summer; it&rsquo;s also what winter mode shows if
+            you pick &ldquo;No photo&rdquo; here.
+          </p>
+        )}
         <p className={styles.trailMeta}>
           #{trail.popularity_rank} · {trail.region}
           {item.review && <span className={ui.badge}>{DECISION_LABELS[item.review.decision]}</span>}
@@ -220,19 +243,19 @@ const TrailReview = forwardRef<
         </p>
 
         <fieldset className={styles.options} disabled={busy}>
-          <legend className={ui.srOnly}>Photo for {trail.name}</legend>
+          <legend className={ui.srOnly}>{winter ? "Winter photo" : "Photo"} for {trail.name}</legend>
           {item.candidates.map((candidate, index) => (
             <CandidateOption
               key={candidate.id}
               candidate={candidate}
               number={index + 1}
-              name={`photo-${trail.id}`}
+              name={`photo-${key}`}
               checked={choice === candidate.id}
               onSelect={() => setChoice(candidate.id)}
             />
           ))}
           <label className={`${styles.option} ${styles.topoOption} ${choice === TOPO ? styles.optionChecked : ""}`}>
-            <input type="radio" name={`photo-${trail.id}`} checked={choice === TOPO} onChange={() => setChoice(TOPO)} className={ui.srOnly} />
+            <input type="radio" name={`photo-${key}`} checked={choice === TOPO} onChange={() => setChoice(TOPO)} className={ui.srOnly} />
             <span className={styles.optionTitle}>
               <kbd className={styles.key} aria-hidden="true">
                 N
@@ -240,15 +263,35 @@ const TrailReview = forwardRef<
               No photo
             </span>
             <span className={styles.optionMeta}>
-              {trail.route_map ? "Reject these and show the route map." : "Reject these and show the topo background."}
+              {winter
+                ? "Reject these; winter mode keeps the main photo."
+                : trail.route_map
+                  ? "Reject these and show the route map."
+                  : "Reject these and show the topo background."}
             </span>
           </label>
         </fieldset>
-        {item.candidates.length === 0 && <p className={ui.hint}>The search found no usable candidates for this trail.</p>}
+        {item.candidates.length === 0 && (
+          <p className={ui.hint}>
+            {winter
+              ? "The winter search found no usable snow photo of this trail's area."
+              : "The search found no usable candidates for this trail."}
+          </p>
+        )}
 
         <div className={styles.actions}>
           <button type="button" className={ui.primary} onClick={() => void save()} disabled={busy}>
-            {busy ? "Saving…" : choice === TOPO ? (trail.route_map ? "Use route map" : "Use topo") : "Approve photo"}
+            {busy
+              ? "Saving…"
+              : choice === TOPO
+                ? winter
+                  ? "No winter photo"
+                  : trail.route_map
+                    ? "Use route map"
+                    : "Use topo"
+                : winter
+                  ? "Approve winter photo"
+                  : "Approve photo"}
           </button>
           <label className={ui.secondary} title={PHOTO_HINT}>
             {preparing ? PREPARING_PHOTO : "Upload my own"}
@@ -263,9 +306,9 @@ const TrailReview = forwardRef<
               }}
             />
           </label>
-          {trail.photo && (
+          {current && (
             <button type="button" className={ui.ghost} onClick={() => void remove()} disabled={busy}>
-              Remove photo
+              {winter ? "Remove winter photo" : "Remove photo"}
             </button>
           )}
         </div>
@@ -317,11 +360,23 @@ function PhotoReview() {
 
   const trails = useMemo(() => (state.status === "ready" ? state.trails : []), [state]);
   const counts = useMemo(
-    () => ({ todo: trails.filter(hasNewCandidates).length, none: trails.filter(hasNoCandidates).length, all: trails.length }),
+    () => ({
+      todo: trails.filter(hasNewCandidates).length,
+      winter: trails.filter(isWinterSlot).length,
+      none: trails.filter(hasNoCandidates).length,
+      all: trails.length,
+    }),
     [trails],
   );
   const filtered = useMemo(
-    () => (filter === "todo" ? trails.filter(hasNewCandidates) : filter === "none" ? trails.filter(hasNoCandidates) : trails),
+    () =>
+      filter === "todo"
+        ? trails.filter(hasNewCandidates)
+        : filter === "winter"
+          ? trails.filter(isWinterSlot)
+          : filter === "none"
+            ? trails.filter(hasNoCandidates)
+            : trails,
     [trails, filter],
   );
   const shown = pageOf(filtered, page, PAGE_SIZE);
@@ -349,7 +404,7 @@ function PhotoReview() {
     [shown.page, activeIndex, filtered.length],
   );
 
-  const activeId = activeItem?.trail.id;
+  const activeId = activeItem ? `${activeItem.trail.id}:${activeItem.season}` : undefined;
   useEffect(() => {
     // scroll-margin-top in the CSS keeps it clear of the admin header.
     if (moved && activeId) document.getElementById(`review-${activeId}`)?.scrollIntoView({ block: "start" });
@@ -363,7 +418,7 @@ function PhotoReview() {
       if (!shortcut) return;
       // Enter on a button or link keeps doing what it says.
       if (shortcut.kind === "save" && event.target instanceof Element && event.target.closest("button, a")) return;
-      const handle = activeItem && handles.current.get(activeItem.trail.id);
+      const handle = activeItem && handles.current.get(reviewKey(activeItem));
       if (shortcut.kind === "move") {
         event.preventDefault();
         move(shortcut.by);
@@ -399,7 +454,14 @@ function PhotoReview() {
   const update = (next: ReviewTrail) =>
     setState((current) =>
       current.status === "ready"
-        ? { ...current, trails: current.trails.map((t) => (t.trail.id === next.trail.id ? next : t)) }
+        ? {
+            ...current,
+            trails: current.trails.map((t) => {
+              if (reviewKey(t) === reviewKey(next)) return next;
+              // The main slot's photo is also the trail's own: keep the winter entry in step.
+              return t.trail.id === next.trail.id && next.season === "summer" ? { ...t, trail: next.trail } : t;
+            }),
+          }
         : current,
     );
 
@@ -429,6 +491,11 @@ function PhotoReview() {
               <strong>Park</strong>{" "}represents the park, and its credit on the trail page will say so. Trails whose best
               candidate is a park photo start on &ldquo;No photo&rdquo;.
             </p>
+            <p className={admin.muted}>
+              <Snowflake size={14} aria-hidden="true" /> <strong>Winter photo</strong> entries fill a separate slot for
+              trails listed for winter use: winter mode shows that photo, and falls back to the main photo without one.
+              Summer is unchanged.
+            </p>
             <p className={styles.shortcuts}>
               Keys: <kbd className={styles.key}>1</kbd>–<kbd className={styles.key}>5</kbd> pick ·{" "}
               <kbd className={styles.key}>N</kbd> no photo · <kbd className={styles.key}>Enter</kbd> approve ·{" "}
@@ -437,6 +504,9 @@ function PhotoReview() {
             <div className={ui.segmented} role="group" aria-label="Show">
               <button type="button" aria-pressed={filter === "todo"} onClick={() => showFilter("todo")}>
                 To review ({counts.todo})
+              </button>
+              <button type="button" aria-pressed={filter === "winter"} onClick={() => showFilter("winter")}>
+                Winter photos ({counts.winter})
               </button>
               <button type="button" aria-pressed={filter === "none"} onClick={() => showFilter("none")}>
                 No candidates ({counts.none})
@@ -451,10 +521,10 @@ function PhotoReview() {
             {pager}
             {shown.items.map((item, index) => (
               <TrailReview
-                key={item.trail.id}
+                key={reviewKey(item)}
                 ref={(handle) => {
-                  if (handle) handles.current.set(item.trail.id, handle);
-                  else handles.current.delete(item.trail.id);
+                  if (handle) handles.current.set(reviewKey(item), handle);
+                  else handles.current.delete(reviewKey(item));
                 }}
                 item={item}
                 active={index === activeIndex}

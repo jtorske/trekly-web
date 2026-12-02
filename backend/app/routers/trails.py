@@ -283,7 +283,7 @@ def search_trails_with_facets(body: TrailSearchIn, db: Session = Depends(get_db)
 class TrailSitemapEntryOut(BaseModel):
     slug: str
     # When the page last changed in a way worth recrawling: the trail row,
-    # its ranking, or its photo / route map.
+    # its ranking, or its photos / route map.
     updated_at: datetime | None
 
 
@@ -297,6 +297,8 @@ def trail_sitemap(db: Session = Depends(get_db)):
         stamps = [trail.created_at, trail.popularity_updated_at]
         if trail.photo is not None:
             stamps.append(trail.photo.created_at)
+        if trail.winter_photo is not None:
+            stamps.append(trail.winter_photo.created_at)
         if trail.route_map is not None:
             stamps.append(trail.route_map.generated_at)
         stamps = [stamp for stamp in stamps if stamp is not None]

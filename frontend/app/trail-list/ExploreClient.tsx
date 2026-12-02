@@ -1145,6 +1145,7 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
           <div className={styles.mapPane}>
             <ExploreMap
               trails={sorted ?? []}
+              winter={winterMode}
               titles={titles}
               hoveredId={hoveredId}
               selectedId={selectedId}

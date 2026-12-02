@@ -1,29 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasNewCandidates, hasNoCandidates, moveActive, reviewShortcut } from "./photoReview.ts";
+import { hasNewCandidates, hasNoCandidates, isWinterSlot, moveActive, reviewShortcut } from "./photoReview.ts";
 
 const one = [{}];
 const loaded = "2026-11-09T18:00:00Z";
 
 test("never-reviewed trails with candidates are to review", () => {
-  assert.equal(hasNewCandidates({ trail: { photo: null }, candidates: one, candidates_loaded_at: loaded, review: null }), true);
+  assert.equal(hasNewCandidates({ current_photo: null, candidates: one, candidates_loaded_at: loaded, review: null }), true);
 });
 
 test("a No photo decision comes back only when newer candidates arrive", () => {
   const before = { decision: "rejected" as const, reviewed_at: "2026-10-28T10:00:00Z" };
   const after = { decision: "rejected" as const, reviewed_at: "2026-11-10T10:00:00Z" };
-  assert.equal(hasNewCandidates({ trail: { photo: null }, candidates: one, candidates_loaded_at: loaded, review: before }), true);
-  assert.equal(hasNewCandidates({ trail: { photo: null }, candidates: one, candidates_loaded_at: loaded, review: after }), false);
+  assert.equal(hasNewCandidates({ current_photo: null, candidates: one, candidates_loaded_at: loaded, review: before }), true);
+  assert.equal(hasNewCandidates({ current_photo: null, candidates: one, candidates_loaded_at: loaded, review: after }), false);
   // Older API responses without timestamps stay reviewed.
-  assert.equal(hasNewCandidates({ trail: { photo: null }, candidates: one, review: { decision: "rejected" } }), false);
+  assert.equal(hasNewCandidates({ current_photo: null, candidates: one, review: { decision: "rejected" } }), false);
 });
 
 test("trails with a photo or no candidates are not to review", () => {
   const approved = { decision: "approved" as const, reviewed_at: "2026-10-28T10:00:00Z" };
-  assert.equal(hasNewCandidates({ trail: { photo: {} }, candidates: one, candidates_loaded_at: loaded, review: approved }), false);
-  assert.equal(hasNewCandidates({ trail: { photo: null }, candidates: [], candidates_loaded_at: loaded, review: null }), false);
-  assert.equal(hasNoCandidates({ trail: { photo: null }, candidates: [], review: null }), true);
-  assert.equal(hasNoCandidates({ trail: { photo: {} }, candidates: [], review: null }), false);
+  assert.equal(hasNewCandidates({ current_photo: {}, candidates: one, candidates_loaded_at: loaded, review: approved }), false);
+  assert.equal(hasNewCandidates({ current_photo: null, candidates: [], candidates_loaded_at: loaded, review: null }), false);
+  assert.equal(hasNoCandidates({ current_photo: null, candidates: [], review: null }), true);
+  assert.equal(hasNoCandidates({ current_photo: {}, candidates: [], review: null }), false);
+});
+
+test("a winter slot is judged by its own photo, not the main one", () => {
+  // The trail's main photo is approved, but its winter slot is still empty.
+  const winter = { season: "winter" as const, current_photo: null, candidates: one, candidates_loaded_at: loaded, review: null };
+  assert.equal(isWinterSlot(winter), true);
+  assert.equal(hasNewCandidates(winter), true);
+  assert.equal(hasNewCandidates({ ...winter, current_photo: {} }), false);
+  assert.equal(isWinterSlot({ ...winter, season: "summer" as const }), false);
+  assert.equal(isWinterSlot({ current_photo: null, candidates: [], review: null }), false);
 });
 
 test("shortcut keys", () => {
