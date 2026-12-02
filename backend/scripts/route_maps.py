@@ -54,7 +54,11 @@ ROUTES = BACKEND / "catalog_data" / "trail_routes.json"
 MRDEM = "/vsicurl/https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 # Bump when the drawing changes, so every map is redrawn and re-uploaded.
-STYLE_VERSION = 1
+# Style 2 (2026-11-25): validated routes only, plus a ~1000 px medium.
+STYLE_VERSION = 2
+# Hashes of maps that have a medium start with this; the API offers the
+# medium only for those (app/schemas/trail.py ROUTE_MAP_MEDIUM_PREFIX).
+HASH_PREFIX = "s2-"
 
 # frontend/app/globals.css
 CREAM = (254, 250, 224)
@@ -67,6 +71,7 @@ PAPER = tuple(round(c * 0.9 + o * 0.1) for c, o in zip(CREAM, OLIVE))
 WATER = (196, 205, 178)
 
 HERO = (1600, 1000)
+MEDIUM = (1000, 625)  # the hero downscaled, for phones
 THUMB = (640, 400)
 SS = 2  # drawn at 2x, then downsampled: smooth lines without a vector renderer
 WEBP_QUALITY = 86
@@ -80,13 +85,20 @@ MIN_SPAN_M = 2500  # a short trail still shows some country around it
 # ---------------------------------------------------------------- routes
 
 def drawable_routes(path: Path = ROUTES) -> list[dict]:
-    """Trails whose stored route has a line (the rest keep the topo)."""
+    """Trails whose route passed validation (scripts/route_lines.py): a
+    GeoJSON line with a source record. The rest get no route map."""
+    from app.route_lines import line_of
+
     data = json.loads(path.read_text(encoding="utf-8"))
     out = []
     for key, entry in data["trails"].items():
         route = entry.get("route") or {}
-        if route.get("line") and len(route["line"]) >= 2:
-            out.append({"key": key, "name": entry["name"], "province_code": entry["province_code"], "route": route})
+        if not (route.get("geojson") and route.get("source")):
+            continue
+        line = line_of(route["geojson"])
+        if len(line) >= 2:
+            out.append({"key": key, "name": entry["name"], "province_code": entry["province_code"],
+                        "route": {**route, "line": line}})
     return sorted(out, key=lambda t: t["key"])
 
 
@@ -95,9 +107,9 @@ def route_hash(route: dict) -> str:
         "line": [p[:2] for p in route["line"]],
         "trailhead": (route.get("trailhead") or [])[:2],
         "high_point": (route.get("high_point") or [])[:2],
-        "style": STYLE_VERSION, "hero": HERO, "thumb": THUMB,
+        "style": STYLE_VERSION, "hero": HERO, "medium": MEDIUM, "thumb": THUMB,
     }, separators=(",", ":"))
-    return hashlib.sha256(payload.encode()).hexdigest()[:12]
+    return HASH_PREFIX + hashlib.sha256(payload.encode()).hexdigest()[:12]
 
 
 # ---------------------------------------------------------------- terrain
@@ -380,17 +392,20 @@ def cmd_render(args) -> int:
     for i, trail in enumerate(trails, 1):
         digest = route_hash(trail["route"])
         entry = manifest.get(trail["key"])
-        files = {v: out / f"{trail['key']}-{digest}-{v}.webp" for v in ("hero", "thumb")}
+        files = {v: out / f"{trail['key']}-{digest}-{v}.webp" for v in ("hero", "medium", "thumb")}
         if entry and entry["hash"] == digest and all(p.exists() for p in files.values()) and not args.force:
             print(f"{i:>3}/{len(trails)} {trail['name']}: unchanged")
             continue
-        for variant, path in files.items():
-            path.write_bytes(render(trail, terrain, variant, font_dir))
+        for variant in ("hero", "thumb"):
+            files[variant].write_bytes(render(trail, terrain, variant, font_dir))
         with Image.open(files["hero"]) as hero:
             hero_size = hero.size
+            buffer = io.BytesIO()
+            hero.convert("RGB").resize(MEDIUM, Image.Resampling.LANCZOS).save(buffer, "WEBP", quality=WEBP_QUALITY, method=6)
+            files["medium"].write_bytes(buffer.getvalue())
         manifest[trail["key"]] = {
             "name": trail["name"], "province_code": trail["province_code"], "hash": digest,
-            "hero": files["hero"].name, "thumb": files["thumb"].name,
+            "hero": files["hero"].name, "medium": files["medium"].name, "thumb": files["thumb"].name,
             "hero_width": hero_size[0], "hero_height": hero_size[1],
             "bytes": {v: p.stat().st_size for v, p in files.items()},
         }
@@ -400,7 +415,7 @@ def cmd_render(args) -> int:
     return 0
 
 
-def plan_upload(db, manifest: dict) -> dict:
+def plan_upload(db, manifest: dict, drawable: set[str] | None = None) -> dict:
     """What an upload would do, by trail: new, changed (redrawn) or unchanged,
     plus which matched trails show it now (no photo)."""
     from app.models.trail import Trail
@@ -416,7 +431,19 @@ def plan_upload(db, manifest: dict) -> dict:
     table_exists = inspect(db.get_bind()).has_table(TrailRouteMap.__tablename__)
     existing = {r.trail_id: r for r in db.query(TrailRouteMap).all()} if table_exists else {}
     with_photo = {r.trail_id for r in db.query(TrailPhoto.trail_id).all()}
-    plan = {"new": [], "changed": [], "unchanged": [], "unmatched": [], "shown": [], "table_exists": table_exists}
+    plan = {"new": [], "changed": [], "unchanged": [], "unmatched": [], "shown": [], "removed": [],
+            "table_exists": table_exists}
+    # Only maps of routes that pass validation now; a trail whose route
+    # failed has its old map taken down.
+    if drawable is None:
+        drawable = {t["key"] for t in drawable_routes()}
+    manifest = {k: v for k, v in manifest.items() if k in drawable}
+    wanted = {(e["name"], e["province_code"]) for e in manifest.values()}
+    by_id = {t.id: t for t in trails.values()}
+    for trail_id, row in existing.items():
+        trail = by_id.get(trail_id)
+        if trail is None or (trail.name, trail.province_code) not in wanted:
+            plan["removed"].append((trail, row))
     for key, entry in sorted(manifest.items()):
         trail = trails.get((entry["name"], entry["province_code"]))
         if trail is None:
@@ -428,6 +455,13 @@ def plan_upload(db, manifest: dict) -> dict:
         if trail.id not in with_photo:
             plan["shown"].append(entry["name"])
     return plan
+
+
+def old_files(row) -> list[str]:
+    files = [row.hero_path, row.thumb_path]
+    if (row.route_hash or "").startswith(HASH_PREFIX):
+        files.append(row.hero_path[: -len("-hero.webp")] + "-medium.webp")
+    return files
 
 
 def cmd_upload(args) -> int:
@@ -451,7 +485,9 @@ def cmd_upload(args) -> int:
         plan = plan_upload(db, manifest)
         print(f"Route maps in {source}: {len(manifest)}")
         print(f"New: {len(plan['new'])}, redrawn: {len(plan['changed'])}, unchanged: {len(plan['unchanged'])}, "
-              f"unmatched: {len(plan['unmatched'])}")
+              f"unmatched: {len(plan['unmatched'])}, taken down: {len(plan['removed'])}")
+        for trail, _ in plan["removed"]:
+            print(f"  take down: {trail.name if trail else '(retired trail)'}")
         for name in plan["unmatched"]:
             print(f"  unmatched: {name}")
         if not plan["table_exists"]:
@@ -468,25 +504,31 @@ def cmd_upload(args) -> int:
         for trail, entry, row in plan["new"] + plan["changed"]:
             hero_path = f"{trail.id}/route-map-{entry['hash']}-hero.webp"
             thumb_path = f"{trail.id}/route-map-{entry['hash']}-thumb.webp"
+            medium_path = f"{trail.id}/route-map-{entry['hash']}-medium.webp"
             try:
                 storage.upload(hero_path, (source / entry["hero"]).read_bytes(), upsert=True)
+                storage.upload(medium_path, (source / entry["medium"]).read_bytes(), upsert=True)
                 storage.upload(thumb_path, (source / entry["thumb"]).read_bytes(), upsert=True)
             except StorageError as error:
                 db.rollback()
                 sys.exit(f"Upload failed for {entry['name']}: {error}. Database unchanged; rerun to retry.")
             if row is not None:
-                stale += [row.hero_path, row.thumb_path]
+                stale += old_files(row)
             db.merge(TrailRouteMap(trail_id=trail.id, hero_path=hero_path, thumb_path=thumb_path,
                                    hero_width=entry["hero_width"], hero_height=entry["hero_height"],
                                    route_hash=entry["hash"]))
             print(f"  uploaded {entry['name']}", flush=True)
+        for trail, row in plan["removed"]:
+            stale += old_files(row)
+            db.delete(row)
+            print(f"  took down {trail.name if trail else row.trail_id}", flush=True)
         db.commit()
         if stale:
             try:
                 storage.delete(stale)
             except StorageError as error:
                 print(f"Couldn't delete {len(stale)} replaced files ({error}); they're unreferenced.")
-        print(f"Wrote {len(plan['new']) + len(plan['changed'])} route maps.")
+        print(f"Wrote {len(plan['new']) + len(plan['changed'])} route maps; took down {len(plan['removed'])}.")
         return 0
     finally:
         db.close()

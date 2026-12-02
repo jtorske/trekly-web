@@ -555,9 +555,13 @@ def test_trails_carry_their_route_map(client, setup, session_factory):
     session.close()
     trail = client.get(f"/api/trails/{setup['joffre']}").json()
     assert trail["photo"] is None
+    # Joffre Lakes has a validated route in catalog_data/trail_routes.json: its map credits that source.
+    credit = trail["route_map"].pop("route_credit")
+    assert credit is None or credit["attribution"]
     assert trail["route_map"] == {
         "hero_url": f"https://test-project.supabase.co/storage/v1/object/public/trail-photos/{setup['joffre']}/route-map-0123456789ab-hero.webp",
         "thumb_url": f"https://test-project.supabase.co/storage/v1/object/public/trail-photos/{setup['joffre']}/route-map-0123456789ab-thumb.webp",
+        "medium_url": None,  # drawn before style 2
         "width": 1600, "height": 1000,
     }
     listed = {t["id"]: t for t in client.get("/api/trails").json()}

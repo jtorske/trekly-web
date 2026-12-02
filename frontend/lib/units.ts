@@ -84,6 +84,15 @@ export function kmFromDistance(value: number, unit: "km" | "mi"): number {
   return unit === "km" ? value : value * KM_PER_MILE;
 }
 
+/** An elevation in the reader's units, unrounded: 1000 m → 3280.84 (ft). For chart axes. */
+export function elevationValue(meters: number, system: UnitSystem = DEFAULT_UNITS): number {
+  return system === "metric" ? meters : meters * FEET_PER_METER;
+}
+
+export function elevationUnit(system: UnitSystem = DEFAULT_UNITS): string {
+  return system === "metric" ? "m" : "ft";
+}
+
 export function distanceUnit(system: UnitSystem = DEFAULT_UNITS): string {
   return system === "metric" ? "km" : "mi";
 }

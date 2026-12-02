@@ -1,4 +1,4 @@
-import type { TrailPhoto } from "./trailsApi";
+import type { RouteSource, TrailPhoto } from "./trailsApi";
 
 export type PhotoCredit = {
   /**
@@ -38,12 +38,39 @@ export function photoCredit(photo: TrailPhoto, place?: string | null): PhotoCred
   };
 }
 
-/** The credit under a route-map hero: the line is OpenStreetMap's, the terrain NRCan's. */
+/** The credit under a route-map hero for a map without a source record: OpenStreetMap's line, NRCan's terrain. */
 export const ROUTE_MAP_CREDIT = {
   text: "Map: route © OpenStreetMap contributors · terrain NRCan",
   href: "https://www.openstreetmap.org/copyright",
   title: "Route data © OpenStreetMap contributors (ODbL); elevation MRDEM-30, Natural Resources Canada (Open Government Licence – Canada)",
 } as const;
+
+const TERRAIN_TITLE = "Terrain: MRDEM-30, Natural Resources Canada. Contains information licensed under the Open Government Licence – Canada.";
+
+/** Short names for the route line's source, for the one-line map credit. */
+const ROUTE_SOURCE_SHORT: Record<string, string> = {
+  osm_relation: "© OpenStreetMap contributors",
+  osm_routing: "© OpenStreetMap contributors",
+  parks_canada: "Parks Canada",
+  databc: "Recreation Sites and Trails BC",
+  alberta: "Government of Alberta",
+  ontario: "Land Information Ontario",
+};
+
+/**
+ * The credit for a route map: whoever the drawn line comes from, under the
+ * wording its licence requires (in the title), plus NRCan for the terrain.
+ * Falls back to the OpenStreetMap credit for maps without a source record.
+ */
+export function routeMapCredit(source: RouteSource | null | undefined): { text: string; href: string; title: string } {
+  if (!source) return ROUTE_MAP_CREDIT;
+  const short = ROUTE_SOURCE_SHORT[source.kind ?? ""] ?? source.label;
+  return {
+    text: `Map: route ${short} · terrain NRCan`,
+    href: source.licence_url,
+    title: `Route: ${source.label}. ${source.attribution} ${TERRAIN_TITLE}`,
+  };
+}
 
 /** Where the photo credit's park comes from: the park, else the region ("Kananaskis, AB"). */
 export function creditPlace(trail: { park_name?: string | null; region?: string | null }): string | null {

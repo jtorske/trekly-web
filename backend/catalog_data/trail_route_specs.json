@@ -178,7 +178,15 @@
   "prefer_names": [
    "Garibaldi Lake Trail"
   ],
-  "snap_limit_m": 700
+  "snap_limit_m": 700,
+  "published": {
+   "distance_km": {
+    "value": 18.0,
+    "url": "https://bcparks.ca/garibaldi-park/black-tusk-garibaldi-lake-area",
+    "note": "Garibaldi Lake Campground: \"Located 9km from the parking lot\". Doubled for the return.",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "berg-lake-trail-bc": {
   "method": "named",
@@ -484,6 +492,15 @@
     "url": "https://parks.canada.ca/pn-np/ab/waterton/activ/experiences/randonee-hiking/journee-day",
     "one_way": true
    }
+  },
+  "trailhead": {
+   "lat": 49.031211,
+   "lon": -113.894394,
+   "source": "OSM pier (Crypt Landing dock)",
+   "ref": "way/185604531",
+   "name": "Crypt Landing",
+   "note": "Reached by boat from Waterton townsite",
+   "access": "boat"
   }
  },
  "grassi-lakes-ab": {
@@ -577,7 +594,15 @@
    ]
   ],
   "line": "out_and_back",
-  "snap_limit_m": 800
+  "snap_limit_m": 800,
+  "published": {
+   "distance_km": {
+    "value": 54.0,
+    "url": "https://bcparks.ca/mount-assiniboine-park/hiking/",
+    "note": "Sunshine Village to Magog Lake: \"a distance of 27 km\". Doubled for the return.",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "valley-of-the-five-lakes-ab": {
   "method": "waypoints",
@@ -661,7 +686,15 @@
    16463023,
    16463022
   ],
-  "snap_limit_m": 500
+  "snap_limit_m": 500,
+  "published": {
+   "distance_km": {
+    "value": 6.5,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/cavell",
+    "note": "Cavell Meadows: \"6-7 km return\" (midpoint used; the meadows route starts on Path of the Glacier).",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "east-coast-trail-nl": {
   "method": "waypoints",
@@ -1145,7 +1178,7 @@
    }
   }
  },
- "wild-pacific-trail-bc": {
+ "wild-pacific-trail-lighthouse-loop-bc": {
   "method": "named",
   "names": [
    "Wild Pacific Trail",
@@ -1155,7 +1188,15 @@
   "from": [
    48.922459,
    -125.540538
-  ]
+  ],
+  "published": {
+   "distance_km": {
+    "value": 2.6,
+    "url": "https://wildpacifictrail.com/home.html",
+    "note": "Lighthouse Loop: \"2.6 km loop\" (the trail's whole length is 8 km in two sections).",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "tonquin-valley-ab": {
   "method": "named",
@@ -1191,7 +1232,15 @@
    ]
   ],
   "line": "loop",
-  "snap_limit_m": 500
+  "snap_limit_m": 500,
+  "published": {
+   "distance_km": {
+    "value": 10.2,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/bow-valley/yamnuska-scramble-route/",
+    "note": "Yamnuska Scramble Route: \"Length 10.2km return\" (our line is the up-and-over loop).",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "prairie-mountain-ab": {
   "method": "waypoints",
@@ -1206,7 +1255,15 @@
    ]
   ],
   "line": "out_and_back",
-  "snap_limit_m": 500
+  "snap_limit_m": 500,
+  "published": {
+   "distance_km": {
+    "value": 8.4,
+    "url": "https://albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/elbow-valley/prairie-mountain/",
+    "note": "\"Length 8.4 km return\"",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "mont-jacques-cartier-qc": {
   "method": "waypoints",
@@ -1508,7 +1565,15 @@
   "prefer_names": [
    "Galatea Lakes Tr"
   ],
-  "snap_limit_m": 700
+  "snap_limit_m": 700,
+  "published": {
+   "distance_km": {
+    "value": 15.0,
+    "url": "https://albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/kananaskis-valley/galatea-creek/",
+    "note": "\"6.0 km to Lillian Lake, 1.5 km more to Upper Galatea Lake\". 7.5 km doubled for the return.",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "eiffel-lake-ab": {
   "method": "waypoints",
@@ -1687,7 +1752,15 @@
   "from": [
    47.572131,
    -52.680367
-  ]
+  ],
+  "published": {
+   "distance_km": {
+    "value": 3.4,
+    "url": "https://parks.canada.ca/lhn-nhs/nl/signalhill/activ/ran-hik/nht",
+    "note": "\"Distance: 1.7 km one way\". Doubled for the return.",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "franey-trail-ns": {
   "method": "named",
@@ -1728,7 +1801,15 @@
   "prefer_names": [
    "Cape Scott Trail"
   ],
-  "snap_limit_m": 900
+  "snap_limit_m": 900,
+  "published": {
+   "distance_km": {
+    "value": 33.6,
+    "url": "https://bcparks.ca/cape-scott-park/hiking",
+    "note": "Nels Bight: \"Length 16.8km from the trailhead\"; \"Distances quoted for the trails are one-way only.\" Doubled for the return.",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "sunshine-coast-trail-bc": {
   "method": "waypoints",
@@ -1799,7 +1880,15 @@
    "Lookout Loop",
    "James Cooper Lookout Trail"
   ],
-  "line": "loop"
+  "line": "loop",
+  "published": {
+   "distance_km": {
+    "value": 1.9,
+    "url": "https://www.ontarioparks.ca/park/algonquin/activities",
+    "note": "\"Lookout Trail located at km 39.7 - 1.9km (1 hour) moderate\"",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "pukaskwa-coastal-hiking-trail-on": {
   "method": "waypoints",
@@ -1859,7 +1948,15 @@
    "King's Throne Trail",
    "King's Throne Summit Trail"
   ],
-  "snap_limit_m": 500
+  "snap_limit_m": 500,
+  "published": {
+   "distance_km": {
+    "value": 10.0,
+    "url": "https://parks.canada.ca/pn-np/yt/kluane/activ/randonnee-hiking",
+    "note": "King's Throne: \"10 km (6 mi)\" under \"Distance (return)\".",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "miles-canyon-yt": {
   "method": "waypoints",
@@ -2052,7 +2149,15 @@
   "line": "out_and_back",
   "prefer_relations": [
    5757127
-  ]
+  ],
+  "published": {
+   "distance_km": {
+    "value": 4.6,
+    "url": "https://parks.canada.ca/pn-np/pe/pei-ipe/activ/sentiers-trails",
+    "note": "Greenwich Dunes: \"4.6 km\", \"return/loop\".",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "grey-owl-trail-sk": {
   "method": "waypoints",
@@ -2070,7 +2175,15 @@
   "prefer_relations": [
    4204352
   ],
-  "snap_limit_m": 600
+  "snap_limit_m": 600,
+  "published": {
+   "distance_km": {
+    "value": 39.8,
+    "url": "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/randonee-hiking/grey-owl",
+    "note": "\"Length: 19.9 km One way\". Doubled for the return.",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "kokanee-glacier-via-gibson-lake-bc": {
   "method": "waypoints",
@@ -2085,7 +2198,15 @@
    ]
   ],
   "line": "out_and_back",
-  "snap_limit_m": 600
+  "snap_limit_m": 600,
+  "published": {
+   "distance_km": {
+    "value": 16.0,
+    "url": "https://bcparks.ca/kokanee-glacier-park/hiking/",
+    "note": "Gibson Lake to Kokanee Glacier Cabin: \"8 km to Kokanee Glacier\". Doubled for the return.",
+    "checked_on": "2026-11-25"
+   }
+  }
  },
  "mantario-trail-mb": {
   "method": "waypoints",
@@ -2100,7 +2221,15 @@
    ]
   ],
   "line": "point_to_point",
-  "snap_limit_m": 800
+  "snap_limit_m": 800,
+  "published": {
+   "distance_km": {
+    "value": 64.0,
+    "url": "https://www.gov.mb.ca/sd/parks/park-maps-and-locations/eastern/mantario-trail.html",
+    "note": "\"The complete Mantario Trail is 64 kilometres in length.\"",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "cameron-falls-nt": {
   "method": "named",
@@ -2111,7 +2240,15 @@
   "from": [
    62.512894,
    -113.694968
-  ]
+  ],
+  "published": {
+   "distance_km": {
+    "value": 3.0,
+    "url": "https://nwtparks.ca/explore/ingraham-trail/cameron-falls",
+    "note": "\"a 20-minute hike (~1.5 km) along a well marked trail will take you to some small but scenic waterfalls\" (read from the search engine's excerpt: the page timed out). Doubled for the return.",
+    "checked_on": "2026-11-30"
+   }
+  }
  },
  "brazeau-loop-ab": {
   "method": "waypoints",

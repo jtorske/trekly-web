@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { DEFAULT_TOPO_MAP, TOPO_MAPS } from "@/lib/topoMaps";
-import { photoCredit, ROUTE_MAP_CREDIT, trailImageAlt } from "@/lib/trailPhoto";
+import { photoCredit, routeMapCredit, trailImageAlt } from "@/lib/trailPhoto";
 import type { TrailPhoto as Photo, TrailRouteMap } from "@/lib/trailsApi";
 import styles from "./TrailPhoto.module.css";
 
@@ -123,7 +123,7 @@ export function PhotoCredit({
   place?: string | null;
   className?: string;
 }) {
-  const credit = photo ? photoCredit(photo, place) : routeMap ? ROUTE_MAP_CREDIT : null;
+  const credit = photo ? photoCredit(photo, place) : routeMap ? routeMapCredit(routeMap.route_credit) : null;
   if (!credit) return null;
   const classes = `${styles.credit} ${className ?? ""}`;
   return credit.href ? (

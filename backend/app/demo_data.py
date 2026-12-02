@@ -108,7 +108,7 @@ DEMO_HIKERS: tuple[DemoHiker, ...] = (
             DemoHike("Juan de Fuca Marine Trail", "BC", 60, "Four days of mud, beaches and tide tables.", nights=3, share=True),
             DemoHike("Iceline Trail", "BC", 45, "Glaciers everywhere and Takakkaw Falls on the way back.", share=True),
             DemoHike("Elfin Lakes", "BC", 24, "Bluebird day, first dusting of snow on the Gargoyles.", share=True),
-            DemoHike("Wild Pacific Trail", "BC", 6, "Storm-watching weekend in Ucluelet. Waves over the rocks.", share=True),
+            DemoHike("Wild Pacific Trail: Lighthouse Loop", "BC", 6, "Storm-watching weekend in Ucluelet. Waves over the rocks.", share=True),
         ),
         saved=(("West Coast Trail", "BC"), ("Berg Lake Trail", "BC"), ("Cape Scott Trail", "BC")),
         plan=("West Coast Trail", "BC", 260, 6, "West Coast Trail, finally"),

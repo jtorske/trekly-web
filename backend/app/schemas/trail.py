@@ -77,20 +77,36 @@ class TrailRouteMapOut(BaseModel):
 
     hero_url: str
     thumb_url: str
+    # ~1000 px, for phones; maps drawn before style 2 have none.
+    medium_url: str | None = None
     width: int
     height: int
+    # Where the drawn route comes from, for the map's credit line (set from
+    # catalog_data/trail_routes.json by the trail schemas below).
+    route_credit: "RouteSourceOut | None" = None
 
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, value):
         if hasattr(value, "hero_path"):
+            has_medium = (getattr(value, "route_hash", "") or "").startswith(ROUTE_MAP_MEDIUM_PREFIX)
             return {
                 "hero_url": public_photo_url(value.hero_path),
                 "thumb_url": public_photo_url(value.thumb_path),
+                "medium_url": public_photo_url(route_map_medium_path(value.hero_path)) if has_medium else None,
                 "width": value.hero_width,
                 "height": value.hero_height,
             }
         return value
+
+
+# scripts/route_maps.py: maps from style 2 on also have a ~1000 px rendition
+# next to the hero; their route_hash starts with this prefix.
+ROUTE_MAP_MEDIUM_PREFIX = "s2-"
+
+
+def route_map_medium_path(hero_path: str) -> str:
+    return hero_path[: -len("-hero.webp")] + "-medium.webp" if hero_path.endswith("-hero.webp") else hero_path
 
 
 class TrailListItemOut(TrailOut):
@@ -123,6 +139,16 @@ class TrailListItemOut(TrailOut):
     # Set when only part of the trail is a winter route: where it ends. The
     # summer distance and gain then don't describe the winter outing.
     winter_route_ends: str | None = None
+
+    @model_validator(mode="after")
+    def _route_map_credit(self):
+        if self.route_map is not None and self.route_map.route_credit is None:
+            from app.trail_routes import route_for, validated_route
+
+            route = validated_route(route_for(self.name, self.province_code))
+            if route is not None:
+                self.route_map.route_credit = RouteSourceOut(**route["source"])
+        return self
 
 
 class BookedThroughOut(BaseModel):
@@ -362,3 +388,39 @@ class TrailRouteOut(BaseModel):
     # [[km along the route, elevation_m], ...]
     profile: list[list[float]] = []
     sources: dict[str, MeasureSourceOut] = {}
+    # Where the line comes from and under what licence (app/route_lines.py),
+    # and when it was last validated. Null for lines from before validation.
+    route_source: "RouteSourceOut | None" = None
+    elevation_source: "RouteSourceOut | None" = None
+    checked_on: str | None = None
+    route_type: str | None = None
+    # Hiked length of the drawn line (round trip for an out-and-back).
+    hiked_km: float | None = None
+    # True when a GPX download is offered (GET /api/trails/{id}/route.gpx).
+    gpx: bool = False
+
+
+class RouteSourceOut(BaseModel):
+    # osm_relation, parks_canada, databc, alberta, ontario or osm_routing (app/route_lines.SOURCES).
+    kind: str | None = None
+    label: str
+    detail: str | None = None
+    dataset_url: str | None = None
+    licence: str
+    licence_url: str
+    attribution: str
+
+
+
+def route_map_out(trail) -> TrailRouteMapOut | None:
+    """A trail's route map with its route credit, for responses that build
+    the map outside the trail schemas (trip plans)."""
+    if trail.route_map is None:
+        return None
+    from app.trail_routes import route_for, validated_route
+
+    out = TrailRouteMapOut.model_validate(trail.route_map)
+    route = validated_route(route_for(trail.name, trail.province_code))
+    if route is not None:
+        out.route_credit = RouteSourceOut(**route["source"])
+    return out

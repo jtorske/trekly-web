@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app import trail_routes
+from app import route_lines, trail_routes
 from app.models.trail import Trail
 from app.trail_catalog import sync_trails
 from tests.test_trails import catalog, entry
@@ -94,8 +94,14 @@ def test_sync_db_updates_matches_only_and_never_retires(db):
 @pytest.fixture
 def routes_file(tmp_path, monkeypatch):
     path = tmp_path / "trail_routes.json"
-    path.write_text(json.dumps({"meta": {}, "trails": {"x": script.route_entry(proposal(name="Trail 001"))}}),
-                    encoding="utf-8")
+    validated = script.route_entry(proposal(name="Trail 001"))
+    line = validated["route"].pop("line")
+    validated["route"].update(geojson=route_lines.to_geojson(line, 0), source=route_lines.SOURCES["parks_canada"],
+                              elevation_source=route_lines.ELEVATION_SOURCE, checked_on="2026-11-25",
+                              route_type="out_and_back", hiked_km=9.4)
+    # Measured in Phase 1 but never validated: keeps its measures, gets no map.
+    unvalidated = script.route_entry(proposal(name="Trail 003"))
+    path.write_text(json.dumps({"meta": {}, "trails": {"x": validated, "y": unvalidated}}), encoding="utf-8")
     trail_routes.load_routes.cache_clear()
     trail_routes.routes_by_name.cache_clear()
     original = trail_routes.route_for
@@ -117,10 +123,46 @@ def test_route_endpoint(client, session_factory, routes_file):
     assert body["line"][0] == [50.6175, -115.1255]
     assert body["high_point"] == [50.5919, -115.1514, 2014]
     assert body["sources"]["distance_km"]["kind"] == "measured"
+    assert body["route_source"]["licence"] == "Open Government Licence – Canada"
+    assert body["route_source"]["attribution"].startswith("Contains information licensed")
+    assert body["checked_on"] == "2026-11-25" and body["gpx"] is True
 
     empty = client.get(f"/api/trails/{other}/route").json()
-    assert empty == {"line": None, "trailhead": None, "high_point": None, "profile": [], "sources": {}}
+    assert empty["line"] is None and empty["profile"] == [] and empty["sources"] == {} and empty["gpx"] is False
     assert client.get("/api/trails/00000000-0000-0000-0000-000000000000/route").status_code == 404
+
+
+def test_unvalidated_route_has_no_line_but_keeps_its_sources(client, session_factory, routes_file):
+    session = session_factory()
+    sync_trails(session, catalog([entry(1), entry(2), entry(3)]), countries=("CA",), limit=100)
+    session.commit()
+    third = session.query(Trail).filter_by(name="Trail 003").one().id
+    session.close()
+    body = client.get(f"/api/trails/{third}/route").json()
+    assert body["line"] is None and body["profile"] == [] and body["gpx"] is False
+    assert body["sources"]["distance_km"]["kind"] == "measured"
+    assert client.get(f"/api/trails/{third}/route.gpx").status_code == 404
+
+
+def test_gpx_download(client, session_factory, routes_file):
+    import xml.etree.ElementTree as ET
+
+    session = session_factory()
+    sync_trails(session, catalog([entry(1)]), countries=("CA",), limit=100)
+    session.commit()
+    trail = session.query(Trail).filter_by(name="Trail 001").one()
+    trail_id, slug = trail.id, trail.slug
+    session.close()
+    response = client.get(f"/api/trails/{trail_id}/route.gpx")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/gpx+xml")
+    assert f'filename="{slug}.gpx"' in response.headers["content-disposition"]
+    root = ET.fromstring(response.text)
+    ns = {"g": "http://www.topografix.com/GPX/1/1"}
+    assert root.find(".//g:trk/g:name", ns).text == "Trail 001"
+    assert len(root.findall(".//g:trkpt", ns)) >= 2
+    assert "For planning only. Carry a map and check conditions." in response.text
+    assert "Open Government Licence – Canada" in response.text
 
 
 def test_grouse_grind_description_uses_the_official_length():

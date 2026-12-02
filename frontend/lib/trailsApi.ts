@@ -37,8 +37,43 @@ export interface TrailPhoto {
 export interface TrailRouteMap {
   hero_url: string;
   thumb_url: string;
+  /** ~1000 px, for phones; null for maps drawn before style 2. */
+  medium_url?: string | null;
   width: number;
   height: number;
+  /** Where the drawn line comes from (credited under the map). */
+  route_credit?: RouteSource | null;
+}
+
+/** A route line's or elevation data's source and licence (backend app/route_lines.SOURCES). */
+export interface RouteSource {
+  /** osm_relation, parks_canada, databc, alberta, ontario or osm_routing. */
+  kind?: string | null;
+  label: string;
+  detail?: string | null;
+  dataset_url?: string | null;
+  licence: string;
+  licence_url: string;
+  /** The wording the licence requires. */
+  attribution: string;
+}
+
+/** GET /api/trails/{id}/route: the validated route, or empty (line null) when none passed. */
+export interface TrailRoute {
+  /** [[lat, lng], ...] from the trailhead, one way for an out-and-back. */
+  line: [number, number][] | null;
+  /** [lat, lng, elevation_m] */
+  trailhead: [number, number, number | null] | null;
+  high_point: [number, number, number] | null;
+  /** [[km along the route, elevation_m], ...] */
+  profile: [number, number][];
+  route_source?: RouteSource | null;
+  elevation_source?: RouteSource | null;
+  checked_on?: string | null;
+  route_type?: RouteType | null;
+  hiked_km?: number | null;
+  /** True when GET /api/trails/{id}/route.gpx serves the line. */
+  gpx: boolean;
 }
 
 /** national = Parks Canada; provincial includes territorial parks, Quebec's
@@ -300,6 +335,17 @@ export interface TrailCampgrounds {
   booking: TrailBooking[];
   booking_links: TrailBookingLink[];
   campgrounds: TrailCampground[];
+}
+
+export async function getTrailRoute(id: string, signal?: AbortSignal): Promise<TrailRoute> {
+  const res = await fetch(`${API_BASE}/api/trails/${encodeURIComponent(id)}/route`, { signal });
+  if (!res.ok) throw new Error("Failed to load the route");
+  return res.json();
+}
+
+/** The validated route as a GPX file (served as an attachment). */
+export function trailRouteGpxUrl(id: string): string {
+  return `${API_BASE}/api/trails/${encodeURIComponent(id)}/route.gpx`;
 }
 
 export async function getTrailCampgrounds(

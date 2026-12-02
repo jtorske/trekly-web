@@ -29,6 +29,7 @@ import CampgroundsSection from "./CampgroundsSection";
 import HikedBySection from "./HikedBySection";
 import WeatherSection, { useTrailForecast } from "./WeatherSection";
 import WinterSection from "./WinterSection";
+import TrailRoute from "@/components/route/TrailRoute";
 import { useSeasonMode } from "@/lib/useSeasonMode";
 import { hideSummerStats } from "@/lib/winterTrail";
 import styles from "./page.module.css";
@@ -200,6 +201,8 @@ function TrailView({
       </section>
 
       {winter && <WinterSection trail={trail} units={units} className={styles.section} />}
+
+      {!winterRouteOnly && <TrailRoute trail={trail} units={units} className={styles.section} />}
 
       <HikedBySection
         trailId={trail.id}

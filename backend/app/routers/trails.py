@@ -5,7 +5,7 @@ from functools import lru_cache
 from urllib.parse import urlencode
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -48,7 +48,8 @@ from app.schemas.trail import (
     WinterActivity,
 )
 from app.trail_campgrounds import MAPPING_PATH, load_mapping
-from app.trail_routes import route_for
+from app.route_lines import gpx as route_gpx
+from app.trail_routes import route_for, validated_route
 from app.trail_winter import HAS_WINTER_ACTIVITY, SIMPLE_TERRAIN, WINTER_ONLY, winter_activity_is
 
 router = APIRouter(prefix="/api/trails", tags=["trails"])
@@ -336,9 +337,13 @@ def trail_detail(db: Session, trail: Trail) -> TrailDetailOut:
 
 
 def route_trailhead(trail: Trail) -> TrailheadOut | None:
-    """The mapped route's start point and its elevation, if the trail has one."""
+    """The point the trailhead forecast uses, and its elevation.
+
+    `forecast_point` keeps the start of the route the forecast used before
+    validated routes (2026-11-25), so swapping or removing a map doesn't move
+    the forecast; whether it should move to `trailhead_point` is still open."""
     entry = route_for(trail.name, trail.province_code) or {}
-    start = (entry.get("route") or {}).get("trailhead")
+    start = entry["forecast_point"] if "forecast_point" in entry else (entry.get("route") or {}).get("trailhead")
     if not start or len(start) < 2 or start[0] is None or start[1] is None:
         return None
     elevation = start[2] if len(start) > 2 and start[2] is not None else None
@@ -359,14 +364,40 @@ def get_trail_route(trail_id: UUID, db: Session = Depends(get_db)):
     entry = route_for(trail.name, trail.province_code)
     if entry is None:
         return TrailRouteOut()
-    route = entry.get("route") or {}
+    route = validated_route(entry)
+    if route is None:
+        # No validated line: no map, chart or GPX; the measures' sources stay.
+        return TrailRouteOut(sources=entry.get("sources") or {})
     return TrailRouteOut(
         line=route.get("line"),
         trailhead=route.get("trailhead"),
         high_point=route.get("high_point"),
         profile=route.get("profile") or [],
         sources=entry.get("sources") or {},
+        route_source=route["source"],
+        elevation_source=route.get("elevation_source"),
+        checked_on=route.get("checked_on"),
+        route_type=route.get("route_type"),
+        hiked_km=route.get("hiked_km"),
+        gpx=True,
     )
+
+
+@router.get("/{trail_id}/route.gpx")
+def get_trail_route_gpx(trail_id: UUID, db: Session = Depends(get_db)):
+    """The validated route as a GPX track, with the planning note and credits."""
+    trail = db.get(Trail, trail_id)
+    if trail is None:
+        raise HTTPException(status_code=404, detail="Trail not found")
+    route = validated_route(route_for(trail.name, trail.province_code))
+    if route is None:
+        raise HTTPException(status_code=404, detail="No validated route for this trail")
+    credits = [route["source"]["attribution"], f"Route: {route['source']['label']}."]
+    body = route_gpx(trail.name, route["line"], credits)
+    filename = (trail.slug or "trail") + ".gpx"
+    return Response(content=body, media_type="application/gpx+xml",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                             "Cache-Control": "public, max-age=3600"})
 
 
 PARKS_CANADA_RESULTS_URL = "https://reservation.pc.gc.ca/create-booking/results"

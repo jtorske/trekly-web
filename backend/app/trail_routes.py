@@ -15,6 +15,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from app.route_lines import line_of
+
 ROUTES_PATH = Path(__file__).resolve().parents[1] / "catalog_data" / "trail_routes.json"
 
 
@@ -23,7 +25,14 @@ def load_routes(path: Path = ROUTES_PATH) -> dict:
     if not path.exists():
         return {"meta": {}, "trails": {}}
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    for entry in data.get("trails", {}).values():
+        route = entry.get("route") or {}
+        # Validated routes (scripts/route_lines.py) are stored as GeoJSON;
+        # everything downstream reads [[lat, lon], ...].
+        if route.get("geojson") and not route.get("line"):
+            route["line"] = line_of(route["geojson"])
+    return data
 
 
 @lru_cache
@@ -33,4 +42,11 @@ def routes_by_name(path: Path = ROUTES_PATH) -> dict[tuple[str, str | None], dic
 
 def route_for(name: str, province_code: str | None, path: Path = ROUTES_PATH) -> dict | None:
     return routes_by_name(path).get((name, province_code))
+
+
+def validated_route(entry: dict | None) -> dict | None:
+    """The entry's route when it passed scripts/route_lines.py validation
+    (has a source record), else None: only these get a map, chart and GPX."""
+    route = (entry or {}).get("route") or {}
+    return route if route.get("geojson") and route.get("source") else None
 

@@ -1,0 +1,208 @@
+.section {
+  --route-ink: var(--color-dark-olive);
+  --route-hair: color-mix(in srgb, var(--color-dark-olive) 14%, transparent);
+  --route-muted: var(--color-muted-text);
+}
+
+.title {
+  margin-bottom: 0.75rem;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.map {
+  margin: 0 0 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--route-hair);
+  border-radius: 8px;
+}
+
+.map img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.chartFigure {
+  margin: 0;
+}
+
+.chartCaption {
+  margin-bottom: 0.35rem;
+  color: var(--route-muted);
+  font-size: 0.85rem;
+}
+
+.chartWrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.chart:focus-visible {
+  outline: 2px solid var(--color-rust);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.grid {
+  stroke: var(--route-hair);
+  stroke-width: 1;
+}
+
+.tick,
+.unit {
+  fill: var(--route-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-weight: 600;
+}
+
+.area {
+  fill: color-mix(in srgb, var(--color-olive) 16%, transparent);
+  stroke: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-dark-olive);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.startMark {
+  fill: var(--color-dark-olive);
+  stroke: var(--color-cream);
+  stroke-width: 2;
+}
+
+.highMark {
+  fill: var(--color-rust);
+  stroke: var(--color-cream);
+  stroke-width: 1.5;
+}
+
+.markLabel {
+  fill: var(--route-ink);
+  font-size: 11px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-cream);
+  stroke-width: 3px;
+}
+
+.crosshair {
+  stroke: color-mix(in srgb, var(--color-dark-olive) 45%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.hoverDot {
+  fill: var(--color-cream);
+  stroke: var(--color-dark-olive);
+  stroke-width: 2;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--route-hair);
+  border-radius: 6px;
+  background: var(--color-cream);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
+  color: var(--route-ink);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.table {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.table summary {
+  width: fit-content;
+  color: var(--color-rust-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.table table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 0.2rem 1.25rem 0.2rem 0;
+  text-align: left;
+}
+
+.table th {
+  color: var(--route-muted);
+  font-weight: 600;
+}
+
+.gpx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1.25rem;
+}
+
+.note {
+  color: var(--route-muted);
+  font-size: 0.88rem;
+}
+
+.credits {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 1rem;
+  color: var(--route-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.credits div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.credits dt {
+  flex: 0 0 4.5rem;
+  font-weight: 600;
+}
+
+.credits dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.credits a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
