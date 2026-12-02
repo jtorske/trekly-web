@@ -77,7 +77,7 @@ class TrailRouteMapOut(BaseModel):
 
     hero_url: str
     thumb_url: str
-    # ~1000 px, for phones; maps drawn before style 2 have none.
+    # ~1000 px, for phones.
     medium_url: str | None = None
     width: int
     height: int
@@ -89,20 +89,18 @@ class TrailRouteMapOut(BaseModel):
     @classmethod
     def _from_row(cls, value):
         if hasattr(value, "hero_path"):
-            has_medium = (getattr(value, "route_hash", "") or "").startswith(ROUTE_MAP_MEDIUM_PREFIX)
             return {
                 "hero_url": public_photo_url(value.hero_path),
                 "thumb_url": public_photo_url(value.thumb_path),
-                "medium_url": public_photo_url(route_map_medium_path(value.hero_path)) if has_medium else None,
+                "medium_url": public_photo_url(route_map_medium_path(value.hero_path)),
                 "width": value.hero_width,
                 "height": value.hero_height,
             }
         return value
 
 
-# scripts/route_maps.py: maps from style 2 on also have a ~1000 px rendition
-# next to the hero; their route_hash starts with this prefix.
-ROUTE_MAP_MEDIUM_PREFIX = "s2-"
+# scripts/route_maps.py: every map from style 2 on (2026-12-01, when all maps
+# were redrawn) has a ~1000 px rendition next to the hero.
 
 
 def route_map_medium_path(hero_path: str) -> str:

@@ -56,9 +56,9 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 # Bump when the drawing changes, so every map is redrawn and re-uploaded.
 # Style 2 (2026-11-25): validated routes only, plus a ~1000 px medium.
 STYLE_VERSION = 2
-# Hashes of maps that have a medium start with this; the API offers the
-# medium only for those (app/schemas/trail.py ROUTE_MAP_MEDIUM_PREFIX).
-HASH_PREFIX = "s2-"
+# The database keeps hashes and paths to 12 hex characters (check
+# constraints), so the style isn't marked in them: the API always offers the
+# medium, which holds since the style-2 upload redrew every map.
 
 # frontend/app/globals.css
 CREAM = (254, 250, 224)
@@ -109,7 +109,7 @@ def route_hash(route: dict) -> str:
         "high_point": (route.get("high_point") or [])[:2],
         "style": STYLE_VERSION, "hero": HERO, "medium": MEDIUM, "thumb": THUMB,
     }, separators=(",", ":"))
-    return HASH_PREFIX + hashlib.sha256(payload.encode()).hexdigest()[:12]
+    return hashlib.sha256(payload.encode()).hexdigest()[:12]
 
 
 # ---------------------------------------------------------------- terrain
@@ -458,10 +458,8 @@ def plan_upload(db, manifest: dict, drawable: set[str] | None = None) -> dict:
 
 
 def old_files(row) -> list[str]:
-    files = [row.hero_path, row.thumb_path]
-    if (row.route_hash or "").startswith(HASH_PREFIX):
-        files.append(row.hero_path[: -len("-hero.webp")] + "-medium.webp")
-    return files
+    # Maps from before style 2 have no medium; deleting a missing file is harmless.
+    return [row.hero_path, row.thumb_path, row.hero_path[: -len("-hero.webp")] + "-medium.webp"]
 
 
 def cmd_upload(args) -> int:

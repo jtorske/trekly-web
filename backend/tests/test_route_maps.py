@@ -40,7 +40,7 @@ def test_short_routes_still_show_country_around_them():
 
 def test_the_hash_changes_with_the_route_only():
     same = maps.route_hash({**ROUTE, "profile": [[0, 1500]]})
-    assert maps.route_hash(ROUTE) == same and len(same) == 15 and same.startswith(maps.HASH_PREFIX)
+    assert maps.route_hash(ROUTE) == same and len(same) == 12
     moved = {**ROUTE, "line": ROUTE["line"] + [[51.2, -116.1]]}
     assert maps.route_hash(moved) != same
 
@@ -89,16 +89,16 @@ def test_a_map_whose_route_failed_validation_is_taken_down(session_factory):
     session.add_all([a, b])
     session.flush()
     for t in (a, b):
-        session.add(TrailRouteMap(trail_id=t.id, hero_path=f"{t.id}/route-map-s2-aaaaaaaaaaaa-hero.webp",
-                                  thumb_path=f"{t.id}/route-map-s2-aaaaaaaaaaaa-thumb.webp", hero_width=1600,
-                                  hero_height=1000, route_hash="s2-aaaaaaaaaaaa"))
+        session.add(TrailRouteMap(trail_id=t.id, hero_path=f"{t.id}/route-map-aaaaaaaaaaaa-hero.webp",
+                                  thumb_path=f"{t.id}/route-map-aaaaaaaaaaaa-thumb.webp", hero_width=1600,
+                                  hero_height=1000, route_hash="aaaaaaaaaaaa"))
     session.commit()
-    entry = {"name": "A", "province_code": "AB", "hash": "s2-aaaaaaaaaaaa"}
+    entry = {"name": "A", "province_code": "AB", "hash": "aaaaaaaaaaaa"}
     # B's route no longer validates; a stale manifest entry for it is ignored.
     plan = maps.plan_upload(session, {"a": entry, "b": {**entry, "name": "B"}}, drawable={"a"})
     assert [t.name for t, *_ in plan["unchanged"]] == ["A"]
     assert [t.name for t, _ in plan["removed"]] == ["B"]
-    assert maps.old_files(plan["removed"][0][1])[-1].endswith("-s2-aaaaaaaaaaaa-medium.webp")
+    assert maps.old_files(plan["removed"][0][1])[-1].endswith("-aaaaaaaaaaaa-medium.webp")
     session.close()
 
 
