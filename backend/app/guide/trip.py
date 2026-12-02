@@ -150,8 +150,12 @@ def trailhead_note(entry: dict | None) -> str | None:
     point = (entry or {}).get("trailhead_point")
     if not isinstance(point, dict):
         return None
-    note = str(point.get("note") or "").strip()
-    access = str(point.get("access") or "").strip().lower()
+    note = point.get("note")
+    note = note.strip() if isinstance(note, str) else ""
+    # "access" is a mode ("boat") or the route check's road lookup (a dict:
+    # near / what / dist_m), which says nothing a hiker needs.
+    access = point.get("access")
+    access = access.strip().lower() if isinstance(access, str) else ""
     if note:
         return note[:200]
     if access and access not in ("road", "car", "trailhead"):

@@ -530,6 +530,9 @@ def test_trailhead_access_notes_from_the_route_data():
     assert "by boat" in trailhead_note({"trailhead_point": {"lat": 1, "lon": 2, "access": "Boat"}})
     assert trailhead_note({"trailhead_point": {"lat": 1, "lon": 2, "access": "road"}}) is None
     assert trailhead_note({"route": {}}) is None and trailhead_note(None) is None
+    road_check = {"near": True, "what": "car park", "dist_m": 237, "ref": "way/1"}
+    assert trailhead_note({"trailhead_point": {"lat": 1, "lon": 2, "access": road_check}}) is None
+    assert trailhead_note({"trailhead_point": {"lat": 1, "lon": 2, "access": {"near": False}}}) is None
     assert route_info(boat)[0][:2] == (49.05, -113.91)
 
 
@@ -542,3 +545,10 @@ def test_winter_route_that_ends_early_shows_no_summer_profile():
     assert winter.profile == [] and winter.trailhead_source == "route"
     summer = build_trip_plan(profile, trail, date(2027, 7, 17), route_entry=entry)
     assert len(summer.profile) == 2
+
+
+def test_trailhead_notes_on_the_real_route_data():
+    """Only real access notes reach a trip plan: Crypt Lake's boat, never the road lookup."""
+    from app.trail_routes import route_for
+    assert trailhead_note(route_for("Crypt Lake", "AB")) == "Reached by boat from Waterton townsite"
+    assert trailhead_note(route_for("Iceline Trail", "BC")) is None
