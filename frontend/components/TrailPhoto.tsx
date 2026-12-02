@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { DEFAULT_TOPO_MAP, TOPO_MAPS } from "@/lib/topoMaps";
-import { photoCredit, routeMapCredit, trailImageAlt } from "@/lib/trailPhoto";
+import { photoCredit, routeMapCredit, shownTrailImage, trailImageAlt, type ShownTrailImage } from "@/lib/trailPhoto";
 import type { TrailPhoto as Photo, TrailRouteMap } from "@/lib/trailsApi";
 import styles from "./TrailPhoto.module.css";
 
@@ -15,7 +15,8 @@ const TOPO_STYLE = { "--topo-map": `url(${TOPO_MAPS[DEFAULT_TOPO_MAP].src})` } a
  * trail name is written over both fallbacks. Each falls through to the next
  * if its image fails to load, so a trail never shows a broken image.
  * `hero` is the trail page banner; `thumb` fills a card. The credit line is
- * a separate component because on cards it has to sit outside the card's link.
+ * a separate component because on cards it has to sit outside the card's link;
+ * `onShownChange` says which image is on screen so the credit can follow it.
  */
 export default function TrailPhoto({
   photo,
@@ -24,10 +25,13 @@ export default function TrailPhoto({
   variant,
   mini = false,
   priority = false,
+  onShownChange,
 }: {
   photo: Photo | null | undefined;
   routeMap?: TrailRouteMap | null;
   name: string;
+  /** Called when the shown image changes ("photo", "map" or null for the topo fallback). */
+  onShownChange?: (shown: ShownTrailImage) => void;
   variant: "hero" | "thumb";
   /** A very small thumb: the fallbacks leave out the trail name, which wouldn't fit. */
   mini?: boolean;
@@ -39,12 +43,17 @@ export default function TrailPhoto({
     image ? (variant === "hero" ? image.hero_url : image.thumb_url) : null;
   const photoUrl = pick(photo);
   const mapUrl = pick(routeMap);
+  const kind = shownTrailImage(photo ? photoUrl : null, routeMap ? mapUrl : null, failed);
   const shown =
-    photo && photoUrl && !failed.includes(photoUrl)
-      ? { url: photoUrl, image: photo, kind: "photo" as const }
-      : routeMap && mapUrl && !failed.includes(mapUrl)
-        ? { url: mapUrl, image: routeMap, kind: "map" as const }
+    kind === "photo" && photo && photoUrl
+      ? { url: photoUrl, image: photo, kind }
+      : kind === "map" && routeMap && mapUrl
+        ? { url: mapUrl, image: routeMap, kind }
         : null;
+
+  useEffect(() => {
+    onShownChange?.(kind);
+  }, [kind, onShownChange]);
 
   return (
     <div className={`${styles.frame} ${styles[variant]}`}>

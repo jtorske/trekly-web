@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { creditPlace, photoCredit, trailImageAlt } from "./trailPhoto.ts";
+import { creditPlace, photoCredit, shownTrailImage, trailImageAlt } from "./trailPhoto.ts";
 import type { TrailPhoto } from "./trailsApi";
 
 const PHOTO: TrailPhoto = {
@@ -56,4 +56,15 @@ test("trail images get alt text that says what they show", () => {
   assert.equal(trailImageAlt("Skyline Trail", "photo", "park"), "Scenery in the park around Skyline Trail");
   assert.equal(trailImageAlt("Skyline Trail", "photo", "nearby"), "Scenery near Skyline Trail");
   assert.equal(trailImageAlt("Skyline Trail", "map"), "Route map of Skyline Trail");
+});
+
+test("the shown image (and so its credit) falls through failed loads", () => {
+  assert.equal(shownTrailImage("p.webp", "m.webp", []), "photo");
+  // The photo failed: the route map, so no "Photo: ..." credit.
+  assert.equal(shownTrailImage("p.webp", "m.webp", ["p.webp"]), "map");
+  // No map offered (winter-only route) or it failed too: the no-photo fallback.
+  assert.equal(shownTrailImage("p.webp", null, ["p.webp"]), null);
+  assert.equal(shownTrailImage("p.webp", "m.webp", ["p.webp", "m.webp"]), null);
+  assert.equal(shownTrailImage(null, "m.webp", []), "map");
+  assert.equal(shownTrailImage(null, null, []), null);
 });

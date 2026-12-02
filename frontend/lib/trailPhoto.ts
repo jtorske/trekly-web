@@ -87,3 +87,20 @@ export function trailImageAlt(name: string, kind: "photo" | "map", scope?: strin
   if (scope === "nearby") return `Scenery near ${name}`;
   return `${name}`;
 }
+
+export type ShownTrailImage = "photo" | "map" | null;
+
+/**
+ * Which image a trail image slot shows: the photo, else the route map, else
+ * the topo fallback (null), skipping any URL that failed to load. The credit
+ * line follows this, so it never names a photo that isn't on screen.
+ */
+export function shownTrailImage(
+  photoUrl: string | null | undefined,
+  mapUrl: string | null | undefined,
+  failed: readonly string[],
+): ShownTrailImage {
+  if (photoUrl && !failed.includes(photoUrl)) return "photo";
+  if (mapUrl && !failed.includes(mapUrl)) return "map";
+  return null;
+}
