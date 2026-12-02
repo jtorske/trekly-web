@@ -22,6 +22,7 @@ import AtesInfo from "@/components/AtesInfo";
 import { WINTER_ACTIVITY_ICONS } from "@/components/WinterBadge";
 import { Snowflake, Sun } from "lucide-react";
 import { useSeasonMode } from "@/lib/useSeasonMode";
+import { parseStoredMode, withoutSeasonLink } from "@/lib/seasonMode";
 import {
   PARK_TYPE_LABELS,
   PROVINCE_NAMES,
@@ -397,6 +398,18 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
   const seasonState = useSeasonMode();
   const seasonMode: SeasonMode | null = seasonState.mode ?? season;
   const winterMode = seasonMode === "winter";
+  // ?season=winter (e.g. a What's new "Try it" link) picks the toggle, the
+  // same as tapping it, then leaves the URL.
+  const seasonLink = useRef(searchParams.get("season"));
+  const { season: currentSeason, setMode: setSeasonMode } = seasonState;
+  useEffect(() => {
+    if (seasonLink.current === null || currentSeason === null) return;
+    const asked = parseStoredMode(seasonLink.current);
+    seasonLink.current = null;
+    if (asked) setSeasonMode(asked);
+    const search = withoutSeasonLink(window.location.search);
+    window.history.replaceState(null, "", `/trail-list${search}${window.location.hash}`);
+  }, [currentSeason, setSeasonMode]);
   // Winter filters stay in the URL in summer but don't apply, so they aren't counted.
   const activeFilters = activeFilterCount(
     winterMode ? filters : { ...filters, winterActivities: [], simpleTerrain: false },

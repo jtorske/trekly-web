@@ -41,6 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     { url: absoluteUrl("/privacy"), lastModified: new Date(LEGAL_UPDATED.privacy), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/terms"), lastModified: new Date(LEGAL_UPDATED.terms), changeFrequency: "yearly", priority: 0.2 },
+    { url: absoluteUrl("/whats-new"), changeFrequency: "monthly", priority: 0.3 },
     { url: absoluteUrl("/guidelines"), lastModified: new Date(LEGAL_UPDATED.guidelines), changeFrequency: "yearly", priority: 0.2 },
   ];
 }

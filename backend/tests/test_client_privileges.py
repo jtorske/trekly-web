@@ -166,6 +166,20 @@ def test_nudge_dismissals_are_out_of_reach_of_clients(conn, role):
     assert refused(conn, "DELETE FROM public.nudge_dismissals")
 
 
+@pytest.mark.parametrize("role", ROLES)
+def test_announcements_are_out_of_reach_of_clients(conn, role):
+    # Only the API reads and writes What's new (migration a4f7c2e9d1b6): a
+    # browser can't publish one, revive a withdrawn one or unsee one.
+    for table in ("announcements", "announcement_seen"):
+        assert conn.execute(text(f"SELECT relrowsecurity FROM pg_class WHERE oid = 'public.{table}'::regclass")).scalar_one()
+    act_as(conn, role)
+    assert refused(conn, "SELECT * FROM public.announcements")
+    assert refused(conn, "UPDATE public.announcements SET active = true")
+    assert refused(conn, "INSERT INTO public.announcements (id, title, body, published_at) VALUES ('x', 't', 'b', now())")
+    assert refused(conn, "SELECT * FROM public.announcement_seen")
+    assert refused(conn, "DELETE FROM public.announcement_seen")
+
+
 def test_only_the_api_writes_the_journal(conn):
     # Edits are screened and mark the post edited (migration a6e3c9f2d8b4).
     for privilege in ("INSERT", "UPDATE", "DELETE"):

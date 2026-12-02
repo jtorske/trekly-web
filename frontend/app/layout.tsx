@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "@/components/AuthProvider";
 import Navbar from "@/components/Navbar";
 import PublicProfileNotice from "@/components/PublicProfileNotice";
+import WhatsNewCard from "@/components/WhatsNewCard";
 import SiteFooter from "@/components/SiteFooter";
 import RankCelebration from "@/components/RankCelebration";
 import MilestoneWatcher from "@/components/MilestoneWatcher";
@@ -68,6 +69,7 @@ export default function RootLayout({
           </div>
           <SiteFooter />
           <PublicProfileNotice />
+          <WhatsNewCard />
           <Toaster />
           <RankCelebration />
           <MilestoneWatcher />

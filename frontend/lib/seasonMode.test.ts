@@ -6,6 +6,7 @@ import {
   parseStoredMode,
   readStoredMode,
   resolveSeasonMode,
+  withoutSeasonLink,
   writeStoredMode,
 } from "./seasonMode.ts";
 
@@ -50,4 +51,12 @@ test("storage round trip, and blocked storage doesn't throw", () => {
   };
   assert.equal(readStoredMode(blocked), null);
   assert.doesNotThrow(() => writeStoredMode(blocked, "winter"));
+});
+
+test("the one-time ?season= link leaves the URL and keeps the other filters", () => {
+  assert.equal(withoutSeasonLink("?season=winter"), "");
+  assert.equal(withoutSeasonLink("?q=lake&season=winter&sort=near"), "?q=lake&sort=near");
+  assert.equal(withoutSeasonLink(""), "");
+  assert.equal(parseStoredMode("winter"), "winter");
+  assert.equal(parseStoredMode("spring"), null);
 });

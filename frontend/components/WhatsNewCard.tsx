@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { X } from "lucide-react";
+import { useAuth } from "./AuthProvider";
+import {
+  cardAllowedOn,
+  pickUnseen,
+  readSeen,
+  safeLink,
+  seenThrough,
+  writeSeen,
+  type Announcement,
+} from "@/lib/announcements";
+import { getAnnouncements, getUnseenAnnouncement, markAnnouncementSeen } from "@/lib/announcementsApi";
+import ui from "./ui.module.css";
+import styles from "./WhatsNewCard.module.css";
+
+/** Toasts stack above the card on phones instead of covering it (see Toaster.module.css). */
+function reserveToastSpace(card: HTMLElement | null) {
+  if (!card) return;
+  const root = document.documentElement;
+  const observer = new ResizeObserver(() =>
+    root.style.setProperty("--bottom-ui-offset", `calc(${card.offsetHeight}px + 0.5rem)`),
+  );
+  observer.observe(card);
+  return () => {
+    observer.disconnect();
+    root.style.removeProperty("--bottom-ui-offset");
+  };
+}
+
+/**
+ * What's new: the newest announcement, once, as a small corner card (never
+ * a modal; nothing takes focus). It counts as seen as soon as it appears, on
+ * the account when signed in (so it holds on every device) and in this
+ * browser when not; ✕, Escape or "Try it" puts it away. Past ones are on
+ * /whats-new.
+ */
+export default function WhatsNewCard() {
+  const { status } = useAuth();
+  const pathname = usePathname();
+  const allowed = cardAllowedOn(pathname);
+  const [card, setCard] = useState<Announcement | null>(null);
+  // One decision per visit: a later page, or signing in, never brings up another.
+  const decided = useRef(false);
+  const titleId = useId();
+  const bodyId = useId();
+
+  useEffect(() => {
+    if (status === "loading" || !allowed || decided.current) return;
+    decided.current = true;
+    let settled = false;
+    const controller = new AbortController();
+    const local = readSeen(globalThis.localStorage);
+
+    const choose = async (): Promise<Announcement | null> => {
+      if (status === "signedIn") {
+        const unseen = await getUnseenAnnouncement(controller.signal);
+        if (!unseen) return null;
+        // If this fails it may show once more on a later visit; not worth hiding it for.
+        const recorded = markAnnouncementSeen(unseen.id).catch(() => undefined);
+        // Already seen in this browser before signing in: the account catches up, quietly.
+        if (local.includes(unseen.id)) {
+          await recorded;
+          return null;
+        }
+        return unseen;
+      }
+      const list = await getAnnouncements(controller.signal);
+      const unseen = pickUnseen(list, local);
+      if (unseen) writeSeen(globalThis.localStorage, seenThrough(list, unseen.id));
+      return unseen;
+    };
+
+    choose()
+      .then((unseen) => {
+        settled = true;
+        if (!unseen || controller.signal.aborted) return;
+        // Signed in, this browser remembers it too.
+        writeSeen(globalThis.localStorage, [unseen.id]);
+        setCard(unseen);
+      })
+      .catch(() => {
+        // API unreachable: no card this time; it can show on a later visit.
+        settled = true;
+      });
+    return () => {
+      // Interrupted before deciding (sign-in finishing, a set-up page, strict
+      // mode's re-run): let the next run decide instead.
+      if (!settled) {
+        controller.abort();
+        decided.current = false;
+      }
+    };
+  }, [status, allowed]);
+
+  if (!card || !allowed) return null;
+
+  const link = safeLink(card.link_url);
+  const dismiss = (event?: { currentTarget: HTMLElement }) => {
+    // Focus was in the card: hand it to the page rather than losing it.
+    if (event && document.activeElement && event.currentTarget.closest("aside")?.contains(document.activeElement)) {
+      const main = document.querySelector<HTMLElement>("main");
+      if (main) {
+        if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+        main.focus({ preventScroll: true });
+      }
+    }
+    setCard(null);
+  };
+
+  return (
+    <aside
+      className={styles.card}
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
+      ref={reserveToastSpace}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          dismiss(event);
+        }
+      }}
+    >
+      <div className={styles.head}>
+        <p className={styles.kicker}>What&apos;s new</p>
+        <button
+          type="button"
+          className={styles.close}
+          onClick={dismiss}
+          aria-label={`Dismiss: ${card.title}`}
+          title="Dismiss"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <h2 id={titleId} className={styles.title}>
+        {card.title}
+      </h2>
+      <p id={bodyId} className={styles.text}>
+        {card.body}
+      </p>
+      <div className={styles.actions}>
+        {link && card.link_label ? (
+          <Link href={link} className={ui.primary} onClick={() => setCard(null)}>
+            {card.link_label}
+          </Link>
+        ) : null}
+        <Link href="/whats-new" className={styles.more} onClick={() => setCard(null)}>
+          All updates
+        </Link>
+      </div>
+    </aside>
+  );
+}

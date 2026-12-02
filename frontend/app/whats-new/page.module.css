@@ -1,0 +1,32 @@
+.list {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* LegalPage's ".sheet ul" spacing doesn't apply to an ol; keep these explicit. */
+.item {
+  padding: 1.25rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-dark-olive) 14%, transparent);
+}
+
+.item p {
+  margin: 0.4rem 0 0;
+}
+
+.date {
+  color: var(--color-muted-text);
+  font-size: 0.85rem;
+}
+
+.heading {
+  margin: 0.15rem 0 0;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tryIt {
+  font-weight: 600;
+}

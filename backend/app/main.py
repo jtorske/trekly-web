@@ -8,6 +8,7 @@ from starlette.responses import JSONResponse
 from app.observability import init_sentry
 
 from app.routers import (
+    announcements,
     activity,
     admin,
     admin_moderation,
@@ -161,6 +162,8 @@ app.include_router(me_visit.router)
 app.include_router(admin_trail_photos.router)
 app.include_router(me_privacy.router)
 app.include_router(me_nudges.router)
+app.include_router(announcements.router)
+app.include_router(announcements.me_router)
 app.include_router(me_preferences.router)
 app.include_router(public_profiles.router)
 app.include_router(public_profiles.sitemap_router)

@@ -34,6 +34,14 @@ export function parseStoredMode(value: string | null | undefined): SeasonMode | 
   return value === "summer" || value === "winter" ? value : null;
 }
 
+/** Explore's query string without the one-time ?season= link ("" or "?…"). */
+export function withoutSeasonLink(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete("season");
+  const rest = params.toString();
+  return rest ? `?${rest}` : "";
+}
+
 export function readStoredMode(storage: Pick<Storage, "getItem"> | undefined): SeasonMode | null {
   try {
     return parseStoredMode(storage?.getItem(SEASON_MODE_STORAGE_KEY));

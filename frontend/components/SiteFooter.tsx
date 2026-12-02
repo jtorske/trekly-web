@@ -19,6 +19,8 @@ export function FooterNotice({ className }: { className?: string }) {
         <Link href="/privacy">Privacy Policy</Link>
         <span aria-hidden="true"> • </span>
         <Link href="/terms">Terms of Use</Link>
+        <span aria-hidden="true"> • </span>
+        <Link href="/whats-new">What&apos;s new</Link>
       </p>
     </footer>
   );

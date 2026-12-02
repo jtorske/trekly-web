@@ -1,0 +1,118 @@
+/* Bottom-left on desktop (toasts and the public-profile notice use the right). */
+.card {
+  position: fixed;
+  left: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  width: min(23rem, calc(100vw - 2rem));
+  max-height: calc(100svh - 6rem);
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--color-dark-olive) 18%, transparent);
+  border-radius: 1rem;
+  background: var(--color-cream);
+  box-shadow: 0 12px 32px -12px rgb(40 54 24 / 0.45);
+  padding: 0.75rem 0.75rem 1rem 1.1rem;
+  color: var(--color-dark-olive);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--color-rust-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  padding-right: 0.35rem;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.text {
+  margin: 0;
+  padding-right: 0.35rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.3rem;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  color: var(--color-rust-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+.close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  color: var(--color-muted-text);
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--color-dark-olive) 8%, transparent);
+  color: var(--color-dark-olive);
+}
+
+.close:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--color-rust);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .card {
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    left: 0.75rem;
+    width: auto;
+    max-height: 60svh;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: rise 200ms ease-out;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
