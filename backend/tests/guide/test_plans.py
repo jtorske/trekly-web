@@ -148,11 +148,19 @@ def test_daylight_matches_published_times():
     assert str(time_zone("BC", -123.1)) == "America/Vancouver"
 
 
+# What scripts/route_lines.py stores for a route that passed validation
+# (app/trail_routes.validated_route needs the GeoJSON line and a source record).
+VALIDATED = {"geojson": {"type": "LineString", "coordinates": [[-115.5, 51.1], [-115.49, 51.11]]},
+             "source": {"kind": "parks_canada", "label": "Parks Canada, Trails APCA (open data)"}}
+
+
 def test_route_info_prefers_validated_trailhead_and_falls_back():
     assert route_info(None) == (None, [])
     assert route_info({"route": {}}) == (None, [])
-    entry = {"route": {"trailhead": [51.1, -115.5, 1400], "profile": [[0, 1400], [1.2, 1500]]}}
+    entry = {"route": {"trailhead": [51.1, -115.5, 1400], "profile": [[0, 1400], [1.2, 1500]], **VALIDATED}}
     assert route_info(entry) == ((51.1, -115.5, 1400), [(0.0, 1400), (1.2, 1500)])
+    # A route without a source record didn't pass validation: no trailhead or profile from it.
+    assert route_info({"route": {"trailhead": [51.1, -115.5, 1400], "profile": [[0, 1400], [1.2, 1500]]}}) == (None, [])
     entry["trailhead_point"] = {"lat": 51.2, "lon": -115.6}
     assert route_info(entry)[0] == (51.2, -115.6, 1400)
 
@@ -526,7 +534,7 @@ def test_trailhead_access_notes_from_the_route_data():
 
 
 def test_winter_route_that_ends_early_shows_no_summer_profile():
-    entry = {"route": {"trailhead": [51.1, -115.5, 1400], "profile": [[0, 1400], [4.0, 1900]]}}
+    entry = {"route": {"trailhead": [51.1, -115.5, 1400], "profile": [[0, 1400], [4.0, 1900]], **VALIDATED}}
     trail = make_trail("Short In Winter", latitude=51.1, longitude=-115.5, winter_route_ends="At the bridge",
                        winter_activities=("snowshoe",))
     profile = build_profile([], StatedPreferences())
