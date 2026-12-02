@@ -6,7 +6,7 @@ import { sitemapProfiles, sitemapTrails } from "@/lib/trailsServer";
 export const revalidate = 3600;
 
 // When the legal pages' text last changed (their "Last updated" dates).
-const LEGAL_UPDATED = { privacy: "2026-11-19", terms: "2026-11-19", guidelines: "2026-11-19" };
+const LEGAL_UPDATED = { privacy: "2026-12-01", terms: "2026-12-01", guidelines: "2026-11-19" };
 
 function date(value: string | null | undefined): Date | undefined {
   return value ? new Date(value) : undefined;

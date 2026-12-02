@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <main className={styles.page}>
       <article className={styles.sheet}>
         <h1 className={styles.title}>Privacy Policy</h1>
-        <p className={styles.updated}>Last updated: November 19, 2026</p>
+        <p className={styles.updated}>Last updated: December 1, 2026</p>
         <p className={styles.summary}>
           Trekly collects only what it needs to run your account, your trip plans, and your permit
           alerts. It does not sell your personal information or show you ads based on it.
@@ -280,6 +280,13 @@ export default function PrivacyPage() {
                 <td>Google</td>
                 <td>&ldquo;Sign in with Google&rdquo; (only if you use it)</td>
                 <td>Name, email, profile picture</td>
+              </tr>
+              <tr>
+                <td>Open-Meteo</td>
+                <td>Weather forecasts and snow conditions on trail pages</td>
+                <td>
+                  Your browser sends your IP address and the trail&apos;s coordinates; no account data
+                </td>
               </tr>
             </tbody>
           </table>

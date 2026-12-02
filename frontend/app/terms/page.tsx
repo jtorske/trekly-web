@@ -15,7 +15,7 @@ export default function TermsPage() {
     <main className={styles.page}>
       <article className={styles.sheet}>
         <h1 className={styles.title}>Terms of Use</h1>
-        <p className={styles.updated}>Last updated: November 19, 2026</p>
+        <p className={styles.updated}>Last updated: December 1, 2026</p>
         <p className={styles.summary}>
           By using Trekly, you agree to these terms. Trekly helps you plan hikes and backpacking
           trips, but you are responsible for your own safety in the backcountry.
@@ -53,6 +53,11 @@ export default function TermsPage() {
           </li>
           <li>Carry proper navigation, gear, and supplies, and tell someone your plans.</li>
           <li>Use your own judgment. Don&apos;t rely on Trekly as your only source of information.</li>
+          <li>
+            In winter, avalanche terrain ratings (ATES) are official classifications, not a judgment
+            that a trail is safe. Read the avalanche forecast before you go, and get avalanche
+            training before you travel in avalanche terrain.
+          </li>
         </ul>
         <p>
           <strong>You use trails and plan trips at your own risk.</strong>

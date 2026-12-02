@@ -40,7 +40,7 @@ test("the avalanche forecast shows for everything but rated non-avalanche terrai
 test("the fixed disclaimer is word for word", () => {
   assert.equal(
     AVALANCHE_DISCLAIMER,
-    "Trekly shows Avalanche Canada data for convenience only. Get trained, carry rescue gear in avalanche terrain, and read the full forecast.",
+    "Trekly links to Avalanche Canada for convenience only. Get trained, carry rescue gear in avalanche terrain, and read the full forecast.",
   );
 });
 

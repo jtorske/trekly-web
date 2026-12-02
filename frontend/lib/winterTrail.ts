@@ -11,7 +11,7 @@ import type { AvalancheExposure, TrailDetail, WinterActivity } from "./trailsApi
 export const AVALANCHE_FORECAST_URL = "https://avalanche.ca/map";
 export const ATES_INFO_URL = "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings";
 export const AVALANCHE_DISCLAIMER =
-  "Trekly shows Avalanche Canada data for convenience only. Get trained, carry rescue gear in avalanche terrain, and read the full forecast.";
+  "Trekly links to Avalanche Canada for convenience only. Get trained, carry rescue gear in avalanche terrain, and read the full forecast.";
 
 export const ATES_LABELS: Record<AvalancheExposure, string> = {
   none: "Non-avalanche terrain (ATES 0)",
