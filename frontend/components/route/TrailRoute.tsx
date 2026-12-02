@@ -26,7 +26,8 @@ function checkedLabel(iso: string): string {
  * The trail page's route section: the route map, an elevation chart and a
  * GPX download, for trails whose route passed validation (backend
  * app/route_lines.py). Trails without one render nothing. The map image is
- * left out when it's already the page's hero (no photo). In winter mode the
+ * left out when it's already the page's hero (no photo). A written trailhead
+ * access note (e.g. reached by boat) sits under the heading. In winter mode the
  * page hides this section when the winter route ends early (hideSummerStats).
  */
 export default function TrailRoute({
@@ -61,6 +62,13 @@ export default function TrailRoute({
       <h2 id="trail-route-title" className={styles.title}>
         Route
       </h2>
+
+      {route.trailhead_note && (
+        <p className={styles.access}>
+          <strong>Trailhead{route.trailhead_name ? `: ${route.trailhead_name}` : ""}.</strong>{" "}
+          {route.trailhead_note.replace(/\.?$/, ".")}
+        </p>
+      )}
 
       {map && (
         <figure className={styles.map}>

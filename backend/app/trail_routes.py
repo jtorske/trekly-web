@@ -50,3 +50,15 @@ def validated_route(entry: dict | None) -> dict | None:
     route = (entry or {}).get("route") or {}
     return route if route.get("geojson") and route.get("source") else None
 
+
+def access_note(entry: dict | None) -> tuple[str | None, str | None]:
+    """(trailhead name, note) when the trailhead has a written access note,
+    e.g. Crypt Lake's boat landing; (None, None) otherwise. Only the note
+    counts: trailhead_point.access is a mode or the route check's road lookup."""
+    point = (entry or {}).get("trailhead_point")
+    note = point.get("note") if isinstance(point, dict) else None
+    if not isinstance(note, str) or not note.strip():
+        return None, None
+    name = point.get("name")
+    return (name.strip() or None) if isinstance(name, str) else None, note.strip()
+

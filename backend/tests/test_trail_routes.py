@@ -99,6 +99,8 @@ def routes_file(tmp_path, monkeypatch):
     validated["route"].update(geojson=route_lines.to_geojson(line, 0), source=route_lines.SOURCES["parks_canada"],
                               elevation_source=route_lines.ELEVATION_SOURCE, checked_on="2026-11-25",
                               route_type="out_and_back", hiked_km=9.4)
+    validated["trailhead_point"] = {"lat": 50.6175, "lon": -115.1255, "name": "Crypt Landing",
+                                    "note": "Reached by boat from Waterton townsite", "access": "boat"}
     # Measured in Phase 1 but never validated: keeps its measures, gets no map.
     unvalidated = script.route_entry(proposal(name="Trail 003"))
     path.write_text(json.dumps({"meta": {}, "trails": {"x": validated, "y": unvalidated}}), encoding="utf-8")
@@ -126,9 +128,12 @@ def test_route_endpoint(client, session_factory, routes_file):
     assert body["route_source"]["licence"] == "Open Government Licence – Canada"
     assert body["route_source"]["attribution"].startswith("Contains information licensed")
     assert body["checked_on"] == "2026-11-25" and body["gpx"] is True
+    assert body["trailhead_name"] == "Crypt Landing"
+    assert body["trailhead_note"] == "Reached by boat from Waterton townsite"
 
     empty = client.get(f"/api/trails/{other}/route").json()
     assert empty["line"] is None and empty["profile"] == [] and empty["sources"] == {} and empty["gpx"] is False
+    assert empty["trailhead_note"] is None
     assert client.get("/api/trails/00000000-0000-0000-0000-000000000000/route").status_code == 404
 
 
@@ -197,3 +202,14 @@ def test_trailhead_is_none_without_a_mapped_route():
     from app.routers.trails import route_trailhead
 
     assert route_trailhead(Trail(name="Not A Real Trail", province_code="AB")) is None
+
+
+def test_access_note_only_from_a_written_note():
+    note = trail_routes.access_note
+    assert note({"trailhead_point": {"name": "Crypt Landing", "note": " Reached by boat "}}) == ("Crypt Landing", "Reached by boat")
+    assert note({"trailhead_point": {"note": "Reached by boat"}}) == (None, "Reached by boat")
+    # The road lookup or a bare mode isn't a note.
+    assert note({"trailhead_point": {"name": "Lot", "access": {"near": "parking", "dist_m": 40}}}) == (None, None)
+    assert note({"trailhead_point": {"access": "boat"}}) == (None, None)
+    assert note({"trailhead_point": {"note": "  "}}) == (None, None)
+    assert note(None) == (None, None)

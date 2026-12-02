@@ -396,6 +396,10 @@ class TrailRouteOut(BaseModel):
     hiked_km: float | None = None
     # True when a GPX download is offered (GET /api/trails/{id}/route.gpx).
     gpx: bool = False
+    # How the trailhead is reached, when the route data has a written note
+    # (e.g. "Reached by boat from Waterton townsite"); the name goes with it.
+    trailhead_name: str | None = None
+    trailhead_note: str | None = None
 
 
 class RouteSourceOut(BaseModel):

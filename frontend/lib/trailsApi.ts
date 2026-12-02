@@ -72,6 +72,9 @@ export interface TrailRoute {
   checked_on?: string | null;
   route_type?: RouteType | null;
   hiked_km?: number | null;
+  /** How the trailhead is reached, when the route data has a written note. */
+  trailhead_name?: string | null;
+  trailhead_note?: string | null;
   /** True when GET /api/trails/{id}/route.gpx serves the line. */
   gpx: boolean;
 }

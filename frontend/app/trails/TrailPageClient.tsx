@@ -112,6 +112,8 @@ function TrailView({
   const winter = useSeasonMode().mode === "winter";
   // A partial winter route: the summer figures would describe the wrong outing.
   const winterRouteOnly = hideSummerStats(trail, winter);
+  // The route map shows the summer route, so it isn't the hero then either.
+  const heroMap = winterRouteOnly ? null : trail.route_map;
 
   const stats: StatItem[] = [];
   if (winterRouteOnly) {
@@ -132,10 +134,10 @@ function TrailView({
   return (
     <article className={styles.article}>
       <figure className={styles.photo}>
-        <TrailPhoto photo={trail.photo} routeMap={trail.route_map} name={trail.name} variant="hero" />
-        {(trail.photo || trail.route_map) && (
+        <TrailPhoto photo={trail.photo} routeMap={heroMap} name={trail.name} variant="hero" />
+        {(trail.photo || heroMap) && (
           <figcaption className={styles.photoCredit}>
-            <PhotoCredit photo={trail.photo} routeMap={trail.route_map} place={creditPlace(trail)} />
+            <PhotoCredit photo={trail.photo} routeMap={heroMap} place={creditPlace(trail)} />
           </figcaption>
         )}
       </figure>

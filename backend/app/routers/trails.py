@@ -49,7 +49,7 @@ from app.schemas.trail import (
 )
 from app.trail_campgrounds import MAPPING_PATH, load_mapping
 from app.route_lines import gpx as route_gpx
-from app.trail_routes import route_for, validated_route
+from app.trail_routes import access_note, route_for, validated_route
 from app.trail_winter import HAS_WINTER_ACTIVITY, SIMPLE_TERRAIN, WINTER_ONLY, winter_activity_is
 
 router = APIRouter(prefix="/api/trails", tags=["trails"])
@@ -368,6 +368,7 @@ def get_trail_route(trail_id: UUID, db: Session = Depends(get_db)):
     if route is None:
         # No validated line: no map, chart or GPX; the measures' sources stay.
         return TrailRouteOut(sources=entry.get("sources") or {})
+    trailhead_name, trailhead_note = access_note(entry)
     return TrailRouteOut(
         line=route.get("line"),
         trailhead=route.get("trailhead"),
@@ -380,6 +381,8 @@ def get_trail_route(trail_id: UUID, db: Session = Depends(get_db)):
         route_type=route.get("route_type"),
         hiked_km=route.get("hiked_km"),
         gpx=True,
+        trailhead_name=trailhead_name,
+        trailhead_note=trailhead_note,
     )
 
 
