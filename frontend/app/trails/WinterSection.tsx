@@ -203,25 +203,28 @@ export default function WinterSection({
 
       <div className={styles.ates}>
         <span className={styles.atesLabel}>Avalanche terrain:</span>
-        <span className={styles.atesBadge} data-exposure={exposure}>
-          {exposure === "unknown" ? <TriangleAlert size={15} aria-hidden="true" /> : <MountainSnow size={15} aria-hidden="true" />}
-          {ATES_LABELS[exposure]}
+        {/* The badge and its info button stay together when the row wraps on phones. */}
+        <span className={styles.atesValue}>
+          <span className={styles.atesBadge} data-exposure={exposure}>
+            {exposure === "unknown" ? <TriangleAlert size={15} aria-hidden="true" /> : <MountainSnow size={15} aria-hidden="true" />}
+            {ATES_LABELS[exposure]}
+          </span>
+          <AtesInfo label="What does this rating mean?">
+            {ATES_EXPLANATIONS[exposure]}{" "}
+            {trail.avalanche_source_url && (
+              <>
+                <a href={trail.avalanche_source_url} target="_blank" rel="noopener noreferrer">
+                  Rating source
+                </a>
+                {". "}
+              </>
+            )}
+            <a href={ATES_INFO_URL} target="_blank" rel="noopener noreferrer">
+              About the ATES classes
+            </a>
+            .
+          </AtesInfo>
         </span>
-        <AtesInfo label="What does this rating mean?">
-          {ATES_EXPLANATIONS[exposure]}{" "}
-          {trail.avalanche_source_url && (
-            <>
-              <a href={trail.avalanche_source_url} target="_blank" rel="noopener noreferrer">
-                Rating source
-              </a>
-              {". "}
-            </>
-          )}
-          <a href={ATES_INFO_URL} target="_blank" rel="noopener noreferrer">
-            About the ATES classes
-          </a>
-          .
-        </AtesInfo>
       </div>
 
       <h3 className={styles.subtitle}>Snow conditions</h3>

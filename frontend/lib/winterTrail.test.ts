@@ -20,8 +20,12 @@ test("unknown exposure never reads as none, and a missing value is unknown", () 
   assert.match(ATES_EXPLANATIONS.unknown, /doesn't mean there's no avalanche terrain/);
 });
 
-test("no label or explanation ever calls terrain safe", () => {
-  for (const text of [...Object.values(ATES_LABELS), ...Object.values(ATES_EXPLANATIONS), AVALANCHE_DISCLAIMER]) {
+test("no label, explanation or kit line ever calls terrain safe", () => {
+  const kit = winterKit({ winter_activities: ["snowshoe"], avalanche_exposure: "complex" }).flatMap((item) => [
+    item.label,
+    item.why,
+  ]);
+  for (const text of [...Object.values(ATES_LABELS), ...Object.values(ATES_EXPLANATIONS), AVALANCHE_DISCLAIMER, ...kit]) {
     assert.doesNotMatch(text, /\bsafe(ly|ty)?\b/i, text);
   }
 });

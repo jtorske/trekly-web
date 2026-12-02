@@ -73,6 +73,12 @@
   font-weight: 600;
 }
 
+.atesValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* Colour plus the text label: never colour alone. */
 .atesBadge {
   display: inline-flex;
