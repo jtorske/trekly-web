@@ -154,3 +154,26 @@ export function createHeroRotation(options: HeroRotationOptions): HeroRotation {
     current: () => current,
   };
 }
+
+export interface HeroConditions {
+  /** Photos in the season's set. */
+  count: number;
+  /** The admin's "rotate" setting. */
+  rotate: boolean;
+  /** prefers-reduced-motion: reduce. */
+  reducedMotion: boolean;
+  /** The tab is visible. */
+  tabVisible: boolean;
+  /** Some of the hero is in the viewport. */
+  onScreen: boolean;
+}
+
+/**
+ * "still": one photo for the whole visit (reduced motion, rotation off, or
+ * only one photo); "paused": would rotate, but the tab is hidden or the
+ * hero has scrolled away; "rotating".
+ */
+export function heroMode(c: HeroConditions): "still" | "paused" | "rotating" {
+  if (c.reducedMotion || !c.rotate || c.count < 2) return "still";
+  return c.tabVisible && c.onScreen ? "rotating" : "paused";
+}

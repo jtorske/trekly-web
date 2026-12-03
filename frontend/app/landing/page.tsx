@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FooterNotice } from "@/components/SiteFooter";
-import { LANDING_PHOTO_COOKIE, landingPhotosFor, pickLandingPhoto } from "@/lib/landingPhotos";
+import { LANDING_PHOTO_COOKIE, heroSetFor, pickLandingPhoto } from "@/lib/landingPhotos";
+import { getHeroSets } from "@/lib/landingHeroServer";
 import { getSeasonOnServer } from "@/lib/trailsServer";
 import { FEATURED_DEMO, demoProfileHref } from "@/lib/demo";
 import {
@@ -79,16 +80,18 @@ export default async function LandingPage() {
   // carousel then rotates through the rest of the pool from there.
   const lastSrc = (await cookies()).get(LANDING_PHOTO_COOKIE)?.value;
   // Winter photos and words from Nov 15 to Apr 15 (app/season.py).
-  const [season, showDemo] = await Promise.all([getSeasonOnServer(), demoProfileExists()]);
+  // All three in parallel, each cached, so the hero set adds no wait.
+  const [season, showDemo, heroSets] = await Promise.all([getSeasonOnServer(), demoProfileExists(), getHeroSets()]);
   const winter = season === "winter";
-  const photos = landingPhotosFor(season);
+  // The admin's set for the season (/admin/landing-hero), else the built-in pool.
+  const { photos, settings } = heroSetFor(season, heroSets);
   const photo = pickLandingPhoto(photos, lastSrc);
   const start = photos.indexOf(photo);
 
   return (
     <main className={styles.hero}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(SITE_JSON_LD) }} />
-      <HeroCarousel photos={photos} start={start}>
+      <HeroCarousel photos={photos} start={start} settings={settings}>
         <div aria-hidden="true" className={styles.scrim} />
 
         <section className={styles.section}>

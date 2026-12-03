@@ -104,7 +104,12 @@ export type AuditAction =
   | "warn_user"
   | "suspend_user"
   | "unsuspend_user"
-  | "lock_account";
+  | "lock_account"
+  | "landing_hero_add"
+  | "landing_hero_update"
+  | "landing_hero_remove"
+  | "landing_hero_reorder"
+  | "landing_hero_settings";
 
 export interface AuditEntry {
   id: string;

@@ -30,6 +30,7 @@ from app.models.setup import GearSetup, GearSetupItem
 from app.models.signup_email import SignupEmailRequest
 from app.models.social import Block, Follow, Notification, NotificationPreferences
 from app.models.trail import Trail
+from app.models.landing_hero import LandingHeroImage, LandingHeroSettings
 from app.models.trail_photo import (
     TrailPhoto,
     TrailPhotoCandidates,
@@ -80,6 +81,8 @@ __all__ = [
     "GearSetupItem",
     "HikeLog",
     "JobLock",
+    "LandingHeroImage",
+    "LandingHeroSettings",
     "Notification",
     "NotificationPreferences",
     "NudgeDismissal",

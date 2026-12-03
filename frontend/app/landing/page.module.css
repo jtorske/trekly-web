@@ -26,7 +26,8 @@
 .slide {
   z-index: 0;
   opacity: 0;
-  transition: opacity 1.2s ease-in-out;
+  /* The admin's crossfade length (HeroCarousel sets transition-duration). */
+  transition: opacity 1s ease-in-out;
 }
 
 .slideLeaving {
@@ -103,7 +104,8 @@
   color: var(--color-cream);
 }
 
-/* Photographer credit for photos that aren't Jordan's own. */
+/* The photo on show: its place, author and licence (HeroCredit.tsx). Nothing
+   for Jordan's own built-in photos. */
 .credit {
   position: absolute;
   right: 0.75rem;
@@ -123,6 +125,12 @@
 .credit a:hover {
   color: var(--color-cream);
   text-decoration: underline;
+}
+
+/* Where the photo was taken: quieter than the credit itself. */
+.creditPlace {
+  color: color-mix(in srgb, var(--color-cream) 55%, transparent);
+  font-style: italic;
 }
 
 .logo {

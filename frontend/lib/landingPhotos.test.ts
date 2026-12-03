@@ -41,7 +41,9 @@ test("winter photos are credited with author and licence, local, and under 400 K
   for (const photo of WINTER_LANDING_PHOTOS) {
     assert.match(photo.src, /^\/images\/[^/]+\.webp$/);
     assert.ok(photo.credit, photo.src);
-    assert.match(photo.credit.text, /CC (BY|BY-SA|0)( \d\.\d)?/, photo.src);
+    assert.ok(photo.credit.author && photo.title, photo.src);
+    assert.match(photo.credit.license ?? "", /^CC (BY|BY-SA|0)( \d\.\d)?$/, photo.src);
+    assert.match(photo.credit.licenseHref ?? "", /^https:\/\/creativecommons\.org\//, photo.src);
     assert.match(photo.credit.href ?? "", /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, photo.src);
     const size = statSync(new URL(`../public${photo.src}`, import.meta.url)).size;
     assert.ok(size <= 400 * 1024, `${photo.src} is ${size} bytes`);

@@ -1,0 +1,76 @@
+"""The landing page's hero rotation: photos and per-season settings.
+
+Rows are written only by the API after the admin check
+(app/routers/admin_landing_hero.py); clients may read active photos and the
+settings (migration b7e2c4a9f1d3). Files live in the public trail-photos
+bucket under landing/.
+"""
+
+import uuid
+
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, Integer, Text, Uuid
+from sqlalchemy.sql import func
+
+from app.database import Base
+
+HERO_SEASONS = ("winter", "summer")
+# 'all' photos show in both seasons.
+IMAGE_SEASONS = (*HERO_SEASONS, "all")
+IMAGE_SOURCES = ("commons", "openverse", "owner")
+
+
+class LandingHeroImage(Base):
+    __tablename__ = "landing_hero_images"
+    __table_args__ = (
+        CheckConstraint("season in ('winter','summer','all')", name="landing_hero_images_season_check"),
+        CheckConstraint("source in ('commons','openverse','owner')", name="landing_hero_images_source_check"),
+        CheckConstraint("focal_x between 0 and 100", name="landing_hero_images_focal_x_check"),
+        CheckConstraint("focal_y between 0 and 100", name="landing_hero_images_focal_y_check"),
+        CheckConstraint(
+            "source = 'owner' or (license_url is not null and source_url is not null)",
+            name="landing_hero_images_credit_check",
+        ),
+        CheckConstraint("not active or length(trim(alt_text)) > 0", name="landing_hero_images_active_alt_check"),
+    )
+
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    season = Column(Text, nullable=False)
+    # Storage paths: landing/{uuid}-full.webp (<= 1920 px, < 400 KB), -medium (1000 px), -small (640 px).
+    full_path = Column(Text, nullable=False)
+    medium_path = Column(Text, nullable=False)
+    small_path = Column(Text, nullable=False)
+    width = Column(Integer, nullable=False)
+    height = Column(Integer, nullable=False)
+    # Percent across / down: the CSS object-position, so phones crop around it.
+    focal_x = Column(Float, nullable=False, default=50.0, server_default="50")
+    focal_y = Column(Float, nullable=False, default=50.0, server_default="50")
+    # Where it is, shown subtly: "Emerald Lake, Yoho".
+    title = Column(Text)
+    author = Column(Text, nullable=False)
+    license = Column(Text, nullable=False)
+    license_url = Column(Text)
+    source_url = Column(Text)
+    source = Column(Text, nullable=False)
+    alt_text = Column(Text, nullable=False, default="", server_default="")
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    active = Column(Boolean, nullable=False, default=False, server_default="false")
+    created_by = Column(Uuid, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class LandingHeroSettings(Base):
+    __tablename__ = "landing_hero_settings"
+    __table_args__ = (
+        CheckConstraint("season in ('winter','summer')", name="landing_hero_settings_season_check"),
+        CheckConstraint("interval_ms between 3000 and 30000", name="landing_hero_settings_interval_check"),
+        CheckConstraint("transition in ('crossfade')", name="landing_hero_settings_transition_check"),
+        CheckConstraint("transition_ms between 200 and 3000", name="landing_hero_settings_transition_ms_check"),
+    )
+
+    season = Column(Text, primary_key=True)
+    interval_ms = Column(Integer, nullable=False, default=7000, server_default="7000")
+    transition = Column(Text, nullable=False, default="crossfade", server_default="crossfade")
+    transition_ms = Column(Integer, nullable=False, default=1000, server_default="1000")
+    rotate = Column(Boolean, nullable=False, default=True, server_default="true")
+    updated_by = Column(Uuid)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

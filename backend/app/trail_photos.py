@@ -110,14 +110,19 @@ def _resized(image: Image.Image, width: int) -> Image.Image:
     return image.resize((width, height), Image.Resampling.LANCZOS)
 
 
-def _webp(image: Image.Image) -> bytes:
+def _webp(image: Image.Image, quality: int = WEBP_QUALITY) -> bytes:
     out = io.BytesIO()
     # No exif/icc arguments: the file carries pixels only.
-    image.save(out, "WEBP", quality=WEBP_QUALITY, method=6)
+    image.save(out, "WEBP", quality=quality, method=6)
     return out.getvalue()
 
 
-def process_image(data: bytes) -> ProcessedPhoto:
+def decode_image(data: bytes, draft_width: int = HERO_WIDTH) -> Image.Image:
+    """Untrusted bytes -> an upright sRGB image, size- and pixel-capped.
+
+    JPEGs decode at a reduced scale when that still covers `draft_width`
+    twice over, so a 40-megapixel original never fills memory. Also used
+    for the landing hero (app/landing_hero.py)."""
     if len(data) > MAX_SOURCE_BYTES:
         raise PhotoError("That image is over 40 MB.")
     try:
@@ -128,14 +133,16 @@ def process_image(data: bytes) -> ProcessedPhoto:
                 raise PhotoError("That image has too many pixels to process.")
             probe.verify()
         with Image.open(io.BytesIO(data)) as image:
-            # JPEGs decode at a reduced scale when that still covers the hero,
-            # so a 40-megapixel original never fills memory.
-            image.draft("RGB", (HERO_WIDTH * 2, HERO_WIDTH * 2))
+            image.draft("RGB", (draft_width * 2, draft_width * 2))
             image.load()
             image = ImageOps.exif_transpose(image)
-            image = _to_srgb(image)
+            return _to_srgb(image)
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as error:
         raise PhotoError("That file isn't an image we can read.") from error
+
+
+def process_image(data: bytes) -> ProcessedPhoto:
+    image = decode_image(data)
     if image.width < MIN_SOURCE_WIDTH:
         raise PhotoError(f"The image is {image.width}px wide; trail photos need at least {MIN_SOURCE_WIDTH}px.")
     if image.width <= image.height:

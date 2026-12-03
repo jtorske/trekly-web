@@ -92,6 +92,11 @@ export const ACTION_LABELS: Record<AuditEntry["action"], string> = {
   suspend_user: "Suspended",
   unsuspend_user: "Lifted a suspension or lock",
   lock_account: "Locked account",
+  landing_hero_add: "Added a landing hero photo",
+  landing_hero_update: "Edited a landing hero photo",
+  landing_hero_remove: "Removed a landing hero photo",
+  landing_hero_reorder: "Reordered the landing hero",
+  landing_hero_settings: "Changed landing hero rotation settings",
 };
 
 export interface Confirmation {

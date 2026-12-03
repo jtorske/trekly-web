@@ -7,6 +7,7 @@ from starlette.responses import JSONResponse
 
 from app.observability import init_sentry
 
+from app.routers import landing_hero
 from app.routers import (
     announcements,
     activity,
@@ -172,6 +173,8 @@ app.include_router(admin_moderation.router)
 app.include_router(admin_profiles.router)
 app.include_router(admin_official_posts.router)
 app.include_router(admin_trekly_posts.router)
+app.include_router(landing_hero.router)
+app.include_router(landing_hero.admin_router)
 app.include_router(usernames.router)
 
 

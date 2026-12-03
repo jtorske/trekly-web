@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flag, Image as ImageIcon, LayoutDashboard, ListChecks, Megaphone, Users, type LucideIcon } from "lucide-react";
+import { Flag, Image as ImageIcon, Images, LayoutDashboard, ListChecks, Megaphone, Users, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import RequireAuth from "@/components/RequireAuth";
 import ui from "@/components/ui.module.css";
@@ -16,6 +16,7 @@ const TABS: { href: string; label: string; icon: LucideIcon; exact?: boolean }[]
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/moderation", label: "Moderation", icon: Flag },
   { href: "/admin/photos", label: "Trail photos", icon: ImageIcon },
+  { href: "/admin/landing-hero", label: "Landing hero", icon: Images },
   { href: "/admin/trekly-posts", label: "Post queue", icon: ListChecks },
   { href: "/admin/posts", label: "Write a post", icon: Megaphone },
 ];

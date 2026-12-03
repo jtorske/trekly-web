@@ -42,7 +42,7 @@ GEAR_TABLES = [
                 "availability_alerts", "availability_cache", "provider_request_budget", "job_locks",
                 "trip_plans", "trip_plan_nights", "hike_logs", "featured_badges", "trail_photos", "trail_photo_reviews",
                 "trail_photo_candidates", "trail_winter_photos", "trail_route_maps", "profile_settings", "profile_preferences", "profile_moderation", "profile_reports",
-                "admin_audit_log", "visit_streaks", "signup_email_requests", "activity_posts", "activity_reactions", "nudge_dismissals", "account_labels",
+                "admin_audit_log", "landing_hero_images", "landing_hero_settings", "visit_streaks", "signup_email_requests", "activity_posts", "activity_reactions", "nudge_dismissals", "account_labels",
                 "activity_comments", "follows", "blocks", "notifications", "notification_preferences",
                 "trekly_post_drafts", "trekly_post_type_settings", "trekly_facts",
                 "moderation_items", "account_restrictions", "guide_chat_usage", "guide_chat_metrics", "guide_plans", "guide_plan_steps",

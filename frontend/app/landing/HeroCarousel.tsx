@@ -2,27 +2,46 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import type { LandingPhoto } from "@/lib/landingPhotos";
-import { createHeroRotation, type HeroRotation } from "@/lib/heroRotation";
+import { DEFAULT_HERO_SETTINGS, type HeroSettings, type LandingPhoto } from "@/lib/landingPhotos";
+import { createHeroRotation, heroMode, type HeroRotation } from "@/lib/heroRotation";
+import HeroCredit from "./HeroCredit";
 import RememberPhoto from "./RememberPhoto";
 import styles from "./page.module.css";
 
-/** Matches the .slide opacity transition in page.module.css. */
-const FADE_MS = 1200;
+/** Runs `callback` once the browser is idle after the page has loaded. */
+function whenIdle(callback: () => void): () => void {
+  let idle: number | undefined;
+  let timer: number | undefined;
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(callback, { timeout: 4000 });
+    else timer = window.setTimeout(callback, 1500);
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+  return () => {
+    window.removeEventListener("load", schedule);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    window.clearTimeout(timer);
+  };
+}
 
 /**
  * The landing hero's backdrop. It opens on the photo the server picked for
- * this visit (the page's LCP image), then crossfades through the rest of the
- * pool, loading only the next photo shortly before its turn. It holds still
- * while the tab is hidden and never moves under prefers-reduced-motion.
+ * this visit (the page's LCP image), then, once the page is idle, crossfades
+ * through the rest of the season's set, loading only the next photo shortly
+ * before its turn. It holds still while the tab is hidden or the hero is off
+ * screen, and never moves under prefers-reduced-motion. The credit line
+ * always belongs to the photo on show.
  */
 export default function HeroCarousel({
   photos,
   start,
+  settings = DEFAULT_HERO_SETTINGS,
   children,
 }: {
   photos: LandingPhoto[];
   start: number;
+  settings?: HeroSettings;
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(start);
@@ -30,72 +49,101 @@ export default function HeroCarousel({
   const [leaving, setLeaving] = useState<number | null>(null);
   const rotation = useRef<HeroRotation | null>(null);
   const shownRef = useRef(start);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const { intervalMs, fadeMs, rotate } = settings;
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches || photos.length < 2) return;
+    const conditions = { count: photos.length, rotate, reducedMotion: motion.matches, tabVisible: true, onScreen: true };
+    if (heroMode(conditions) === "still") return;
 
     let fadeTimer: number | undefined;
-    const r = createHeroRotation({
-      count: photos.length,
-      start,
-      onPreload: (index) => setIncoming(index),
-      onShow: (index) => {
-        setLeaving(shownRef.current);
-        shownRef.current = index;
-        setShown(index);
-        setIncoming(null);
-        window.clearTimeout(fadeTimer);
-        fadeTimer = window.setTimeout(() => setLeaving(null), FADE_MS);
-      },
-    });
-    rotation.current = r;
+    let r: HeroRotation | null = null;
+    let observer: IntersectionObserver | undefined;
 
     const sync = () => {
-      if (document.visibilityState === "visible" && !motion.matches) r.play();
+      conditions.reducedMotion = motion.matches;
+      conditions.tabVisible = document.visibilityState === "visible";
+      if (!r) return;
+      if (heroMode(conditions) === "rotating") r.play();
       else r.pause();
     };
-    sync();
+
+    // Nothing but the first photo loads until the page has settled.
+    const cancelIdle = whenIdle(() => {
+      r = createHeroRotation({
+        count: photos.length,
+        start,
+        intervalMs,
+        onPreload: (index) => setIncoming(index),
+        onShow: (index) => {
+          setLeaving(shownRef.current);
+          shownRef.current = index;
+          setShown(index);
+          setIncoming(null);
+          window.clearTimeout(fadeTimer);
+          fadeTimer = window.setTimeout(() => setLeaving(null), fadeMs);
+        },
+      });
+      rotation.current = r;
+      if (heroRef.current && "IntersectionObserver" in window) {
+        observer = new IntersectionObserver(([entry]) => {
+          conditions.onScreen = entry.isIntersecting;
+          sync();
+        });
+        observer.observe(heroRef.current);
+      }
+      sync();
+    });
+
     document.addEventListener("visibilitychange", sync);
     motion.addEventListener("change", sync);
     return () => {
-      r.pause();
+      cancelIdle();
+      r?.pause();
+      observer?.disconnect();
       rotation.current = null;
       window.clearTimeout(fadeTimer);
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", sync);
     };
-  }, [photos, start]);
+  }, [photos, start, intervalMs, fadeMs, rotate]);
 
   // Below: the photo fading out. On top: the one on show (fading in when it
   // has just arrived). Mounted but invisible: the next one, loading.
   const slides = [leaving, shown, incoming].filter(
     (index, i, all): index is number => index !== null && all.indexOf(index) === i,
   );
-  const credit = photos[shown].credit;
 
   return (
     <>
-      <div className={styles.backdropContainer}>
+      <div ref={heroRef} className={styles.backdropContainer}>
         {slides.map((index) => {
           const photo = photos[index];
           const isStart = index === start;
-          const state =
-            index === shown ? styles.slideShown : index === leaving ? styles.slideLeaving : "";
+          const isShown = index === shown;
+          const state = isShown ? styles.slideShown : index === leaving ? styles.slideLeaving : "";
+          // Only the photo on show is described; the rest are hidden layers.
+          const described = isShown && Boolean(photo.alt);
           return (
             <Image
               key={photo.src}
               src={photo.src}
-              alt=""
-              aria-hidden="true"
+              alt={described ? photo.alt! : ""}
+              aria-hidden={described ? undefined : true}
               fill
               sizes="100vw"
-              // Only the server's pick is the LCP image; the rest load one at
-              // a time, when it's nearly their turn.
-              {...(isStart ? { preload: true } : { loading: "eager" as const })}
+              // Only the server's pick is the LCP image (preloaded, high
+              // priority); the rest load one at a time, near their turn.
+              {...(isStart
+                ? { preload: true, fetchPriority: "high" as const }
+                : { loading: "eager" as const, fetchPriority: "low" as const })}
               className={`${styles.backdrop} ${styles.slide} ${state}`}
-              style={photo.position ? { objectPosition: photo.position } : undefined}
-              data-hero-slide={index === shown ? "shown" : index === leaving ? "leaving" : "next"}
+              style={{
+                ...(photo.position ? { objectPosition: photo.position } : {}),
+                transitionDuration: `${fadeMs}ms`,
+              }}
+              data-hero-slide={isShown ? "shown" : index === leaving ? "leaving" : "next"}
               onLoad={index === incoming ? () => rotation.current?.loaded(index) : undefined}
             />
           );
@@ -105,17 +153,7 @@ export default function HeroCarousel({
 
       {children}
 
-      {credit && (
-        <p className={styles.credit}>
-          {credit.href ? (
-            <a href={credit.href} target="_blank" rel="noopener noreferrer">
-              {credit.text}
-            </a>
-          ) : (
-            credit.text
-          )}
-        </p>
-      )}
+      <HeroCredit photo={photos[shown]} />
     </>
   );
 }

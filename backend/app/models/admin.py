@@ -40,6 +40,12 @@ AUDIT_ACTIONS = (
     "suspend_user",
     "unsuspend_user",
     "lock_account",
+    # Landing hero rotation (app/routers/admin_landing_hero.py).
+    "landing_hero_add",
+    "landing_hero_update",
+    "landing_hero_remove",
+    "landing_hero_reorder",
+    "landing_hero_settings",
 )
 # admin_id on an audit row the system wrote itself (the child-safety lock).
 SYSTEM_ADMIN_ID = uuid.UUID(int=0)

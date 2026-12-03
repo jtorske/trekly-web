@@ -151,7 +151,7 @@ def admin_requests():
 def test_the_sweep_covers_the_admin_area():
     paths = [path for _, path in admin_requests()]
     assert len(paths) >= 20
-    for prefix in ("/api/admin/overview", "/api/admin/users", "/api/admin/reports", "/api/admin/audit",
+    for prefix in ("/api/admin/overview", "/api/admin/users", "/api/admin/reports", "/api/admin/audit", "/api/admin/landing-hero",
                    "/api/admin/trail-photos", "/api/admin/profiles"):
         assert any(p.startswith(prefix) for p in paths), prefix
 
