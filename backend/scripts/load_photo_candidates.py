@@ -52,6 +52,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.config import TRAIL_CATALOG_COUNTRIES, TRAIL_CATALOG_LIMIT
 from app.models.trail import Trail
 from app.models.trail_photo import PHOTO_MODELS, PHOTO_SEASONS, TrailPhotoCandidates
+from app.photo_credit import is_junk_credit
 from app.trail_photos import CANDIDATE_PREFIX, allowed_fetch_url, is_candidate_copy, public_photo_url, storage_from_env
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -94,6 +95,8 @@ def candidate_problem(c: dict) -> str | None:
         return "preview is not https"
     if EMAIL.search(c["photographer"]):
         return "photographer name is an email address"
+    if is_junk_credit(c["photographer"]):
+        return f"photographer name isn't a name ({c['photographer'][:60]!r}): run scripts/fix_photo_credits.py"
     if not (isinstance(c["width"], int) and isinstance(c["height"], int) and c["width"] > c["height"] > 0):
         return "not a landscape size"
     return None

@@ -94,6 +94,10 @@ import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
+import sys
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from app.photo_credit import clean_credit, is_junk_credit  # noqa: E402
 
 CATALOG = Path(__file__).resolve().parent.parent / "catalog_data" / "trails_canada.json"
 ROUTES = CATALOG.parent / "trail_routes.json"
@@ -370,8 +374,8 @@ def get_json(url, params, cache_dir, headers=None, pause=PAUSE_S, waits=(0, 10, 
 COMMONS_PROPS = {
     "action": "query", "format": "json", "formatversion": "2",
     "prop": "imageinfo|coordinates|categories",
-    "iiprop": "url|size|mime|extmetadata",
-    "iiextmetadatafilter": "Artist|LicenseShortName|LicenseUrl|ImageDescription|ObjectName|DateTimeOriginal",
+    "iiprop": "url|size|mime|extmetadata|user",
+    "iiextmetadatafilter": "Artist|Credit|LicenseShortName|LicenseUrl|ImageDescription|ObjectName|DateTimeOriginal",
     "iiurlwidth": "500",  # a standard Wikimedia thumbnail step
     "clshow": "!hidden", "cllimit": "max", "colimit": "max",
 }
@@ -443,7 +447,8 @@ def commons_candidates(data, origin):
         info = (page.get("imageinfo") or [None])[0]
         if not info or info.get("mime") != "image/jpeg":
             continue
-        meta = {k: strip_html(v.get("value")) for k, v in (info.get("extmetadata") or {}).items()}
+        raw = {k: v.get("value") or "" for k, v in (info.get("extmetadata") or {}).items()}
+        meta = {k: strip_html(v) for k, v in raw.items()}
         coords = (page.get("coordinates") or [None])[0]
         distance = haversine_m(origin, (coords["lat"], coords["lon"])) if coords else None
         categories = [c["title"].removeprefix("Category:") for c in page.get("categories", [])]
@@ -457,7 +462,8 @@ def commons_candidates(data, origin):
             "preview_url": info.get("thumburl") or info["url"],
             "width": info.get("width") or 0,
             "height": info.get("height") or 0,
-            "photographer": meta.get("Artist") or None,
+            # A greeting or signature as the name becomes the Flickr username or uploader.
+            "photographer": clean_credit(raw.get("Artist"), raw.get("Credit"), info.get("user")),
             "license": meta.get("LicenseShortName", ""),
             "license_url": meta.get("LicenseUrl") or None,
             "source_url": info.get("descriptionurl"),
@@ -667,6 +673,9 @@ def rejection(candidate, from_text_search=False, dest="", min_width=MIN_WIDTH, t
         return f"license {candidate['license'] or 'unknown'}"
     if not candidate["photographer"] or re.match(r"(unknown|anonymous)\b", candidate["photographer"], re.I):
         return "no photographer to credit"
+    # Commons names are cleaned already (clean_credit); other sources can't be, so they're dropped.
+    if is_junk_credit(candidate["photographer"]):
+        return "photographer name isn't a name"
     # Some Flickr accounts use an email address as their name; we'd publish it in the credit line.
     if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", candidate["photographer"]):
         return "photographer name is an email address"
