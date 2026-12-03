@@ -213,6 +213,9 @@ def test_prune_keeps_only_winter_candidates_of_winter_trails_and_backs_up_the_re
     ("Tunnel Mountain.jpg", "2020-01-12", [], "doesn't say it shows snow or winter"),
     ("Snow-capped peaks over Banff.jpg", None, [], "doesn't say it shows snow or winter"),
     ("Tunnel Mountain winter.jpg", "2019-07-04 10:00", [], "taken in June to September"),
+    ("Lake Louise snow.jpg", "Taken on 25 June 2012", [], "taken in June to September"),
+    ("Lake Louise snow.jpg", "Taken on 14 January 2017, 15:33", [], None),
+    ("Lake Louise snow.jpg", "September 3, 2015", [], "taken in June to September"),
     ("First snow and autumn larches.jpg", None, [], "says summer or autumn"),
 ])
 def test_a_winter_candidate_must_say_it_shows_snow(title, taken, categories, reason):

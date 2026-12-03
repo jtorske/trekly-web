@@ -702,11 +702,21 @@ def rejection(candidate, from_text_search=False, dest="", min_width=MIN_WIDTH, t
     return None
 
 
+MONTHS = {m: i for i, m in enumerate(
+    ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+     "november", "december"), 1)}
+
+
 def taken_month(candidate):
-    """The camera date's month (Commons DateTimeOriginal "2019-09-14 10:32"), or None."""
-    match = re.match(r"\s*(\d{4})[-:/](\d{1,2})\b", candidate.get("taken") or "")
-    month = int(match.group(2)) if match else None
-    return month if month and 1 <= month <= 12 else None
+    """The camera date's month, or None. Commons gives DateTimeOriginal as
+    "2019-09-14 10:32" or, for many imports, "Taken on 25 June 2012"."""
+    taken = candidate.get("taken") or ""
+    match = re.match(r"\s*(\d{4})[-:/](\d{1,2})\b", taken)
+    if match:
+        month = int(match.group(2))
+        return month if 1 <= month <= 12 else None
+    match = re.search(r"\b(\d{1,2} )?([A-Za-z]+),? (\d{1,2}, )?\d{4}\b", taken)
+    return MONTHS.get(match.group(2).lower()) if match else None
 
 
 def winter_rejection(candidate):
