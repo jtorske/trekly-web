@@ -19,7 +19,8 @@
   font-size: 0.85rem;
 }
 
-.heading {
+/* Beats LegalPage's ".sheet h2" spacing. */
+.item .heading {
   margin: 0.15rem 0 0;
   font-family: var(--display);
   font-size: 1.35rem;
