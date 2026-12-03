@@ -14,7 +14,7 @@ Both are written and read only by the API: row-level security is on with no
 policies, and anon/authenticated hold no grants.
 
 Revision ID: a4f7c2e9d1b6
-Revises: c7e1f4a9b3d2
+Revises: e4b8d1f6a3c7
 Create Date: 2026-12-01 12:00:00.000000
 
 """
@@ -24,7 +24,7 @@ from alembic import op
 
 
 revision: str = "a4f7c2e9d1b6"
-down_revision: Union[str, Sequence[str], None] = "c7e1f4a9b3d2"
+down_revision: Union[str, Sequence[str], None] = "e4b8d1f6a3c7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
