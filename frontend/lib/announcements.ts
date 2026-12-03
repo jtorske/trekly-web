@@ -79,6 +79,11 @@ export function cardAllowedOn(pathname: string): boolean {
   return !/^\/(signup|welcome|login|auth|forgot-password|reset-password|share|whats-new)(\/|$)/.test(pathname);
 }
 
+/** The card's text on phones: the first sentence (the whole body if there's only one). */
+export function firstSentence(body: string): string {
+  return body.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? body;
+}
+
 /** A "Try it" link, only ever a path on Trekly. */
 export function safeLink(url: string | null): string | null {
   return url && url.startsWith("/") && !url.startsWith("//") ? url : null;

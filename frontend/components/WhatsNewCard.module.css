@@ -94,6 +94,30 @@
   outline-offset: 2px;
 }
 
+.narrow {
+  display: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Under 640 px: first sentence + "Read more" (the full text is on /whats-new). */
+@media (max-width: 639.98px) {
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: inline;
+  }
+}
+
 @media (max-width: 640px) {
   .card {
     right: 0.75rem;

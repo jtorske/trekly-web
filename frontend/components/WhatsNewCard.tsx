@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import {
   cardAllowedOn,
+  firstSentence,
   pickUnseen,
   readSeen,
   safeLink,
@@ -100,6 +101,8 @@ export default function WhatsNewCard() {
   if (!card || !allowed) return null;
 
   const link = safeLink(card.link_url);
+  const short = firstSentence(card.body);
+  const trimmed = short !== card.body;
   const dismiss = (event?: { currentTarget: HTMLElement }) => {
     // Focus was in the card: hand it to the page rather than losing it.
     if (event && document.activeElement && event.currentTarget.closest("aside")?.contains(document.activeElement)) {
@@ -140,8 +143,18 @@ export default function WhatsNewCard() {
       <h2 id={titleId} className={styles.title}>
         {card.title}
       </h2>
+      {/* Phones get the first sentence and "Read more"; the rest stays on
+          /whats-new. CSS picks one (display: none hides the other from
+          screen readers too). */}
       <p id={bodyId} className={styles.text}>
-        {card.body}
+        {trimmed ? (
+          <>
+            <span className={styles.wide}>{card.body}</span>
+            <span className={styles.narrow}>{short}</span>
+          </>
+        ) : (
+          card.body
+        )}
       </p>
       <div className={styles.actions}>
         {link && card.link_label ? (
@@ -150,7 +163,16 @@ export default function WhatsNewCard() {
           </Link>
         ) : null}
         <Link href="/whats-new" className={styles.more} onClick={() => setCard(null)}>
-          All updates
+          {trimmed ? (
+            <>
+              <span className={styles.wide}>All updates</span>
+              <span className={styles.narrow}>
+                Read more<span className={styles.srOnly}>: {card.title}</span>
+              </span>
+            </>
+          ) : (
+            "All updates"
+          )}
         </Link>
       </div>
     </aside>

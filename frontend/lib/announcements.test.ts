@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   SEEN_STORAGE_KEY,
   cardAllowedOn,
+  firstSentence,
   parseSeen,
   pickUnseen,
   readSeen,
@@ -109,4 +110,13 @@ test("Try it links stay on Trekly", () => {
   assert.equal(safeLink("//example.com"), null);
   assert.equal(safeLink("javascript:alert(1)"), null);
   assert.equal(safeLink(null), null);
+});
+
+test("phones show the first sentence; the avalanche sentence stays for /whats-new", () => {
+  const body =
+    "Switch to winter mode to see 24 trails for winter hiking, snowshoeing and cross-country skiing. Avalanche terrain ratings are official classifications, not a judgment that a trail is safe: read the avalanche forecast before you go, and get avalanche training before you travel in avalanche terrain.";
+  assert.equal(firstSentence(body), "Switch to winter mode to see 24 trails for winter hiking, snowshoeing and cross-country skiing.");
+  assert.equal(firstSentence("Only one sentence."), "Only one sentence.");
+  assert.equal(firstSentence("No full stop"), "No full stop");
+  assert.equal(firstSentence("Version 2.5 is out. More soon."), "Version 2.5 is out.");
 });
