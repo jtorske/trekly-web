@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 log = logging.getLogger(__name__)
 
 ALLOWED_HOST = "parks.canada.ca"
-USER_AGENT = "TreklyBot/1.0 (+https://trekly-web.vercel.app)"
+USER_AGENT = "TreklyBot/1.0 (+https://trekly.ca)"
 MAX_PAGE_BYTES = 2_000_000
 DATE_RE = re.compile(r"^(January|February|March|April|May|June|July|August|September|October|November|December)"
                      r" (\d{1,2}), (\d{4})$")

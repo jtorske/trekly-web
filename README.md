@@ -6,7 +6,7 @@ A backpacking-first hiking app for Canada, centred on the Rockies. Find a
 trail, see its backcountry campgrounds, plan each night of the trip, and get
 an email when a sold-out Parks Canada campsite opens up.
 
-**Live site:** [trekly-web.vercel.app](https://trekly-web.vercel.app)
+**Live site:** [trekly.ca](https://trekly.ca)
 
 <!-- Screenshot: landing page -->
 <!-- Screenshot: trail page with campgrounds and availability -->
@@ -161,6 +161,7 @@ The `NEXT_PUBLIC_` ones are public and end up in the browser bundle.
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Yes |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (publishable) key | Yes |
 | `NEXT_PUBLIC_API_URL` | FastAPI base URL | No (default `http://localhost:8000`) |
+| `NEXT_PUBLIC_SITE_URL` | Public site origin for canonical URLs, the sitemap, social cards and structured data (`frontend/lib/site.ts`) | No (default `https://trekly.ca`) |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry DSN (browser, server and edge); Sentry stays off without it. Set in Vercel for Production only | No |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Build-time only: upload source maps so Sentry shows readable stack traces. All three, or none | No |
 
@@ -175,7 +176,7 @@ Environment (`production`/`preview`/`local`) and release (the git SHA) are set a
 | `SUPABASE_JWT_SECRET` | Only for projects still signing tokens with legacy HS256 | No |
 | `CORS_ORIGINS` | Comma-separated origins allowed to call the API | No (default `http://localhost:3000`) |
 | `CORS_ORIGIN_REGEX` | Full-match regex for changing origins, such as Vercel previews | No |
-| `APP_URL` | Site base URL used in alert email links | No (default `http://localhost:3000`) |
+| `APP_URL` | Site base URL for links in emails (alerts, account, sign-up, moderation, @trekly posts); `https://trekly.ca` in production | No (default `http://localhost:3000`) |
 | `EMAIL_BACKEND` | `resend`, `mailpit` or `console` | No (default `console`) |
 | `RESEND_API_KEY` | Resend API key (sending access is enough) | Only with `resend` |
 | `RESEND_FROM_EMAIL` | Sender for alert emails, on a domain verified in Resend, e.g. `Trekly <alerts@example.com>` | Only with `resend` |
@@ -205,6 +206,7 @@ workflow sets these:
 | Piece | Where | How |
 | --- | --- | --- |
 | Frontend | Vercel project `trekly-web`, Root Directory `frontend` | Git integration: every push to `master` deploys to production |
+| Domain | `trekly.ca`, registered and served by Vercel | `www.trekly.ca` and `trekly-web.vercel.app` 308-redirect to `https://trekly.ca` with the same path |
 | API | Render web service `trekly-api` | Blueprint in [`render.yaml`](render.yaml): Docker build from `backend/`, auto-deploys on push |
 | Alert poller | GitHub Actions | [`.github/workflows/alert-poller.yml`](.github/workflows/alert-poller.yml), every 30 minutes plus manual runs |
 | Database & auth | Supabase hosted project | Migrations and seed scripts are run by hand from `backend/` |
@@ -220,7 +222,9 @@ workflow sets these:
   `APP_URL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `SENTRY_DSN` (the API sends the
   "we're watching" and "check now" emails). Use Supabase's pooler connection string (session mode) for
   `DATABASE_URL`, because the direct database host is IPv6-only and Render
-  can't reach it.
+  can't reach it. Production values: `APP_URL=https://trekly.ca` and
+  `CORS_ORIGINS=https://trekly.ca,https://www.trekly.ca` (plus
+  `https://trekly-web.vercel.app` while old links still land there).
 - **GitHub Actions** repository secrets: `DATABASE_URL`, `APP_URL`,
   `RESEND_API_KEY`, `RESEND_FROM_EMAIL`. Until all four are set, the
   workflow skips the run with a warning instead of using up alerts without

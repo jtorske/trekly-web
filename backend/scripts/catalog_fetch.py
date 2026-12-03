@@ -35,7 +35,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-USER_AGENT = "TreklyCatalogBot/1.0 (+https://trekly-web.vercel.app; manual gear spec verification)"
+USER_AGENT = "TreklyCatalogBot/1.0 (+https://trekly.ca; manual gear spec verification)"
 ROBOTS_AGENT = "TreklyCatalogBot"
 DELAY = 3.0
 TIMEOUT = 25.0

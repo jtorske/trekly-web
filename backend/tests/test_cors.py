@@ -26,17 +26,18 @@ def allowed_origin(client, origin):
 def test_defaults_to_local_dev_only():
     client = client_for({})
     assert allowed_origin(client, "http://localhost:3000") == "http://localhost:3000"
-    assert allowed_origin(client, "https://trekly-web.vercel.app") is None
+    assert allowed_origin(client, "https://trekly.ca") is None
 
 
 def test_lists_exact_origins():
-    client = client_for({"CORS_ORIGINS": " https://trekly-web.vercel.app , http://localhost:3000 "})
-    assert allowed_origin(client, "https://trekly-web.vercel.app") == "https://trekly-web.vercel.app"
-    assert allowed_origin(client, "http://localhost:3000") == "http://localhost:3000"
+    client = client_for({"CORS_ORIGINS": " https://trekly.ca , https://www.trekly.ca,http://localhost:3000 "})
+    for origin in ("https://trekly.ca", "https://www.trekly.ca", "http://localhost:3000"):
+        assert allowed_origin(client, origin) == origin
+    assert allowed_origin(client, "https://trekly.ca.evil.com") is None
 
 
 def test_regex_allows_vercel_previews_only_for_the_team():
-    client = client_for({"CORS_ORIGINS": "https://trekly-web.vercel.app", "CORS_ORIGIN_REGEX": PREVIEW_REGEX})
+    client = client_for({"CORS_ORIGINS": "https://trekly.ca", "CORS_ORIGIN_REGEX": PREVIEW_REGEX})
     for origin in (
         "https://trekly-web-abc123xyz-myteam.vercel.app",
         "https://trekly-web-git-feature-x-myteam.vercel.app",

@@ -26,7 +26,7 @@ test("next step is the earliest upcoming one", () => {
 });
 
 test("share url and profile path", () => {
-  assert.equal(shareUrl("https://trekly-web.vercel.app/", "a b"), "https://trekly-web.vercel.app/share/trip/a%20b");
+  assert.equal(shareUrl("https://trekly.ca/", "a b"), "https://trekly.ca/share/trip/a%20b");
   assert.equal(profilePath([[0, 100]], 100, 50), "");
   assert.equal(profilePath([[0, 100], [2, 200]], 100, 50), "M0.0 50.0 L100.0 0.0");
 });

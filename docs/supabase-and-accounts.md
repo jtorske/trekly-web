@@ -89,9 +89,11 @@ These can't be set from SQL or the repository. In **Authentication**:
    Settings page handles the code prompt).
 2. **Password requirements**: minimum length **8** (the UI also requires a
    letter and a number or symbol).
-3. **URL Configuration**: *Site URL* = your production origin. Add redirect
-   URLs: `https://<your-domain>/auth/callback` and
-   `http://localhost:3000/auth/callback`.
+3. **URL Configuration**: *Site URL* = `https://trekly.ca` (auth emails
+   link to `{{ .SiteURL }}/auth/confirm`). Redirect URLs:
+   `https://trekly.ca/auth/callback`, `https://trekly.ca/auth/confirm`,
+   `http://localhost:3000/auth/callback` and
+   `http://localhost:3000/auth/confirm`.
 4. **Emails → SMTP Settings**: send through Resend (Supabase's built-in
    mailer only reaches team members and is heavily rate-limited). Turn on
    *Enable custom SMTP* and enter: sender email = an address on the domain

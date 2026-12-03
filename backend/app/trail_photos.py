@@ -50,7 +50,7 @@ FETCH_HOSTS = ("upload.wikimedia.org", "live.staticflickr.com", ".staticflickr.c
 CANDIDATE_PREFIX = "candidates/"
 # Wikimedia's User-Agent policy: tool name/version, a way to reach us, the library.
 USER_AGENT = (
-    "TreklyPhotoPublisher/1.0 (https://trekly-web.vercel.app; jtorske27@gmail.com) "
+    "TreklyPhotoPublisher/1.0 (https://trekly.ca; jtorske27@gmail.com) "
     f"python-urllib/{platform.python_version()}"
 )
 # Commons originals can be 20+ MB; a 1920px thumbnail is plenty for a 1600px

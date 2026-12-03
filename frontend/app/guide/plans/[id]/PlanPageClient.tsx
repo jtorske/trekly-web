@@ -24,7 +24,7 @@ import {
 import { isoDate } from "@/lib/guide";
 import { guidePlansApi } from "@/lib/guidePlansApi";
 import { putHikeLog } from "@/lib/hikeLogsApi";
-import { trailHref } from "@/lib/site";
+import { shareOrigin, trailHref } from "@/lib/site";
 import type { TrailListItem } from "@/lib/trailsApi";
 import { formProblem, toast } from "@/lib/toast";
 import { formatDistance, formatElevation, formatTrailDistance, formatTrailElevation } from "@/lib/units";
@@ -273,7 +273,7 @@ function ShareCard({ plan, onChange }: { plan: GuidePlan; onChange: () => void }
     setBusy(true);
     try {
       const { token } = await guidePlansApi.share(plan.id);
-      setUrl(shareUrl(window.location.origin, token));
+      setUrl(shareUrl(shareOrigin(window.location.origin), token));
       onChange();
     } catch (caught) {
       toast.failure("make a share link", caught);

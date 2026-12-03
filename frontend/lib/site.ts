@@ -7,7 +7,8 @@
  * and mark every page noindex, so a preview URL never shows up in search.
  */
 
-const FALLBACK_SITE_URL = "https://trekly-web.vercel.app";
+/** Trekly's home. trekly-web.vercel.app and www.trekly.ca 308-redirect here (Vercel domain settings). */
+const PRODUCTION_SITE_URL = "https://trekly.ca";
 
 function originOf(value: string | undefined): string | null {
   if (!value) return null;
@@ -18,16 +19,17 @@ function originOf(value: string | undefined): string | null {
   }
 }
 
-/** The public site's origin, no trailing slash. NEXT_PUBLIC_SITE_URL wins, then Vercel's production domain. */
-export const SITE_URL =
-  originOf(process.env.NEXT_PUBLIC_SITE_URL) ??
-  originOf(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
-  FALLBACK_SITE_URL;
+/**
+ * The public site's origin, no trailing slash: https://trekly.ca unless
+ * NEXT_PUBLIC_SITE_URL says otherwise. Previews and local builds use it too,
+ * so their canonical URLs and cards point at the real site.
+ */
+export const SITE_URL = originOf(process.env.NEXT_PUBLIC_SITE_URL) ?? PRODUCTION_SITE_URL;
 
 export const SITE_NAME = "Trekly";
 
 /** The brand-first title the landing page uses (and any page without its own title). */
-export const SITE_TITLE = "Trekly – Plan Canadian hikes, gear and backcountry trips";
+export const SITE_TITLE = "Trekly: Canadian hiking trails, maps and trip plans";
 
 /** Another name people search for, for the Organization/WebSite structured data. */
 export const SITE_ALTERNATE_NAME = "Trekly Hiking";
@@ -37,11 +39,21 @@ export const SITE_ALTERNATE_NAME = "Trekly Hiking";
  * become the Organization's sameAs, which helps search engines tie them to
  * the site. Add them here as they go live.
  */
-export const OFFICIAL_PROFILES: string[] = [];
+export const OFFICIAL_PROFILES: string[] = ["https://github.com/jtorske/trekly-web"];
 
 /** True only on Vercel's production deployment. */
 export function isIndexable(env: Record<string, string | undefined> = process.env): boolean {
   return env.VERCEL_ENV === "production";
+}
+
+/**
+ * The origin for links people copy and send (trip-plan share links): the
+ * public site in production, wherever the page is open elsewhere, so a link
+ * made on a preview or local build points at the data it was made with.
+ * NEXT_PUBLIC_VERCEL_ENV is inlined by next.config.ts.
+ */
+export function shareOrigin(here: string, vercelEnv: string | undefined = process.env.NEXT_PUBLIC_VERCEL_ENV): string {
+  return vercelEnv === "production" ? SITE_URL : here.replace(/\/$/, "");
 }
 
 /** An absolute URL on the public site for a path like "/trails/lake-agnes". */

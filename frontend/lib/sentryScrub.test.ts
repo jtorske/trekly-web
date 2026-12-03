@@ -24,7 +24,7 @@ test("API and auth 4xx answers and aborts are expected, 5xx and bugs are not", (
 });
 
 test("session tokens in the URL hash and query are removed", () => {
-  const url = scrubUrl("https://trekly-web.vercel.app/auth/confirm?code=abc&next=/gear#access_token=eyJa.eyJb.c&type=signup");
+  const url = scrubUrl("https://trekly.ca/auth/confirm?code=abc&next=/gear#access_token=eyJa.eyJb.c&type=signup");
   assert.ok(!url.includes("abc") && !url.includes("eyJ"), url);
   assert.ok(url.includes("next=/gear") && url.includes("type=signup"), url);
   assert.equal(scrubUrl("https://x.test/trail-list?province_code=AB"), "https://x.test/trail-list?province_code=AB");
@@ -34,7 +34,7 @@ test("emails, tokens, headers, cookies and user details never leave", () => {
   const event = {
     message: "Sign-up failed for hiker@example.com",
     request: {
-      url: "https://trekly-web.vercel.app/settings?email=a@b.co",
+      url: "https://trekly.ca/settings?email=a@b.co",
       headers: { Authorization: "Bearer eyJh.eyJp.sig", Cookie: "sb=1", "User-Agent": "Mozilla" },
       cookies: { sb: "1" },
     },

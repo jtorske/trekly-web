@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_SENTRY_ENVIRONMENT:
       process.env.VERCEL_ENV === "production" ? "production" : process.env.VERCEL_ENV ? "preview" : "local",
     NEXT_PUBLIC_SENTRY_RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+    // Which deployment this is, for links meant to be shared (lib/site.ts shareOrigin).
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? "",
   },
   // Lets a second instance (e.g. the local end-to-end stack on another port)
   // run alongside `npm run dev` without sharing build output.
