@@ -22,7 +22,7 @@ import AtesInfo from "@/components/AtesInfo";
 import { WINTER_ACTIVITY_ICONS } from "@/components/WinterBadge";
 import { Snowflake, Sun } from "lucide-react";
 import { useSeasonMode } from "@/lib/useSeasonMode";
-import { parseStoredMode, withoutSeasonLink } from "@/lib/seasonMode";
+import { offSeasonLabel, othersSummary, parseStoredMode, splitBySeason, withoutSeasonLink } from "@/lib/seasonMode";
 import {
   PARK_TYPE_LABELS,
   PROVINCE_NAMES,
@@ -385,6 +385,8 @@ export interface ExploreInitial {
   key: string;
   trails: TrailSearchItem[];
   total: number;
+  /** Matches that don't suit the season (see TrailSearchResult). */
+  others_total?: number;
   facets: TrailFacets;
 }
 
@@ -410,6 +412,14 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
     const search = withoutSeasonLink(window.location.search);
     window.history.replaceState(null, "", `/trail-list${search}${window.location.hash}`);
   }, [currentSeason, setSeasonMode]);
+  // "Show them": the trails that don't suit the mode, after the rest. For
+  // this visit only, and back to hidden when the mode changes.
+  const [othersShown, setOthersShown] = useState(false);
+  const [othersMode, setOthersMode] = useState(seasonMode);
+  if (othersMode !== seasonMode) {
+    setOthersMode(seasonMode);
+    setOthersShown(false);
+  }
   // Winter filters stay in the URL in summer but don't apply, so they aren't counted.
   const activeFilters = activeFilterCount(
     winterMode ? filters : { ...filters, winterActivities: [], simpleTerrain: false },
@@ -436,10 +446,12 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
     key: string;
     trails: TrailSearchItem[] | null;
     total: number;
+    /** Matches that don't suit the mode (listed only when the request asked for them). */
+    othersTotal: number;
     facets: TrailFacets | null;
     /** Matches outside the map area, counted only when the area has none. */
     elsewhere: number | null;
-  } | null>(initial ? { ...initial, elsewhere: null } : null);
+  } | null>(initial ? { ...initial, othersTotal: initial.others_total ?? 0, elsewhere: null } : null);
   const servedKey = useRef(initial?.key ?? null);
   // Bumped by "Try again" so the same search is fetched afresh.
   const [attempt, setAttempt] = useState(0);
@@ -589,10 +601,12 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
     near: filters.near ? geo.position : undefined,
     bounds: area,
     season: seasonMode,
+    others: othersShown,
   });
   const requestJson = JSON.stringify(request);
-  // The map fits to each new search, never to a new area of its own.
-  const searchKey = JSON.stringify({ ...request, bounds: undefined });
+  // The map fits to each new search, never to a new area of its own, nor
+  // when "Show them" adds the rest (greyed out) to the same search.
+  const searchKey = JSON.stringify({ ...request, bounds: undefined, others: othersShown ? undefined : request.others });
   const requestKey = exploreRequestKey(request, attempt);
 
   useEffect(() => {
@@ -611,13 +625,21 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
         found.total === 0 && sent.bounds
           ? (await searchExplore({ ...sent, bounds: undefined, limit: 1 }, controller.signal)).total
           : null;
-      setResult({ key: requestKey, trails: found.trails, total: found.total, facets: found.facets, elsewhere });
+      setResult({
+        key: requestKey,
+        trails: found.trails,
+        total: found.total,
+        othersTotal: found.others_total ?? 0,
+        facets: found.facets,
+        elsewhere,
+      });
     })().catch((error: unknown) => {
       if ((error as { name?: string }).name !== "AbortError") {
         setResult((previous) => ({
           key: requestKey,
           trails: null,
           total: 0,
+          othersTotal: 0,
           facets: previous?.facets ?? null,
           elsewhere: null,
         }));
@@ -655,9 +677,43 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
   const trails = result?.trails;
   const facets = result?.facets ?? null;
   const failed = !isLoading && trails === null;
-  const sorted = trails ? sortTrails(trails, sort) : null;
+  // The mode's own trails first, then (when asked for) the rest, each sorted.
+  const bySeason = useMemo(() => (trails ? splitBySeason(trails, seasonMode) : null), [trails, seasonMode]);
+  const suited = bySeason ? sortTrails(bySeason.suited, sort) : null;
+  const offSeason = bySeason ? sortTrails(bySeason.others, sort) : [];
+  const sorted = suited ? [...suited, ...offSeason] : null;
+  // The map greys these out.
+  const offSeasonIds = useMemo(() => new Set((bySeason?.others ?? []).map((t) => t.id)), [bySeason]);
   const titles = trailTitles(trails ?? []);
-  const total = result?.total ?? 0;
+  const othersTotal = result?.othersTotal ?? 0;
+  const othersListed = Boolean(request.others) && offSeason.length > 0;
+  // The count is the mode's own trails; the rest are counted in their link.
+  const total = (result?.total ?? 0) - (request.others ? othersTotal : 0);
+  // "N more trails aren't recommended in winter. Show them" while they're hidden.
+  const othersHidden = seasonMode !== null && !request.others && othersTotal > 0;
+  const showOthersLabel = seasonMode === "winter" ? "Show them" : "Show winter-only trails";
+
+  const renderCard = (trail: TrailSearchItem, index: number, off: boolean) => (
+    <TrailCard
+      key={trail.id}
+      ref={(node) => {
+        if (node) cardRefs.current.set(trail.id, node);
+        else cardRefs.current.delete(trail.id);
+      }}
+      trail={trail}
+      title={titles.get(trail.id) ?? trail.name}
+      saved={savedTrails.savedIds.has(trail.id)}
+      pending={savedTrails.pending.has(trail.id)}
+      onToggleSave={savedTrails.toggle}
+      returnTo={returnTo}
+      units={units}
+      selected={selectedId === trail.id}
+      onHover={setHoveredId}
+      priority={index === 0}
+      winter={winterMode}
+      offSeasonLabel={off && seasonMode ? offSeasonLabel(seasonMode) : undefined}
+    />
+  );
 
   const parkProvinces = useMemo(
     () => new Map((facets?.parks ?? []).map((park) => [park.name, park.province_codes])),
@@ -1069,6 +1125,20 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
                   </ul>
                 </div>
               </>
+            ) : sorted.length === 0 && othersHidden ? (
+              // Nothing for this mode, but there are other trails: offer them, never a bare "no results".
+              <div className={`${styles.status} ${isLoading ? styles.stale : ""}`}>
+                <p>
+                  No {winterMode ? "winter " : ""}trails match
+                  {q ? <> &ldquo;{q}&rdquo;</> : null}
+                  {activeFilters > 0 ? <> with these filters</> : null}
+                  {request.bounds ? <> in this area</> : null}.{" "}
+                  {seasonMode && othersSummary(othersTotal, seasonMode)}
+                </p>
+                <button type="button" className={`${ui.secondary} ${styles.retry}`} onClick={() => setOthersShown(true)}>
+                  {showOthersLabel}
+                </button>
+              </div>
             ) : sorted.length === 0 && request.bounds && result?.elsewhere ? (
               <div className={`${styles.status} ${isLoading ? styles.stale : ""}`}>
                 <p>No trails here. Zoom out or move the map.</p>
@@ -1093,8 +1163,15 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
               <>
                 <div className={styles.resultsHead}>
                   {/* The API caps the catalogue at RESULT_LIMIT, so this count is exact. */}
+                  <div className={styles.countBlock}>
                   <p className={styles.count}>
+                    {total === 0 && othersListed ? (
+                      // A winter search with only non-winter matches: they follow, labelled.
+                      <>No winter trails match{q ? <> &ldquo;{q}&rdquo;</> : null}{request.bounds ? " in this area" : null}</>
+                    ) : (
+                    <>
                     {total}{" "}
+                    {winterMode ? "winter " : ""}
                     {trip === "overnight" ? "backpacking " : trip === "day" ? "day-hike " : ""}
                     {total === 1 ? "trail" : "trails"}
                     {q ? <> matching &ldquo;{q}&rdquo;</> : null}
@@ -1108,7 +1185,19 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
                         </button>
                       </>
                     ) : null}
+                    </>
+                    )}
                   </p>
+                  {/* Winter: the rest are a tap away from the top too. */}
+                  {othersHidden && winterMode && (
+                    <p className={styles.othersNote}>
+                      {othersSummary(othersTotal, "winter")}{" "}
+                      <button type="button" className={styles.countAction} onClick={() => setOthersShown(true)}>
+                        Show them
+                      </button>
+                    </p>
+                  )}
+                  </div>
                   <label className={styles.sort}>
                     <span className={styles.sortLabel}>Sort</span>
                     <select
@@ -1127,27 +1216,27 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
                 {/* Split view: the only scroller, ending level with the map. */}
                 <div ref={scrollerRef} className={styles.scroller}>
                   <ul className={`${styles.list} ${isLoading ? styles.stale : ""}`}>
-                    {(allCards ? sorted : sorted.slice(0, FIRST_CARDS)).map((trail, index) => (
-                      <TrailCard
-                        key={trail.id}
-                        ref={(node) => {
-                          if (node) cardRefs.current.set(trail.id, node);
-                          else cardRefs.current.delete(trail.id);
-                        }}
-                        trail={trail}
-                        title={titles.get(trail.id) ?? trail.name}
-                        saved={savedTrails.savedIds.has(trail.id)}
-                        pending={savedTrails.pending.has(trail.id)}
-                        onToggleSave={savedTrails.toggle}
-                        returnTo={returnTo}
-                        units={units}
-                        selected={selectedId === trail.id}
-                        onHover={setHoveredId}
-                        priority={index === 0}
-                        winter={winterMode}
-                      />
-                    ))}
+                    {(allCards ? suited! : suited!.slice(0, FIRST_CARDS)).map((trail, index) => renderCard(trail, index, false))}
                   </ul>
+                  {othersListed && allCards && (
+                    <>
+                      <h2 className={styles.othersHeading}>
+                        {winterMode ? "Not recommended in winter" : "Winter-only trails"}
+                        <span className={styles.othersCount}>{offSeason.length}</span>
+                      </h2>
+                      <ul className={`${styles.list} ${isLoading ? styles.stale : ""}`}>
+                        {offSeason.map((trail, index) => renderCard(trail, suited!.length + index, true))}
+                      </ul>
+                    </>
+                  )}
+                  {othersHidden && (
+                    <p className={styles.othersMore}>
+                      {winterMode ? <>{othersSummary(othersTotal, "winter")} </> : null}
+                      <button type="button" className={styles.countAction} onClick={() => setOthersShown(true)}>
+                        {winterMode ? "Show them" : `Show ${othersSummary(othersTotal, "summer")}`}
+                      </button>
+                    </p>
+                  )}
                 </div>
               </>
             )}
@@ -1158,6 +1247,7 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
           <div className={styles.mapPane}>
             <ExploreMap
               trails={sorted ?? []}
+              offSeasonIds={offSeasonIds}
               winter={winterMode}
               titles={titles}
               hoveredId={hoveredId}

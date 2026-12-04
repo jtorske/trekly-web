@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
-import type { AddLayerObject, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource, LngLatBoundsLike, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Bounds, MapView } from "@/lib/exploreFilters";
 import { TERRAIN_COLORS, TERRAIN_LABELS, type Terrain } from "@/lib/terrain";
@@ -36,9 +36,10 @@ const AREA_DEBOUNCE_MS = 300;
  */
 const WORKER_URL = new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href;
 
-type Point = GeoJSON.Feature<GeoJSON.Point, { id: string; terrain: Terrain }>;
+type PointProps = { id: string; terrain: Terrain };
+type Point = GeoJSON.Feature<GeoJSON.Point, PointProps>;
 
-function toFeatures(trails: TrailSearchItem[]): GeoJSON.FeatureCollection<GeoJSON.Point, { id: string; terrain: Terrain }> {
+function toFeatures(trails: TrailSearchItem[]): GeoJSON.FeatureCollection<GeoJSON.Point, PointProps> {
   return {
     type: "FeatureCollection",
     features: trails.flatMap((trail): Point[] =>
@@ -53,10 +54,18 @@ function toFeatures(trails: TrailSearchItem[]): GeoJSON.FeatureCollection<GeoJSO
   };
 }
 
-type CirclePaint = NonNullable<Extract<AddLayerObject, { type: "circle" }>["paint"]>;
+
+const NONE: ReadonlySet<string> = new Set();
+/** Trails that don't suit the season: small grey dots of their own, under the rest and never in their clusters. */
+const OFF_SEASON_COLOR = "#9a9a8e";
+
+/** The clustered markers and the greyed-out ones. */
+function bySeason(trails: TrailSearchItem[], off: ReadonlySet<string>) {
+  return { main: trails.filter((t) => !off.has(t.id)), off: trails.filter((t) => off.has(t.id)) };
+}
 
 /** Marker colour by difficulty (the legend and the cards' chips agree). */
-const TERRAIN_COLOR: CirclePaint["circle-color"] = [
+const TERRAIN_COLOR: ExpressionSpecification = [
   "match",
   ["get", "terrain"],
   "easy",
@@ -137,6 +146,8 @@ function groupContent(trails: TrailSearchItem[], titles: Map<string, string>, on
 
 export interface ExploreMapProps {
   trails: TrailSearchItem[];
+  /** Trails shown after the season's own ones ("Show them"): greyed out. */
+  offSeasonIds?: ReadonlySet<string>;
   /** Winter mode: popups show a trail's winter photo when it has one. */
   winter?: boolean;
   titles: Map<string, string>;
@@ -221,10 +232,26 @@ export default function ExploreMap(props: ExploreMapProps) {
     map.on("load", () => {
       map.addSource("trails", {
         type: "geojson",
-        data: toFeatures(latest.current.trails),
+        data: toFeatures(bySeason(latest.current.trails, latest.current.offSeasonIds ?? NONE).main),
         cluster: true,
         clusterRadius: 44,
         clusterMaxZoom: CLUSTER_MAX_ZOOM,
+      });
+      map.addSource("off-season", {
+        type: "geojson",
+        data: toFeatures(bySeason(latest.current.trails, latest.current.offSeasonIds ?? NONE).off),
+      });
+      map.addLayer({
+        id: "off-points",
+        type: "circle",
+        source: "off-season",
+        paint: {
+          "circle-color": OFF_SEASON_COLOR,
+          "circle-opacity": 0.75,
+          "circle-radius": 5,
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": 1.5,
+        },
       });
       // The hovered and picked trails, never clustered, drawn on top.
       map.addSource("focus", { type: "geojson", data: toFeatures([]) });
@@ -314,8 +341,9 @@ export default function ExploreMap(props: ExploreMapProps) {
         else if (ids[0]) latest.current.onSelect(ids[0]);
       };
       map.on("click", "points", pick);
+      map.on("click", "off-points", pick);
       map.on("click", "focus", pick);
-      for (const layer of ["clusters", "points", "focus"]) {
+      for (const layer of ["clusters", "points", "off-points", "focus"]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
@@ -356,11 +384,13 @@ export default function ExploreMap(props: ExploreMapProps) {
   }, []);
 
   // New results: update the markers, and fit to them when it's a new search.
-  const { trails, fitKey, fitToResults } = props;
+  const { trails, offSeasonIds, fitKey, fitToResults } = props;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    map.getSource<GeoJSONSource>("trails")?.setData(toFeatures(trails));
+    const { main, off } = bySeason(trails, offSeasonIds ?? NONE);
+    map.getSource<GeoJSONSource>("trails")?.setData(toFeatures(main));
+    map.getSource<GeoJSONSource>("off-season")?.setData(toFeatures(off));
     if (fitKey === null || fitKey === fittedKey.current) return;
     const first = fittedKey.current === null;
     fittedKey.current = fitKey;
@@ -372,7 +402,7 @@ export default function ExploreMap(props: ExploreMapProps) {
     const bounds = new maplibregl.LngLatBounds();
     for (const trail of located) bounds.extend([trail.longitude!, trail.latitude!]);
     map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: CLUSTER_MAX_ZOOM, duration: first ? 0 : 600 });
-  }, [trails, fitKey, fitToResults, ready]);
+  }, [trails, offSeasonIds, fitKey, fitToResults, ready]);
 
   // Hover and selection: the focus layer, and the selected trail's popup.
   const { hoveredId, selectedId } = props;

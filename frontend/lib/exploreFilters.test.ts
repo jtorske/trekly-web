@@ -243,3 +243,20 @@ test("favourite parks are pre-picked only on a bare Explore URL", () => {
   assert.equal(shouldPreselectFavourites("?q=lake", 2), false);
   assert.equal(shouldPreselectFavourites("?map=51.1,-115.5,9", 2), false);
 });
+
+test("the season filters; the rest come only when asked, or for a winter search", () => {
+  assert.equal(exploreRequest(EMPTY_FILTERS, { season: "winter" }).others, undefined);
+  assert.equal(exploreRequest(EMPTY_FILTERS, { season: "winter", others: true }).others, true);
+  assert.equal(exploreRequest(EMPTY_FILTERS, { season: "summer", others: true }).others, true);
+  // A winter search falls back to non-winter matches rather than "no results".
+  assert.equal(exploreRequest({ ...EMPTY_FILTERS, q: "lake" }, { season: "winter" }).others, true);
+  assert.equal(exploreRequest({ ...EMPTY_FILTERS, q: "  " }, { season: "winter" }).others, undefined);
+  // Summer search is unchanged: winter-only trails stay behind their link.
+  assert.equal(exploreRequest({ ...EMPTY_FILTERS, q: "lake" }, { season: "summer" }).others, undefined);
+  // No season, nothing to leave out.
+  assert.equal(exploreRequest(EMPTY_FILTERS, { others: true }).others, undefined);
+});
+
+test("Explore asks for more trails than the catalogue holds, so the count is exact", () => {
+  assert.ok(exploreRequest(EMPTY_FILTERS).limit! >= 250);
+});

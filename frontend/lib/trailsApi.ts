@@ -215,8 +215,10 @@ export interface TrailSearchRequest {
   near?: { lat: number; lng: number; radius_km?: number };
   /** Explore follows the map: trailheads inside its visible area. */
   bounds?: { west: number; south: number; east: number; north: number };
-  /** Summer hides winter-only trails; winter lists winter trails first. */
+  /** Only trails that suit the season: winter-listed ones in winter, all but winter-only ones in summer. */
   season?: SeasonMode;
+  /** With `season`: the trails that don't suit it too, after the rest. */
+  others?: boolean;
   /** Any of these winter activities. */
   winter_activities?: WinterActivity[];
   /** ATES simple terrain only, on trails recommended in winter (unknown never included). */
@@ -243,6 +245,8 @@ export interface TrailSearchResult {
   trails: TrailSearchItem[];
   /** All matches, before `limit`. */
   total: number;
+  /** With `season`: matches that don't suit it (in `trails` only with `others`). */
+  others_total?: number;
   facets: TrailFacets;
 }
 

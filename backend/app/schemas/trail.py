@@ -212,8 +212,11 @@ class TrailSearchIn(BaseModel):
     parks: list[str] = Field(default=[], max_length=50)
     near: NearIn | None = None
     bounds: BoundsIn | None = None
-    # Explore's Summer / Winter mode (see the GET route for what each does).
+    # Explore's Summer / Winter mode: only trails that suit the season
+    # (winter: listed for winter; summer: not winter-only). `others` adds
+    # the rest after them.
     season: SeasonMode | None = None
+    others: bool = False
     winter_activities: list[WinterActivity] = Field(default=[], max_length=3)
     simple_terrain: bool = False
     limit: int = Field(default=10, ge=1)
@@ -257,6 +260,8 @@ class TrailSearchOut(BaseModel):
     trails: list[TrailSearchItemOut]
     # All matches, before `limit`.
     total: int
+    # With a season: matches that don't suit it (left out unless `others`).
+    others_total: int = 0
     facets: TrailFacetsOut
 
 

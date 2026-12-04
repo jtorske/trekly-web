@@ -4,7 +4,7 @@
  * snow rule live; this file only decides between that and the person's own
  * choice, and remembers the choice.
  */
-import type { SeasonMode } from "./trailsApi.ts";
+import type { SeasonMode, WinterActivity } from "./trailsApi.ts";
 
 export interface SeasonInfo {
   season: SeasonMode;
@@ -57,4 +57,40 @@ export function writeStoredMode(storage: Pick<Storage, "setItem" | "removeItem">
   } catch {
     // Storage can be unavailable; the toggle still works for this visit.
   }
+}
+
+/**
+ * Explore's mode is a filter: winter lists the trails the parks list for
+ * winter, summer everything but winter-only roads and ski tracks. The rest
+ * can be shown after them, marked with `offSeasonLabel`.
+ */
+export function suitsSeason(
+  trail: { winter_activities?: WinterActivity[]; winter_only?: boolean },
+  mode: SeasonMode,
+): boolean {
+  return mode === "winter" ? (trail.winter_activities ?? []).length > 0 : !trail.winter_only;
+}
+
+/** The trails that suit the mode, then the rest, each in their own order. */
+export function splitBySeason<T extends { winter_activities?: WinterActivity[]; winter_only?: boolean }>(
+  trails: T[],
+  mode: SeasonMode | null,
+): { suited: T[]; others: T[] } {
+  if (!mode) return { suited: trails, others: [] };
+  const suited: T[] = [];
+  const others: T[] = [];
+  for (const trail of trails) (suitsSeason(trail, mode) ? suited : others).push(trail);
+  return { suited, others };
+}
+
+/** The label on a card that doesn't suit the mode. */
+export function offSeasonLabel(mode: SeasonMode): string {
+  return mode === "winter" ? "Not recommended in winter" : "Winter only";
+}
+
+/** "3 more trails aren't recommended in winter." / "3 winter-only trails" (the summer link names them). */
+export function othersSummary(count: number, mode: SeasonMode): string {
+  const trails = count === 1 ? "trail" : "trails";
+  if (mode === "winter") return `${count} more ${trails} ${count === 1 ? "isn't" : "aren't"} recommended in winter.`;
+  return `${count} winter-only ${trails}`;
 }

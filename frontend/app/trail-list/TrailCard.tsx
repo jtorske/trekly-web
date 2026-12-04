@@ -133,6 +133,8 @@ interface TrailCardProps {
   priority?: boolean;
   /** Explore is in winter mode: show the winter badge, and no summer stats for a partial winter route. */
   winter?: boolean;
+  /** Shown after the season's own trails: "Not recommended in winter" / "Winter only". */
+  offSeasonLabel?: string;
   ref?: Ref<HTMLLIElement>;
 }
 
@@ -148,6 +150,7 @@ export default function TrailCard({
   onHover,
   priority = false,
   winter = false,
+  offSeasonLabel,
   ref,
 }: TrailCardProps) {
   const winterActivities = winter ? (trail.winter_activities ?? []) : [];
@@ -170,6 +173,7 @@ export default function TrailCard({
       ref={ref}
       className={styles.cardItem}
       data-selected={selected || undefined}
+      data-off-season={offSeasonLabel ? true : undefined}
       onMouseEnter={() => onHover(trail.id)}
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(trail.id)}
@@ -202,8 +206,9 @@ export default function TrailCard({
                 </span>
               ))}
             </p>
-            {(trail.has_watchable_campgrounds || winterActivities.length > 0) && (
+            {(trail.has_watchable_campgrounds || winterActivities.length > 0 || offSeasonLabel) && (
               <p className={styles.cardChips}>
+                {offSeasonLabel && <span className={styles.offSeasonTag}>{offSeasonLabel}</span>}
                 {winterActivities.length > 0 && <WinterBadge activities={winterActivities} />}
                 {trail.has_watchable_campgrounds && <AlertsChip />}
               </p>

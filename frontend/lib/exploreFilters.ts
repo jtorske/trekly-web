@@ -347,8 +347,12 @@ export function toggleTrip(filters: ExploreFilters, trip: TripType): ExploreFilt
   return { ...filters, trip: filters.trip === trip ? undefined : trip };
 }
 
-/** Explore asks for at most this many trails; the API caps the catalogue there too. */
-export const RESULT_LIMIT = 100;
+/**
+ * Explore asks for at most this many trails: above the catalogue's size (the
+ * API's TRAIL_CATALOG_LIMIT, which it caps at), so the count is exact and
+ * the trails shown after the season's own ones are never cut off.
+ */
+export const RESULT_LIMIT = 250;
 
 /**
  * The search Explore sends for these filters. Shared by the page (on the
@@ -361,10 +365,20 @@ export function exploreRequest(
     near,
     bounds,
     season,
-  }: { near?: { lat: number; lng: number }; bounds?: Bounds; season?: SeasonMode | null } = {},
+    others = false,
+  }: {
+    near?: { lat: number; lng: number };
+    bounds?: Bounds;
+    season?: SeasonMode | null;
+    /** Also the trails that don't suit the season ("Show them"), after the rest. */
+    others?: boolean;
+  } = {},
 ): TrailSearchRequest {
   // The winter filters only apply in winter mode.
   const winter = season === "winter";
+  // A winter search never comes back empty-handed: matches that aren't
+  // winter trails follow the winter ones, labelled.
+  const withOthers = Boolean(season) && (others || (winter && filters.q.trim() !== ""));
   return {
     q: filters.q,
     terrain: filters.terrain,
@@ -375,6 +389,7 @@ export function exploreRequest(
     near: near ? { ...near, ...(filters.within ? { radius_km: withinKm(filters.within) } : {}) } : undefined,
     bounds,
     ...(season ? { season } : {}),
+    ...(withOthers ? { others: true } : {}),
     ...(winter && filters.winterActivities.length ? { winter_activities: filters.winterActivities } : {}),
     ...(winter && filters.simpleTerrain ? { simple_terrain: true } : {}),
     limit: RESULT_LIMIT,

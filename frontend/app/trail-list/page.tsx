@@ -33,7 +33,15 @@ export default async function ExplorePage({ searchParams }: Props) {
   if (!filters.near) {
     const request = exploreRequest(filters, { season });
     const found = await searchExploreOnServer(request);
-    if (found) initial = { key: exploreRequestKey(request), trails: found.trails, total: found.total, facets: found.facets };
+    if (found) {
+      initial = {
+        key: exploreRequestKey(request),
+        trails: found.trails,
+        total: found.total,
+        others_total: found.others_total,
+        facets: found.facets,
+      };
+    }
   }
   return <ExploreClient initial={initial} season={season} />;
 }

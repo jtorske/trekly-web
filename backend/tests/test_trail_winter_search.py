@@ -53,8 +53,50 @@ def test_summer_hides_winter_only_trails(client, winter_catalogue):
 def test_winter_lists_winter_trails_first(client, winter_catalogue):
     assert names(client.get("/api/trails", params={"limit": 10, "season": "winter"})) == [
         "Snowshoe Lake", "Winter Walk", "Groomed Road", "Summer Classic", "Rated Pass", "Ski Touring Approach"]
-    assert names(client.post("/api/trails/search", json={"limit": 10, "season": "winter"}))[:3] == [
-        "Snowshoe Lake", "Winter Walk", "Groomed Road"]
+
+
+def test_winter_search_lists_only_winter_trails(client, winter_catalogue):
+    body = client.post("/api/trails/search", json={"limit": 10, "season": "winter"}).json()
+    assert [t["name"] for t in body["trails"]] == ["Snowshoe Lake", "Winter Walk", "Groomed Road"]
+    assert body["total"] == 3 and body["others_total"] == 3
+    # Facets count the winter set only.
+    assert body["facets"]["provinces"] == [{"code": "AB", "count": 3}]
+
+
+def test_winter_search_others_come_after_winter_trails(client, winter_catalogue):
+    body = client.post("/api/trails/search", json={"limit": 10, "season": "winter", "others": True}).json()
+    assert [t["name"] for t in body["trails"]] == [
+        "Snowshoe Lake", "Winter Walk", "Groomed Road", "Summer Classic", "Rated Pass", "Ski Touring Approach"]
+    assert body["total"] == 6 and body["others_total"] == 3
+
+
+def test_winter_search_query_counts_non_winter_matches(client, winter_catalogue):
+    # A search that only matches non-winter trails: none in the winter set, but
+    # the count says how many the "show them" fallback would add.
+    body = client.post("/api/trails/search", json={"limit": 10, "season": "winter", "q": "pass"}).json()
+    assert body["total"] == 0 and body["others_total"] == 1
+    body = client.post("/api/trails/search", json={"limit": 10, "season": "winter", "q": "pass", "others": True}).json()
+    assert [t["name"] for t in body["trails"]] == ["Rated Pass"] and body["others_total"] == 1
+
+
+def test_winter_filters_apply_within_the_winter_set(client, winter_catalogue):
+    body = client.post("/api/trails/search", json={
+        "limit": 10, "season": "winter", "winter_activities": ["snowshoe"]}).json()
+    assert [t["name"] for t in body["trails"]] == ["Snowshoe Lake", "Groomed Road"]
+    assert body["others_total"] == 0  # a non-winter trail never matches an activity
+
+
+def test_summer_search_counts_winter_only_trails(client, winter_catalogue):
+    body = client.post("/api/trails/search", json={"limit": 10, "season": "summer"}).json()
+    assert "Groomed Road" not in [t["name"] for t in body["trails"]]
+    assert body["total"] == 5 and body["others_total"] == 1
+    body = client.post("/api/trails/search", json={"limit": 10, "season": "summer", "others": True}).json()
+    assert [t["name"] for t in body["trails"]][-1] == "Groomed Road" and body["total"] == 6
+
+
+def test_no_season_has_no_others(client, winter_catalogue):
+    body = client.post("/api/trails/search", json={"limit": 10}).json()
+    assert body["total"] == 6 and body["others_total"] == 0
 
 
 def test_activity_filter_matches_any(client, winter_catalogue):

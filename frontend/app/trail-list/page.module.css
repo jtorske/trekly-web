@@ -452,6 +452,58 @@
   font-size: 0.88rem;
 }
 
+/* The count, with the "N more trails aren't recommended in winter" line under it. */
+.countBlock {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.othersNote {
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-size: 0.8rem;
+}
+
+/* Below the last card: the same offer. */
+.othersMore {
+  margin: 1.25rem 0 0.5rem;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+/* The divider before trails that don't suit the season. */
+.othersHeading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.75rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.othersCount {
+  font-weight: 400;
+}
+
+/* "Not recommended in winter" on a card. */
+.offSeasonTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.cardItem[data-off-season] .cardPhoto {
+  filter: saturate(0.45);
+}
+
 .countAction {
   color: var(--color-rust);
   font-weight: 600;

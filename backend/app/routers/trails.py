@@ -75,12 +75,19 @@ PARK_TYPE_BUCKET = case(
 )
 PARK_TYPE_FILTERS: tuple[ParkTypeFilter, ...] = ("national", "provincial", "other")
 
+def in_season(season: SeasonMode):
+    """Trails that suit the season: in winter, the ones the parks list for
+    winter; in summer, everything but winter-only roads and ski tracks."""
+    return HAS_WINTER_ACTIVITY if season == "winter" else ~WINTER_ONLY
+
+
 def season_order(season: SeasonMode | None) -> list:
-    """Explore's order: in winter, trails recommended for winter come first."""
+    """Explore's order: trails that suit the season come first."""
     order = [Trail.popularity_rank, Trail.name]
-    if season == "winter":
-        order.insert(0, case((HAS_WINTER_ACTIVITY, 0), else_=1))
+    if season is not None:
+        order.insert(0, case((in_season(season), 0), else_=1))
     return order
+
 EARTH_RADIUS_KM = 6371.0
 
 
@@ -263,8 +270,18 @@ def search_trails_with_facets(body: TrailSearchIn, db: Session = Depends(get_db)
         within = {trail_id for trail_id, km in distances.items() if km <= body.near.radius_km}
     conditions = filter_conditions(
         body.q.strip(), body.terrain, body.trip, body.provinces, body.park_types, body.parks, within, body.bounds,
-        season=body.season, winter_activities=body.winter_activities, simple_terrain=body.simple_terrain,
+        winter_activities=body.winter_activities, simple_terrain=body.simple_terrain,
     )
+    # The season is a filter: only trails that suit it, and a count of the
+    # rest ("N more trails aren't recommended in winter"). `others` lists
+    # the rest too, after them.
+    others_total = 0
+    if body.season is not None:
+        others_total = db.scalar(
+            select(func.count()).select_from(Trail).where(*where(conditions), ~in_season(body.season))
+        )
+        if not body.others:
+            conditions["season"] = [in_season(body.season)]
 
     total = db.scalar(select(func.count()).select_from(Trail).where(*where(conditions)))
     rows = db.scalars(
@@ -277,7 +294,7 @@ def search_trails_with_facets(body: TrailSearchIn, db: Session = Depends(get_db)
         km = distances.get(row.id)
         item.distance_away_km = round(km, 1) if km is not None else None
         trails.append(with_alerts(item, alerts[row.id]))
-    return TrailSearchOut(trails=trails, total=total, facets=trail_facets(db, conditions))
+    return TrailSearchOut(trails=trails, total=total, others_total=others_total, facets=trail_facets(db, conditions))
 
 
 class TrailSitemapEntryOut(BaseModel):
