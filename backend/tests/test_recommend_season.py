@@ -28,7 +28,14 @@ def names(trails):
 def test_winter_puts_winter_trails_first_even_against_answers():
     # A day-hiker who loves Banff still sees the winter trails first in winter.
     prefs = Preferences(hiking_style="day", favourite_regions=("banff",), season="winter")
-    assert names(recommend(TRAILS, prefs, limit=3))[:2] == ["Snowshoe Lake", "Groomed Road"]
+    assert names(recommend(TRAILS, prefs, limit=3)) == ["Snowshoe Lake", "Groomed Road"]
+
+
+def test_winter_recommends_no_summer_trails():
+    assert names(recommend(TRAILS, Preferences(season="winter"), limit=5)) == ["Snowshoe Lake", "Groomed Road"]
+    # A catalogue with no winter trails at all still recommends something.
+    summer_only = [t for t in TRAILS if not t.winter_activities]
+    assert len(recommend(summer_only, Preferences(season="winter"), limit=5)) == 3
 
 
 def test_summer_leaves_out_winter_only_trails():

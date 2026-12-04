@@ -65,3 +65,34 @@ def test_summer_pick_skips_winter_only_trails(db_trails):
     # Groomed Road is the warmest in summer but is a winter-only ski track.
     for d in (6, 13, 20, 27):
         assert seasonal(db_trails, date(2027, 7, d)).trail.name != "Groomed Road"
+
+
+def test_no_summer_trail_is_promoted_in_winter(db_trails):
+    from types import SimpleNamespace
+    from app.routers.activity import trending_trails
+
+    alpine = db_trails.query(Trail).filter_by(name="Alpine Pass").one()
+    day = date(2027, 1, 12)
+    # The most popular trail is a summer trail: winter's popular slot skips it.
+    top = trending_trails(db_trails, 3, "winter")
+    assert [t.trail.name for t in top] == ["Snowshoe Lake", "Groomed Road"]
+    assert "Alpine Pass" in [t.trail.name for t in trending_trails(db_trails, 3, "summer")]
+    assert "Groomed Road" not in [t.trail.name for t in trending_trails(db_trails, 3, "summer")]
+    trending = [SimpleNamespace(trail=t.trail, this_week=False) for t in top]
+    chosen = picks(db_trails, day, trending, live_trails(), "winter")
+    assert alpine.id not in {p.trail.id for p in chosen}
+    assert all(p.trail.winter_activities for p in chosen)
+
+
+def test_their_own_mode_picks_the_seasonal_pick(db_trails):
+    summer_mode = [p for p in picks(db_trails, date(2027, 1, 12), [], live_trails(), "summer") if p.kind == "seasonal"]
+    assert summer_mode == []  # no winter pick for someone in summer mode in January
+    winter_mode = [p for p in picks(db_trails, date(2026, 7, 1), [], live_trails(), "winter") if p.kind == "seasonal"]
+    assert winter_mode[0].title == "A winter pick"
+
+
+def test_viewer_season_order(db_trails):
+    from app.picks import viewer_season
+    assert viewer_season(db_trails, date(2027, 1, 12)) == "winter"
+    assert viewer_season(db_trails, date(2027, 7, 12)) == "summer"
+    assert viewer_season(db_trails, date(2027, 1, 12), "summer") == "summer"

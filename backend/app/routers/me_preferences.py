@@ -186,7 +186,8 @@ def get_recommendations(
         experience=row.experience if row else None,
         favourite_regions=tuple(row.favourite_regions or ()) if row else (),
         home_province=profile.home_province if profile else None,
-        season=season_rules.season_for(season_rules.today()),
+        # Their own Summer / Winter choice, else the season.
+        season=(row.season_mode if row and row.season_mode else season_rules.season_for(season_rules.today())),
     )
     saved = select(SavedTrail.trail_id).where(SavedTrail.user_id == user.id)
     trails = db.scalars(select(Trail).where(Trail.retired_at.is_(None), Trail.id.not_in(saved))).all()

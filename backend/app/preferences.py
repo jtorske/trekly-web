@@ -137,6 +137,11 @@ def recommend(trails: Iterable, prefs: Preferences, limit: int = 5) -> list:
 
     if prefs.season == "summer":
         trails = [t for t in trails if not getattr(t, "is_winter_only", False)]
+    elif prefs.season == "winter":
+        # Nothing summer-only is recommended in winter (when there's a winter trail at all).
+        trails = list(trails)
+        winter = [t for t in trails if getattr(t, "winter_activities", None)]
+        trails = winter or trails
     ranked = sorted(trails, key=lambda trail: (-score(trail, prefs), popularity(trail), trail.name))
     picks: list = []
     per_park: dict[str, int] = {}

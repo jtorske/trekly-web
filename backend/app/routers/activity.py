@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app import follows
 from app.account_labels import AccountLabelName, labels_for, may_interact, real_user
-from app.picks import SPARSE_BELOW, PickKind, picks, real_posts_this_week
+from app.picks import SPARSE_BELOW, PickKind, in_season_where, picks, real_posts_this_week, viewer_season
 from app.trail_photos import public_photo_url
 from app.activity import (
     MILESTONES, UNPOSTED_CATEGORIES, activity_open, backfill_posts, can_share, past_hikes_waiting, share_past_hikes,
@@ -59,7 +59,7 @@ from app.points_config import RANKS
 from app.privacy import Visibility, ensure_settings, visibility
 from app.routers.availability import get_today
 from app.routers.trails import live_trails
-from app.schemas.trail import ActivityType, TrailListItemOut
+from app.schemas.trail import ActivityType, SeasonMode, TrailListItemOut
 
 logger = logging.getLogger(__name__)
 
@@ -425,14 +425,21 @@ def _fold_earned(db: Session, kept: list, today: date, viewer_id: UUID | None, b
 
 
 @router.get("/trending", response_model=TrendingOut)
-def trending(db: Session = Depends(get_db), limit: int = Query(default=TRENDING_SIZE, ge=1, le=10)):
+def trending(
+    db: Session = Depends(get_db),
+    limit: int = Query(default=TRENDING_SIZE, ge=1, le=10),
+    season: SeasonMode | None = None,
+    today: date = Depends(get_today),
+):
     """Trails most logged or saved in the last week (each log or save counts
     once), topped up with the most popular trails when the week was quiet.
-    Only real hikers count: demo and official accounts are left out."""
-    return TrendingOut(trails=trending_trails(db, limit))
+    Only real hikers count: demo and official accounts are left out. Only
+    trails in season (`season`, default by date): winter-listed ones in winter."""
+    return TrendingOut(trails=trending_trails(db, limit, viewer_season(db, today, season)))
 
 
-def trending_trails(db: Session, limit: int) -> list[TrendingTrailOut]:
+def trending_trails(db: Session, limit: int, season: str | None = None) -> list[TrendingTrailOut]:
+    in_season = (in_season_where(season),) if season else ()
     since = datetime.now().astimezone() - timedelta(days=TRENDING_DAYS)
     recent = union_all(
         select(HikeLog.trail_id.label("trail_id")).where(HikeLog.created_at >= since, real_user(HikeLog.user_id)),
@@ -441,14 +448,14 @@ def trending_trails(db: Session, limit: int) -> list[TrendingTrailOut]:
     ).subquery()
     counts = select(recent.c.trail_id, func.count().label("n")).group_by(recent.c.trail_id).subquery()
     hot = db.scalars(
-        select(Trail).join(counts, counts.c.trail_id == Trail.id).where(*live_trails())
+        select(Trail).join(counts, counts.c.trail_id == Trail.id).where(*live_trails(), *in_season)
         .order_by(counts.c.n.desc(), Trail.popularity_rank, Trail.name).limit(limit)
     ).all()
     out = [TrendingTrailOut(trail=TrailListItemOut.model_validate(trail), this_week=True) for trail in hot]
     if len(out) < limit:
         taken = [trail.id for trail in hot]
         fill = db.scalars(
-            select(Trail).where(*live_trails(), Trail.id.not_in(taken) if taken else true())
+            select(Trail).where(*live_trails(), *in_season, Trail.id.not_in(taken) if taken else true())
             .order_by(Trail.popularity_rank, Trail.name).limit(limit - len(out))
         ).all()
         out += [TrendingTrailOut(trail=TrailListItemOut.model_validate(trail), this_week=False) for trail in fill]
@@ -462,12 +469,19 @@ class PicksOut(BaseModel):
 
 
 @router.get("/picks", response_model=PicksOut)
-def feed_picks(response: Response, db: Session = Depends(get_db), today: date = Depends(get_today)):
+def feed_picks(
+    response: Response,
+    season: SeasonMode | None = None,
+    viewer: CurrentUser | None = Depends(optional_user),
+    db: Session = Depends(get_db),
+    today: date = Depends(get_today),
+):
     """"Trekly picks" for a quiet feed (app/picks.py). Empty once it isn't quiet."""
     response.headers.update(NO_STORE)
     if real_posts_this_week(db, today) >= SPARSE_BELOW:
         return PicksOut(sparse=False, picks=[])
-    chosen = picks(db, today, trending_trails(db, 1), live_trails())
+    mode = viewer_season(db, today, season, viewer.id if viewer else None)
+    chosen = picks(db, today, trending_trails(db, 1, mode), live_trails(), mode)
     return PicksOut(sparse=True, picks=[
         PickOut(kind=p.kind, title=p.title, text=p.text, trail=TrailListItemOut.model_validate(p.trail))
         for p in chosen
@@ -563,10 +577,10 @@ def _count(db: Session, query) -> int:
     return db.scalar(select(func.count()).select_from(query.with_only_columns(ActivityPost.id).subquery())) or 0
 
 
-def _feed_picks(db: Session, today: date) -> tuple[list[PickOut], bool]:
+def _feed_picks(db: Session, today: date, season: str) -> tuple[list[PickOut], bool]:
     """The picks the feed closes with, and whether it's quiet (mix them in early)."""
     sparse = real_posts_this_week(db, today) < SPARSE_BELOW
-    chosen = picks(db, today, trending_trails(db, 1), live_trails())
+    chosen = picks(db, today, trending_trails(db, 1, season), live_trails(), season)
     return [
         PickOut(kind=p.kind, title=p.title, text=p.text, trail=TrailListItemOut.model_validate(p.trail))
         for p in chosen
@@ -622,6 +636,7 @@ def feed(
     db: Session = Depends(get_db),
     today: date = Depends(get_today),
     finder=Depends(get_feed_finder),
+    season: SeasonMode | None = None,
 ):
     """One page of the blended feed (app/feed.py). The first page fixes the
     moment it was arranged (`as_of`); later pages, by cursor, arrange the same
@@ -637,7 +652,7 @@ def feed(
         as_of, offset = datetime.now(timezone.utc), 0
     reader = blend.reader_for(db, viewer_id)
     pool = blend.candidates(db, today, reader, as_of)
-    pick_cards, sparse = _feed_picks(db, today)
+    pick_cards, sparse = _feed_picks(db, today, viewer_season(db, today, season, viewer_id))
     entries = blend.arrange(pool, reader, as_of, picks=len(pick_cards), sparse=sparse)
     window = entries[offset:offset + limit]
 

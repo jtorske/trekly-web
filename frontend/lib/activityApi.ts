@@ -1,11 +1,25 @@
 import { apiFetch } from "./api";
+import { readStoredMode } from "./seasonMode";
 import type { ActivityComment, ActivityPage, ActivityPost, CommentList, HighFivers, ProfileActivityPage, TrendingTrail } from "./activity";
 
 /** One page of the blended feed. Signed in, the token is sent (who you follow, your trails, "high-fived"). */
 export const getActivity = (cursor: string | null, signedIn: boolean, signal?: AbortSignal) => {
-  const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
+  const params = new URLSearchParams();
+  if (cursor) params.set("cursor", cursor);
+  const season = chosenSeason();
+  if (season) params.set("season", season);
+  const query = params.toString() ? `?${params}` : "";
   return apiFetch<ActivityPage>(`/api/activity${query}`, { auth: signedIn, signal });
 };
+
+/**
+ * Their own Summer / Winter choice from Explore's toggle (this browser keeps
+ * it for signed-in people too), so featured trails match it. Null: the API
+ * goes by their saved preference, else the date.
+ */
+function chosenSeason() {
+  return typeof window === "undefined" ? null : readStoredMode(globalThis.localStorage);
+}
 
 /** How many posts from people you follow arrived since the feed's `as_of`. */
 export const getNewPosts = (since: string, signal?: AbortSignal) =>
@@ -29,8 +43,10 @@ export const getHighFivers = (postId: string, signedIn: boolean, signal?: AbortS
   apiFetch<HighFivers>(`/api/activity/${encodeURIComponent(postId)}/high-fives`, { auth: signedIn, signal });
 
 /** Most logged or saved this week, topped up with popular trails. */
-export const getTrending = (signal?: AbortSignal) =>
-  apiFetch<{ trails: TrendingTrail[] }>("/api/activity/trending", { signal });
+export const getTrending = (signal?: AbortSignal) => {
+  const season = chosenSeason();
+  return apiFetch<{ trails: TrendingTrail[] }>(`/api/activity/trending${season ? `?season=${season}` : ""}`, { signal });
+};
 
 const pageQuery = (cursor: string | null, limit?: number) => {
   const query = new URLSearchParams();

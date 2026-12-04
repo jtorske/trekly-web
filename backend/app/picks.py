@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.account_labels import real_user
 from app.activity import visible_where, _joined
 from app.models.activity import ActivityPost
+from app.models.preferences import ProfilePreferences
 from app.models.trail import Trail
 from app.models.trail_photo import TrailPhoto
 from app.models.trail_seasonal_condition import TrailSeasonalCondition
@@ -54,19 +55,42 @@ def real_posts_this_week(db: Session, today: date) -> int:
     return db.scalar(select(func.count()).select_from(query.with_only_columns(ActivityPost.id).subquery())) or 0
 
 
+def viewer_season(db: Session, today: date, asked: str | None = None, viewer_id=None) -> str:
+    """Summer or winter for featured slots: the page's own mode when it says
+    (Explore's toggle), else the reader's saved choice, else the date."""
+    if asked in ("summer", "winter"):
+        return asked
+    if viewer_id is not None:
+        row = db.get(ProfilePreferences, viewer_id)
+        if row is not None and row.season_mode in ("summer", "winter"):
+            return row.season_mode
+    return by_date(today)
+
+
+def in_season_where(season: str):
+    """Featured and popular slots in winter show winter-listed trails only;
+    in summer, nothing winter-only."""
+    return HAS_WINTER_ACTIVITY if season == "winter" else ~WINTER_ONLY
+
+
 def winter_pick_text(trail: Trail) -> str:
     """Says what the park lists it for, never that it's safe."""
     return (f"Listed for {activities_phrase(trail.winter_activities)} in winter. "
             "Check conditions and the avalanche forecast before you go.")
 
 
-def _seasonal(db: Session, today: date, live, skip: set) -> tuple[Trail, str, str] | None:
+def _seasonal(db: Session, today: date, live, skip: set, mode: str | None = None) -> tuple[Trail, str, str] | None:
     """(trail, title, text) for this week's seasonal pick, from app/season.py.
 
     Winter: one of the trails recommended in winter, a different one each week.
     Spring, summer and fall: the warmest trails that season. Early November
     has no pick (no fall picks once the snow comes)."""
     season = pick_season(today)
+    # Someone who chose the other mode gets that mode's pick.
+    if mode == "winter":
+        season = "winter"
+    elif mode == "summer" and season == "winter":
+        season = None
     week = today.isocalendar().week
     if season is None:
         return None
@@ -92,9 +116,12 @@ def _seasonal(db: Session, today: date, live, skip: set) -> tuple[Trail, str, st
     return trails[week % len(trails)], title, text
 
 
-def picks(db: Session, today: date, trending: list, live) -> list[Pick]:
+def picks(db: Session, today: date, trending: list, live, season: str | None = None) -> list[Pick]:
     """Up to three picks, each a different trail. `trending` is the list from
-    GET /api/activity/trending (real hikers only), `live` the catalogue filter."""
+    GET /api/activity/trending (real hikers only, already for `season`), `live`
+    the catalogue filter. `season` (summer / winter, default by date) keeps
+    every pick in season: no summer trail is promoted in winter."""
+    season = season or by_date(today)
     out: list[Pick] = []
     used: set = set()
     if trending:
@@ -114,8 +141,7 @@ def picks(db: Session, today: date, trending: list, live) -> list[Pick]:
     photo_trail = db.scalars(
         select(Trail).join(TrailPhoto, TrailPhoto.trail_id == Trail.id)
         .where(*live, TrailPhoto.created_at >= since, Trail.id.not_in(used) if used else True,
-               # Winter-only roads and ski tracks aren't suggested in summer.
-               ~WINTER_ONLY if by_date(today) == "summer" else True)
+               in_season_where(season))
         .order_by(TrailPhoto.created_at.desc())
         .limit(1)
     ).first()
@@ -124,7 +150,7 @@ def picks(db: Session, today: date, trending: list, live) -> list[Pick]:
                         text="A fresh photo just went up for this trail.", trail=photo_trail))
         used.add(photo_trail.id)
 
-    seasonal = _seasonal(db, today, live, used)
+    seasonal = _seasonal(db, today, live, used, season)
     if seasonal is not None:
         trail, title, text = seasonal
         out.append(Pick(kind="seasonal", title=title, text=text, trail=trail))
