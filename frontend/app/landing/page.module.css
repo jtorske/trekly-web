@@ -1,6 +1,6 @@
 /*
- * The landing page: a photo hero (full screen on wider screens, as tall as
- * its content on phones), then popular trails, "Why Trekly", a closing call
+ * The landing page: a photo hero (one screen tall, the text at the bottom on
+ * phones), then popular trails, "Why Trekly", a closing call
  * to action and the footer, on the page's own paper.
  *
  * The scrim (WCAG AA, checked by lib/heroContrast.test.ts against every
@@ -19,8 +19,8 @@
 }
 
 .hero {
-  --scrim-base: 0.14;
-  --scrim-band: 0.52;
+  --scrim-base: 0.07;
+  --scrim-band: 0.56;
   --scrim-feather: 6rem;
   --scrim-foot: 0.8;
   --scrim-foot-height: 11rem;
@@ -346,32 +346,32 @@
 }
 
 /* "Popular  Banff  Jasper …": light chips with dark ink (11:1 at the least,
-   whatever the photo), after a small dark "Popular" tag. */
+   whatever the photo) after a small plain label. Phones: one row, swiped
+   sideways, fading out at the right edge. */
 .places {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.5rem 0.75rem;
   margin: 1.25rem auto 0;
 }
 
 .placesLabel {
-  display: inline-flex;
-  min-height: 2rem;
-  align-items: center;
-  border-radius: 9999px;
-  background: rgb(10 14 20 / 0.82);
-  padding: 0 0.7rem;
+  flex: none;
   color: var(--summer-cream);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.09em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   text-transform: uppercase;
 }
 
 .placeList {
-  display: contents;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -379,15 +379,16 @@
 
 .placeLink {
   display: inline-flex;
-  min-height: 2.25rem;
+  min-height: 2.375rem;
   align-items: center;
   border: 1px solid rgb(255 255 255 / 0.6);
   border-radius: 9999px;
   background: color-mix(in srgb, var(--summer-cream) 90%, transparent);
-  padding: 0 0.85rem;
+  padding: 0 0.9rem;
   color: var(--summer-ink);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 600;
+  white-space: nowrap;
   transition: background-color 150ms ease;
 }
 
@@ -472,7 +473,7 @@
 }
 
 .bandPlaceholder {
-  min-height: 9.5rem;
+  min-height: 20rem;
 }
 
 .bandHead {
@@ -513,8 +514,14 @@
   list-style: none;
 }
 
+/* Every card as tall as the tallest in the row. */
 .trailRow > li {
+  display: flex;
   min-width: 0;
+}
+
+.trailRow > li > * {
+  flex: 1;
 }
 
 .why {
@@ -609,11 +616,12 @@
 }
 
 @media (max-width: 767px) {
-  /* As tall as its content: no screen-high void under the links. */
+  /* One screen tall (so the photo stays a backdrop, not the page's largest
+     paint), the text at the bottom: open photo above it, the light wash
+     only, and the next section straight after. Taller content grows it. */
   .hero {
     --scrim-feather: 2.5rem;
-
-    min-height: 0;
+    --scrim-foot-height: 19rem;
   }
 
   .backdrop {
@@ -621,6 +629,7 @@
   }
 
   .section {
+    align-items: flex-end;
     padding: calc(5.25rem + env(safe-area-inset-top, 0px)) 1.5rem 3rem;
   }
 
@@ -681,7 +690,29 @@
   }
 
   .places {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    margin-right: -1.5rem;
+  }
+
+  .placeList {
+    min-width: 0;
+    flex: 1;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
     gap: 0.45rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* Room for the focus ring, and to scroll the last chip clear of the fade. */
+    padding: 3px 2.5rem 3px 3px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+
+  .placeList::-webkit-scrollbar {
+    display: none;
   }
 
   .below {

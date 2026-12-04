@@ -145,6 +145,52 @@
   line-height: 1.45;
 }
 
+/* StackedTrailCard (the landing page's popular trails). */
+.stacked {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-cream) 70%, white);
+  color: inherit;
+}
+
+:global(:root[data-season="winter"]) .stacked {
+  background: var(--surface);
+}
+
+.stacked:hover {
+  border-color: color-mix(in srgb, var(--color-rust) 45%, transparent);
+}
+
+.stacked:hover .cardName {
+  color: var(--color-rust-text);
+}
+
+.stackedPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  background: color-mix(in srgb, var(--color-olive) 18%, transparent);
+  object-fit: cover;
+}
+
+.stackedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.8rem 0.8rem;
+}
+
+.stackedLine {
+  color: var(--color-muted-text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

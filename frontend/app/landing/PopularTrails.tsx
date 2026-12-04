@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TrailCard } from "@/components/hubs/HubParts";
+import { StackedTrailCard } from "@/components/hubs/HubParts";
 import { byPopularity, isHike, isWinterTrail } from "@/lib/hubs";
 import { catalogTrails } from "@/lib/trailsServer";
 import type { TrailListItem } from "@/lib/trailsApi";
@@ -16,8 +16,8 @@ export function popularTrails(all: TrailListItem[], winter: boolean, count = COU
 }
 
 /**
- * "Popular winter trails" under the hero: a row of the hub pages' trail
- * cards, swiped sideways on phones. Streamed in after the hero (the page
+ * "Popular winter trails" under the hero: a row of stacked trail cards
+ * (photo on top), swiped sideways on phones. Streamed in after the hero (the page
  * wraps it in Suspense), so the catalogue fetch never holds up the photo
  * and headline. Nothing at all when the API is down.
  */
@@ -43,7 +43,7 @@ export default async function PopularTrails({ winter }: { winter: boolean }) {
       <ul className={styles.trailRow}>
         {trails.map((trail) => (
           <li key={trail.id}>
-            <TrailCard trail={trail} winter={winter} />
+            <StackedTrailCard trail={trail} winter={winter} />
           </li>
         ))}
       </ul>

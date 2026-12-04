@@ -35,21 +35,22 @@ export type Scrim = [number, number][];
 
 /** The scrim's strengths: keep in step with the .hero variables in app/landing/page.module.css. */
 export const SCRIM = {
-  base: 0.14,
-  band: 0.52,
+  base: 0.07,
+  band: 0.56,
   foot: 0.8,
   /** rem: the band's feathered edge (2.5rem under 768 px). */
   feather: 6,
   phoneFeather: 2.5,
-  /** rem: how far up the foot fade reaches. */
+  /** rem: how far up the foot fade reaches (phones: over the place chips' label too). */
   footHeight: 11,
+  phoneFootHeight: 19,
 } as const;
 
 const REM = 16;
 
 /** A piece of hero text and the contrast it needs. */
 export interface HeroText {
-  name: "headline" | "subtext" | "demo link" | "photo credit";
+  name: "headline" | "subtext" | "popular label" | "demo link" | "photo credit";
   box: TextBox;
   /** WCAG AA: 3 for large text, 4.5 otherwise. */
   min: number;
@@ -64,6 +65,8 @@ export interface Preview {
   /** Where the dark band sits, before feathering. */
   band: TextBox;
   feather: number;
+  /** rem */
+  footHeight: number;
   texts: HeroText[];
   scrim: Scrim;
 }
@@ -72,9 +75,14 @@ export interface Preview {
  * The layers as one top-to-bottom gradient. `band` is in fractions of
  * `height` (px); between samples it's linear, like CSS.
  */
-export function heroScrim(height: number, band: { top: number; bottom: number }, featherRem: number): Scrim {
+export function heroScrim(
+  height: number,
+  band: { top: number; bottom: number },
+  featherRem: number,
+  footHeightRem: number,
+): Scrim {
   const feather = (featherRem * REM) / height;
-  const footHeight = (SCRIM.footHeight * REM) / height;
+  const footHeight = (footHeightRem * REM) / height;
   // The band's CSS: transparent, 35% at 45% of the feather, full at the feather.
   const bandAlpha = (y: number) => {
     const top = band.top - feather;
@@ -111,27 +119,31 @@ function preview(
   viewport: Viewport,
   band: TextBox,
   feather: number,
+  footHeight: number,
   texts: HeroText[],
 ): Preview {
-  return { name, viewport, band, feather, texts, scrim: heroScrim(viewport.height, band, feather) };
+  return { name, viewport, band, feather, footHeight, texts, scrim: heroScrim(viewport.height, band, feather, footHeight) };
 }
 
 /**
  * Measured from the landing page (winter words, demo link and credit shown):
- * 1440 x 900, and a 390 x 844 phone, where the hero is 390 x 602.
+ * 1440 x 900, and a 390 x 844 phone, where the hero is one screen tall with
+ * the text at the bottom.
  */
 export const PREVIEWS: Preview[] = [
-  preview("desktop", { width: 1440, height: 900 }, { left: 0, top: 0.277, right: 1, bottom: 0.705 }, SCRIM.feather, [
-    { name: "headline", box: { left: 0.19, top: 0.277, right: 0.81, bottom: 0.347 }, min: 3, opacity: 1 },
-    { name: "subtext", box: { left: 0.267, top: 0.356, right: 0.733, bottom: 0.434 }, min: 4.5, opacity: 0.92 },
-    { name: "demo link", box: { left: 0.38, top: 0.681, right: 0.62, bottom: 0.705 }, min: 4.5, opacity: 0.92 },
-    { name: "photo credit", box: { left: 0.809, top: 0.973, right: 0.992, bottom: 0.991 }, min: 4.5, opacity: 0.85 },
+  preview("desktop", { width: 1440, height: 900 }, { left: 0, top: 0.276, right: 1, bottom: 0.706 }, SCRIM.feather, SCRIM.footHeight, [
+    { name: "headline", box: { left: 0.19, top: 0.276, right: 0.81, bottom: 0.346 }, min: 3, opacity: 1 },
+    { name: "subtext", box: { left: 0.267, top: 0.355, right: 0.733, bottom: 0.433 }, min: 4.5, opacity: 0.92 },
+    { name: "popular label", box: { left: 0.257, top: 0.629, right: 0.3, bottom: 0.649 }, min: 4.5, opacity: 1 },
+    { name: "demo link", box: { left: 0.38, top: 0.682, right: 0.62, bottom: 0.706 }, min: 4.5, opacity: 0.92 },
+    { name: "photo credit", box: { left: 0.805, top: 0.973, right: 0.992, bottom: 0.991 }, min: 4.5, opacity: 0.85 },
   ]),
-  preview("phone", { width: 390, height: 602 }, { left: 0, top: 0.14, right: 1, bottom: 0.488 }, SCRIM.phoneFeather, [
-    { name: "headline", box: { left: 0.062, top: 0.14, right: 0.938, bottom: 0.269 }, min: 3, opacity: 1 },
-    { name: "subtext", box: { left: 0.062, top: 0.289, right: 0.938, bottom: 0.368 }, min: 4.5, opacity: 0.92 },
-    { name: "demo link", box: { left: 0.15, top: 0.871, right: 0.85, bottom: 0.907 }, min: 4.5, opacity: 0.92 },
-    { name: "photo credit", box: { left: 0.041, top: 0.95, right: 0.959, bottom: 0.977 }, min: 4.5, opacity: 0.85 },
+  preview("phone", { width: 390, height: 844 }, { left: 0, top: 0.479, right: 1, bottom: 0.728 }, SCRIM.phoneFeather, SCRIM.phoneFootHeight, [
+    { name: "headline", box: { left: 0.062, top: 0.479, right: 0.938, bottom: 0.571 }, min: 3, opacity: 1 },
+    { name: "subtext", box: { left: 0.062, top: 0.585, right: 0.938, bottom: 0.642 }, min: 4.5, opacity: 0.92 },
+    { name: "popular label", box: { left: 0.062, top: 0.848, right: 0.22, bottom: 0.869 }, min: 4.5, opacity: 1 },
+    { name: "demo link", box: { left: 0.15, top: 0.908, right: 0.85, bottom: 0.934 }, min: 4.5, opacity: 0.92 },
+    { name: "photo credit", box: { left: 0.041, top: 0.964, right: 0.959, bottom: 0.984 }, min: 4.5, opacity: 0.85 },
   ]),
 ];
 

@@ -7,7 +7,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Collection } from "@/lib/hubs";
 import { trailHref } from "@/lib/site";
-import { formatElevation, formatWholeDistance } from "@/lib/units";
+import { TERRAIN_LABELS } from "@/lib/terrain";
+import { formatDistance, formatElevation, formatWholeDistance } from "@/lib/units";
 import type { TrailListItem } from "@/lib/trailsApi";
 import { seasonPhoto, seasonRouteMap } from "@/lib/trailPhoto";
 import { type Crumb, trailImageAlt, trailSummaryLine } from "@/lib/trailSeo";
@@ -73,6 +74,44 @@ export function TrailCard({
         <span className={styles.cardMeta}>
           {[trailSummaryLine(trail), gain, dogs, place, note].filter(Boolean).join(" · ")}
         </span>
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * The landing page's card: the photo on top (16:10), the name, then two short
+ * lines, "Easy · 11.1 km · 411 m gain" and the park. Nothing is cut off: long
+ * names wrap, and a row of these stretches to its tallest card.
+ */
+export function StackedTrailCard({ trail, winter = false }: { trail: TrailListItem; winter?: boolean }) {
+  const image = thumb(trail, winter);
+  // A partial winter route: the summer distance and gain would mislead.
+  const partialWinter = winter && Boolean(trail.winter_route_ends);
+  const facts = [
+    TERRAIN_LABELS[trail.terrain],
+    partialWinter ? "Shorter winter route" : trail.distance_km ? formatDistance(trail.distance_km, "metric") : null,
+    !partialWinter && trail.elevation_gain_m ? `${formatElevation(trail.elevation_gain_m, "metric")} gain` : null,
+  ].filter(Boolean);
+  const place = trail.park_name || trail.region.split(",")[0];
+  return (
+    <Link href={trailHref(trail)} className={styles.stacked}>
+      {image ? (
+        <Image
+          src={image.src}
+          alt={image.alt}
+          width={320}
+          height={200}
+          sizes="(max-width: 767px) 80vw, 320px"
+          className={styles.stackedPhoto}
+        />
+      ) : (
+        <span aria-hidden="true" className={styles.stackedPhoto} />
+      )}
+      <span className={styles.stackedBody}>
+        <span className={styles.cardName}>{trail.name}</span>
+        <span className={styles.stackedLine}>{facts.join(" · ")}</span>
+        {place && <span className={styles.stackedLine}>{place}</span>}
       </span>
     </Link>
   );

@@ -54,8 +54,9 @@ test("the scrim's numbers are the landing page's", () => {
   assert.equal(cssVar("scrim-foot"), SCRIM.foot);
   assert.equal(cssVar("scrim-feather"), SCRIM.feather);
   assert.equal(cssVar("scrim-foot-height"), SCRIM.footHeight);
-  const phone = CSS.slice(CSS.indexOf("@media (max-width: 767px) {\n  /* As tall"));
+  const phone = CSS.slice(CSS.indexOf("@media (max-width: 767px) {\n  /* One screen tall"));
   assert.equal(cssVar("scrim-feather", phone), SCRIM.phoneFeather);
+  assert.equal(cssVar("scrim-foot-height", phone), SCRIM.phoneFootHeight);
 });
 
 test("the scrim is light away from the text, dark behind it and at the foot", () => {
@@ -64,9 +65,9 @@ test("the scrim is light away from the text, dark behind it and at the foot", ()
     assert.ok(Math.abs(scrimAlpha(middle, scrim) - (1 - (1 - SCRIM.base) * (1 - SCRIM.band))) < 1e-9);
     assert.ok(Math.abs(scrimAlpha(1, scrim) - (1 - (1 - SCRIM.base) * (1 - SCRIM.foot))) < 1e-9);
   }
-  // Phones: between the search and the demo link (buttons, chips) only the wash.
-  assert.ok(Math.abs(scrimAlpha(0.62, PHONE.scrim) - SCRIM.base) < 1e-9);
-  assert.match(scrimGradient(PHONE.scrim), /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.140\) 0\.0%/);
+  // Phones: the open photo above the text gets only the wash.
+  assert.ok(Math.abs(scrimAlpha(0.3, PHONE.scrim) - SCRIM.base) < 1e-9);
+  assert.match(scrimGradient(PHONE.scrim), /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.070\) 0\.0%/);
 });
 
 test("object-fit cover: the focal point picks which part of a wide photo a phone sees", () => {
@@ -86,7 +87,7 @@ test("the band keeps the headline and subtext at AA even over a white photo", ()
 
 test("a white photo warns where the scrim is light, a dark one doesn't", () => {
   const white = readabilityWarnings(solid(SIZE.width, SIZE.height, [250, 250, 250]), SIZE, 50, 50);
-  assert.ok(white.some((w) => /^On phone, the photo is bright behind the demo link/.test(w)), white.join(" | "));
+  assert.ok(white.some((w) => /^On phone, the photo is bright behind the popular label/.test(w)), white.join(" | "));
   assert.ok(!white.some((w) => /headline|subtext/.test(w)));
   assert.deepEqual(readabilityWarnings(solid(SIZE.width, SIZE.height, [40, 50, 60]), SIZE, 50, 50), []);
 });
@@ -105,8 +106,8 @@ test("busy texture warns", () => {
 test("on a phone the result follows the focal point", () => {
   const data = split(SIZE.width, SIZE.height, [20, 30, 30], [250, 250, 245]);
   const { viewport, texts, scrim } = PHONE;
-  const demo = texts.find((t) => t.name === "demo link")!;
-  const at = (x: number) => checkReadability(data, SIZE, viewport, demo.box, x, 50, scrim, demo.opacity).contrast;
+  const label = texts.find((t) => t.name === "popular label")!;
+  const at = (x: number) => checkReadability(data, SIZE, viewport, label.box, x, 50, scrim, label.opacity).contrast;
   assert.ok(at(0) >= 4.5);
   assert.ok(at(100) < 4.5);
 });
