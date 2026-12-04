@@ -196,6 +196,8 @@ export interface ExploreMapProps {
   fitToResults: boolean;
   /** "Search as I move the map". */
   follow: boolean;
+  /** False hides that toggle (a park page's map, which doesn't search). */
+  showFollow?: boolean;
   onFollowChange: (follow: boolean) => void;
   onSelect: (id: string | null) => void;
   onOpen: (id: string) => void;
@@ -507,7 +509,7 @@ export default function ExploreMap(props: ExploreMapProps) {
           <span>Loading map…</span>
         </div>
       )}
-      {ready && (
+      {ready && props.showFollow !== false && (
         <label className={styles.followToggle}>
           <input
             type="checkbox"

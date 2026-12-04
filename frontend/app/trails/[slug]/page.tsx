@@ -2,8 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
+import { Breadcrumbs } from "@/components/hubs/HubParts";
+import { RelatedTrails, TrailFaq } from "@/components/hubs/TrailExtras";
+import hubStyles from "@/components/hubs/hubs.module.css";
+import { getCatalogOrNull } from "@/lib/catalogServer";
 import { absoluteUrl, SITE_NAME, trailHref } from "@/lib/site";
-import { jsonLdScript, trailDescription, trailJsonLd, trailTitle } from "@/lib/trailSeo";
+import {
+  jsonLdScript,
+  parkRank,
+  trailBreadcrumbs,
+  trailDescription,
+  trailIntro,
+  trailJsonLd,
+  trailTitle,
+} from "@/lib/trailSeo";
 import { getSeasonOnServer, getTrailBySlug, TrailApiUnavailable } from "@/lib/trailsServer";
 import TrailPageClient from "../TrailPageClient";
 import styles from "../page.module.css";
@@ -86,14 +98,29 @@ export default async function TrailPage({ params, searchParams }: Props) {
   const save = typeof query.save === "string" ? query.save : null;
   // Only a trail with a winter photo needs the season up front: the first HTML
   // then has the right hero instead of swapping it once the season loads.
-  const season = trail.winter_photo ? await getSeasonOnServer() : null;
+  const [season, catalog] = await Promise.all([
+    trail.winter_photo ? getSeasonOnServer() : Promise.resolve(null),
+    // For the intro's park rank and the nearby trails; the page works without it.
+    getCatalogOrNull(),
+  ]);
+  const href = trailHref(trail);
+  const crumbs = trailBreadcrumbs(trail, href);
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript(trailJsonLd(trail, absoluteUrl(trailHref(trail)))) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(trailJsonLd(trail, absoluteUrl(href), crumbs, absoluteUrl)) }}
       />
-      <TrailPageClient trail={trail} saveParam={save} season={season} />
+      <TrailPageClient
+        trail={trail}
+        saveParam={save}
+        season={season}
+        breadcrumbs={<Breadcrumbs crumbs={crumbs} />}
+        intro={<p className={hubStyles.intro}>{trailIntro(trail, catalog ? parkRank(trail, catalog.trails) : null)}</p>}
+      >
+        <TrailFaq trail={trail} />
+        {catalog && <RelatedTrails trail={trail} catalog={catalog} />}
+      </TrailPageClient>
     </>
   );
 }

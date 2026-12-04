@@ -1,0 +1,108 @@
+/**
+ * Server-rendered pieces of the park, province and collection pages (and the
+ * trail page's related trails): breadcrumbs, trail cards, link chips.
+ * Plain HTML: no client JavaScript.
+ */
+import Link from "next/link";
+import type { Collection } from "@/lib/hubs";
+import { trailHref } from "@/lib/site";
+import { formatElevation, formatWholeDistance } from "@/lib/units";
+import type { TrailListItem } from "@/lib/trailsApi";
+import { type Crumb, trailImageAlt, trailSummaryLine } from "@/lib/trailSeo";
+import styles from "./hubs.module.css";
+
+export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className={styles.crumbs}>
+      <ol>
+        {crumbs.map((crumb, i) => (
+          <li key={crumb.href}>
+            {i === crumbs.length - 1 ? (
+              <span aria-current="page">{crumb.name}</span>
+            ) : (
+              <Link href={crumb.href}>{crumb.name}</Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+const DOG_LABELS = { on_leash: "Dogs on leash", not_allowed: "No dogs" } as const;
+
+function thumb(trail: TrailListItem): { src: string; alt: string } | null {
+  if (trail.photo?.thumb_url) return { src: trail.photo.thumb_url, alt: trailImageAlt(trail, "photo", trail.photo.scope) };
+  if (trail.route_map?.thumb_url) return { src: trail.route_map.thumb_url, alt: trailImageAlt(trail, "map", null) };
+  return null;
+}
+
+export function TrailCard({ trail, note, showPlace = true }: { trail: TrailListItem; note?: string; showPlace?: boolean }) {
+  const image = thumb(trail);
+  const gain = trail.elevation_gain_m ? `${formatElevation(trail.elevation_gain_m, "metric")} gain` : null;
+  const dogs = trail.dog_policy && trail.dog_policy !== "unknown" ? DOG_LABELS[trail.dog_policy] : null;
+  const place = showPlace ? trail.park_name || trail.region.split(",")[0] : null;
+  return (
+    <Link href={trailHref(trail)} className={styles.card}>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small Supabase thumbnails, lazy, sized
+        <img src={image.src} alt={image.alt} width={84} height={84} loading="lazy" decoding="async" className={styles.thumb} />
+      ) : (
+        <span aria-hidden="true" className={styles.thumb} />
+      )}
+      <span className={styles.cardBody}>
+        <span className={styles.cardName}>{trail.name}</span>
+        <span className={styles.cardMeta}>
+          {[trailSummaryLine(trail), gain, dogs, place, note].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+export function TrailCards({ trails, notes, showPlace }: { trails: TrailListItem[]; notes?: Map<string, string>; showPlace?: boolean }) {
+  return (
+    <ul className={styles.cards}>
+      {trails.map((trail) => (
+        <li key={trail.id}>
+          <TrailCard trail={trail} note={notes?.get(trail.id)} showPlace={showPlace} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function CollectionChips({ collections }: { collections: Collection[] }) {
+  if (!collections.length) return null;
+  return (
+    <ul className={styles.chips}>
+      {collections.map((c) => (
+        <li key={c.slug}>
+          <Link href={c.href} className={styles.chip}>
+            {c.heading} ({c.trails.length})
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function LinkChips({ links }: { links: { href: string; label: string }[] }) {
+  if (!links.length) return null;
+  return (
+    <ul className={styles.chips}>
+      {links.map((link) => (
+        <li key={link.href}>
+          <Link href={link.href} className={styles.chip}>
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "12 km away" for nearby trail cards. */
+export function awayLabel(km: number): string {
+  return km < 1 ? `under ${formatWholeDistance(1, "metric")} away` : `${formatWholeDistance(km, "metric")} away`;
+}

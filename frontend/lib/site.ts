@@ -29,7 +29,7 @@ export const SITE_URL = originOf(process.env.NEXT_PUBLIC_SITE_URL) ?? PRODUCTION
 export const SITE_NAME = "Trekly";
 
 /** The brand-first title the landing page uses (and any page without its own title). */
-export const SITE_TITLE = "Trekly: Canadian hiking trails, maps and trip plans";
+export const SITE_TITLE = "Trekly: Canadian Hiking Trails, Maps & Trip Plans";
 
 /** Another name people search for, for the Organization/WebSite structured data. */
 export const SITE_ALTERNATE_NAME = "Trekly Hiking";
@@ -40,6 +40,31 @@ export const SITE_ALTERNATE_NAME = "Trekly Hiking";
  * the site. Add them here as they go live.
  */
 export const OFFICIAL_PROFILES: string[] = ["https://github.com/jtorske/trekly-web"];
+
+/**
+ * Pages that are never indexed: signed-in, personal, auth and share pages.
+ * next.config.ts sends X-Robots-Tag: noindex on each (and everything below it).
+ */
+export const NOINDEX_PATHS = [
+  "/activity",
+  "/admin",
+  "/alerts",
+  "/auth",
+  "/forgot-password",
+  "/gear",
+  "/guide/plans",
+  "/journal",
+  "/login",
+  "/notifications",
+  "/plans",
+  "/profile",
+  "/reset-password",
+  "/saved-trails",
+  "/settings",
+  "/share",
+  "/signup",
+  "/welcome",
+];
 
 /** True only on Vercel's production deployment. */
 export function isIndexable(env: Record<string, string | undefined> = process.env): boolean {

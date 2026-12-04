@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
@@ -96,8 +96,11 @@ function TrailView({
   pending,
   onToggleSave,
   hikeLogs,
+  intro,
 }: {
   trail: TrailDetail;
+  /** Server-rendered summary paragraph, above "About this trail". */
+  intro?: ReactNode;
   season: SeasonMode | null;
   campgrounds: TrailCampgrounds | null;
   campgroundsFailed: boolean;
@@ -150,6 +153,8 @@ function TrailView({
           photo={seasonal}
           routeMap={heroMap}
           name={trail.name}
+          place={trail.park_name || trail.region.split(",")[0]}
+          winter={Boolean(seasonal) && seasonal === trail.winter_photo}
           variant="hero"
           onShownChange={setHeroShown}
         />
@@ -210,6 +215,8 @@ function TrailView({
         {readinessOpen && <ReadinessCard slug={trail.slug} onClose={() => setReadinessOpen(false)} />}
         <PlanActions trail={trail} />
       </div>
+
+      {intro}
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>About this trail</h2>
@@ -299,9 +306,18 @@ export default function TrailPageClient({
   trail,
   saveParam,
   season = null,
+  breadcrumbs,
+  intro,
+  children,
 }: {
   trail: TrailDetail;
   saveParam: string | null;
+  /** Server-rendered breadcrumbs, in place of the "Explore trails" link. */
+  breadcrumbs?: ReactNode;
+  /** Server-rendered summary paragraph (see TrailView). */
+  intro?: ReactNode;
+  /** Server-rendered sections after the trail (FAQ, nearby trails). */
+  children?: ReactNode;
   /** The current season from the server, used until the person's own mode loads. */
   season?: SeasonMode | null;
 }) {
@@ -343,11 +359,14 @@ export default function TrailPageClient({
   return (
     <main className={styles.page}>
       <div className={styles.wrap}>
-        <Link href="/trail-list" className={styles.backLink}>
-          ← Explore trails
-        </Link>
+        {breadcrumbs ?? (
+          <Link href="/trail-list" className={styles.backLink}>
+            ← Explore trails
+          </Link>
+        )}
         <TrailView
           trail={trail}
+          intro={intro}
           season={season}
           campgrounds={trailCampgrounds?.data ?? null}
           campgroundsFailed={trailCampgrounds?.failed ?? false}
@@ -356,6 +375,7 @@ export default function TrailPageClient({
           onToggleSave={savedTrails.toggle}
           hikeLogs={hikeLogs}
         />
+        {children}
       </div>
     </main>
   );

@@ -84,3 +84,30 @@ def test_guide_sees_expired_bans_as_check_dog_rules():
     ski = TrailFacts.from_trail(SimpleNamespace(**{**row.__dict__, "name": "Ski Loop", "tags": ["winter_only"],
                                                    "dog_policy": "unknown"}), date(2026, 12, 1))
     assert dog_note(ski) == SKI_DOG_NOTE
+
+
+def _list_item(**fields):
+    from app.schemas.trail import TrailListItemOut
+
+    base = {"id": "00000000-0000-0000-0000-000000000001", "slug": "x", "name": "X", "region": "R",
+            "terrain_difficulty": "easy", "country_code": "CA", "province_code": "AB"}
+    return TrailListItemOut.model_validate({**base, **fields})
+
+
+def test_trail_list_items_carry_the_dog_rule():
+    item = _list_item(dog_policy="on_leash", dog_policy_source_url="https://parks.canada.ca/x")
+    assert (item.dog_policy, item.dog_policy_source_url) == ("on_leash", "https://parks.canada.ca/x")
+    # No rule: unknown, and never a source link.
+    item = _list_item(dog_policy_source_url="https://parks.canada.ca/x")
+    assert (item.dog_policy, item.dog_policy_source_url) == ("unknown", None)
+
+
+def test_an_expired_dog_rule_reads_unknown(monkeypatch):
+    from datetime import date
+
+    import app.trail_dogs as trail_dogs
+
+    expired = {("X", "AB"): {"dog_policy": "on_leash", "expires_on": date(2020, 1, 1)}}
+    monkeypatch.setattr(trail_dogs, "load_dogs", lambda: expired)
+    item = _list_item(dog_policy="on_leash", dog_policy_source_url="https://parks.canada.ca/x")
+    assert (item.dog_policy, item.dog_policy_source_url) == ("unknown", None)

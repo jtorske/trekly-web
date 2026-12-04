@@ -24,7 +24,13 @@ export async function GET(request: NextRequest) {
     });
   }
   if (!trail) {
-    return NextResponse.redirect(new URL("/trail-list", url), 302);
+    // No such trail: a real 404 (a redirect to Explore reads as a soft 404 to search engines).
+    return new NextResponse(
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+        + "<title>Trail not found | Trekly</title></head><body>"
+        + '<p>We couldn&rsquo;t find that trail. <a href="/trail-list">Explore trails</a></p></body></html>',
+      { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
+    );
   }
 
   const target = new URL(`/trails/${encodeURIComponent(trail.slug)}`, url);

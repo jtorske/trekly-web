@@ -13,6 +13,7 @@ import {
   type FormEvent,
 } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { useFavouriteParks } from "@/lib/useFavouriteParks";
@@ -61,6 +62,7 @@ import { trailHref } from "@/lib/site";
 import { useSavedTrails } from "@/lib/useSavedTrails";
 import { TERRAIN_LABELS, type Terrain } from "@/lib/terrain";
 import { TRAIL_SORT_LABELS, sortTrails, trailTitles, type TrailSort } from "@/lib/trailOrder";
+import { parkHref, provinceHref } from "@/lib/places";
 import {
   searchExplore,
   type ParkTypeFilter,
@@ -1189,6 +1191,22 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
                       </>
                     ) : null}
                     </>
+                    )}
+                  </p>
+                  {/* The park's own page (its best hikes by difficulty), or the index of parks. */}
+                  <p className={styles.othersNote}>
+                    {filters.parks.length === 1 ? (
+                      <Link href={parkHref(filters.parks[0])} className={styles.countAction}>
+                        Best hikes in {filters.parks[0]}
+                      </Link>
+                    ) : filters.provinces.length === 1 && filters.parks.length === 0 ? (
+                      <Link href={provinceHref(filters.provinces[0])} className={styles.countAction}>
+                        Best hikes in {provinceName(filters.provinces[0])}
+                      </Link>
+                    ) : (
+                      <Link href="/parks" className={styles.countAction}>
+                        Browse by park and province
+                      </Link>
                     )}
                   </p>
                   {/* Winter: the rest are a tap away from the top too. */}

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { NOINDEX_PATHS } from "./lib/site";
 
 function origin(url: string | undefined, fallback: string): string {
   try {
@@ -85,6 +86,9 @@ const nextConfig: NextConfig = {
       // Search lives in Explore's box now. The query string comes along, so
       // /search?tab=hikers&q=ana opens Explore's Hikers tab for "ana".
       { source: "/search", destination: "/trail-list", permanent: true },
+      // The park and province pages' parents: the one index of both.
+      { source: "/provinces", destination: "/parks", permanent: true },
+      { source: "/hikes", destination: "/parks", permanent: true },
     ];
   },
   async headers() {
@@ -107,6 +111,12 @@ const nextConfig: NextConfig = {
           ...(process.env.VERCEL_ENV === "production" ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
         ],
       },
+      // Personal, signed-in, auth and share pages: crawlable (robots.txt
+      // doesn't block them) but never indexed.
+      ...NOINDEX_PATHS.map((path) => ({
+        source: `${path}/:path*`,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      })),
       // Shared trip links and plans: never indexed, and the token in the URL
       // never leaves in a Referer header (the page links to official sites).
       ...["/share/:path*", "/guide/plans/:path*"].map((source) => ({

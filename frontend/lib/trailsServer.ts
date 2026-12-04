@@ -5,7 +5,7 @@
  * /admin/photos shows within that window.
  */
 import type { SeasonInfo } from "./seasonMode";
-import type { SeasonMode, TrailDetail, TrailSearchRequest, TrailSearchResult } from "./trailsApi";
+import type { SeasonMode, TrailDetail, TrailListItem, TrailSearchRequest, TrailSearchResult } from "./trailsApi";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const REVALIDATE_SECONDS = 300;
@@ -82,4 +82,13 @@ export async function sitemapTrails(): Promise<SitemapTrail[]> {
 
 export async function sitemapProfiles(): Promise<SitemapProfile[]> {
   return (await getJson<SitemapProfile[]>("/api/sitemap/profiles")) ?? [];
+}
+
+/**
+ * The whole live catalogue, most popular first, for the park, province and
+ * collection pages and the trail pages' nearby trails. Throws
+ * TrailApiUnavailable when the API is down.
+ */
+export async function catalogTrails(): Promise<TrailListItem[]> {
+  return (await getJson<TrailListItem[]>("/api/trails?limit=10000")) ?? [];
 }

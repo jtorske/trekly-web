@@ -194,7 +194,9 @@ def search_trails(
     winter_activity: list[WinterActivity] = Query([]),
     simple_terrain: bool = False,
     sort: Literal["popular", "watchable"] = "popular",
-    limit: int = Query(10, ge=1, le=TRAIL_CATALOG_LIMIT),
+    # Past the catalogue's size it's the whole catalogue (the site's park and
+    # province pages ask for all of it), not an error.
+    limit: int = Query(10, ge=1),
     db: Session = Depends(get_db),
 ):
     """Live catalogue only (configured countries, not retired), most popular first.
@@ -215,7 +217,9 @@ def search_trails(
     order = season_order(season)
     if sort == "watchable":
         order.insert(0, TRAIL_IS_WATCHABLE.desc())
-    rows = db.scalars(select(Trail).where(*where(conditions)).order_by(*order).limit(limit)).all()
+    rows = db.scalars(
+        select(Trail).where(*where(conditions)).order_by(*order).limit(min(limit, TRAIL_CATALOG_LIMIT))
+    ).all()
     alerts = trail_alerts(db, (row.id for row in rows))
     return [with_alerts(TrailPickItemOut.model_validate(row), alerts[row.id]) for row in rows]
 

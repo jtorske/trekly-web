@@ -1,0 +1,243 @@
+/* Park, province and collection pages, and the trail page's related trails. */
+
+.page {
+  --ink: var(--color-dark-olive);
+  --hair: color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
+
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-height: 100%;
+  padding-bottom: 4rem;
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--color-rust);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.wrap {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 6.5rem 1.5rem 0;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted-text);
+  font-size: 0.88rem;
+}
+
+.crumbs li + li::before {
+  content: "›";
+  margin-right: 0.5rem;
+  color: var(--color-muted-text);
+}
+
+.crumbs a {
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
+  font-weight: 500;
+}
+
+.crumbs a:hover {
+  color: var(--color-rust-text);
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-family: var(--display);
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.8rem);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.intro {
+  max-width: 44rem;
+  color: color-mix(in srgb, var(--ink) 88%, transparent);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.section {
+  margin-top: 2.5rem;
+}
+
+.sectionTitle {
+  margin-bottom: 0.75rem;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.sectionNote {
+  margin: -0.35rem 0 0.9rem;
+  color: var(--color-muted-text);
+  font-size: 0.92rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  height: 100%;
+  padding: 0.6rem;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-cream) 70%, white);
+  color: inherit;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--color-rust) 45%, transparent);
+}
+
+.thumb {
+  flex: none;
+  width: 5.25rem;
+  height: 5.25rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-olive) 18%, transparent);
+  object-fit: cover;
+}
+
+.cardBody {
+  min-width: 0;
+}
+
+.cardName {
+  display: block;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.card:hover .cardName {
+  color: var(--color-rust-text);
+}
+
+.cardMeta {
+  margin-top: 0.2rem;
+  color: var(--color-muted-text);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.chip:hover {
+  border-color: var(--color-rust);
+  color: var(--color-rust-text);
+}
+
+.links {
+  margin: 0;
+  padding-left: 1.1rem;
+  line-height: 1.8;
+}
+
+.links a,
+.inlineLink {
+  color: var(--color-rust-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.faq dt {
+  margin-top: 1.1rem;
+  font-weight: 650;
+}
+
+.faq dd {
+  margin: 0.3rem 0 0;
+  color: color-mix(in srgb, var(--ink) 88%, transparent);
+  line-height: 1.65;
+}
+
+.faqSource {
+  color: var(--color-muted-text);
+  font-size: 0.88rem;
+}
+
+.mapBox {
+  position: relative;
+  height: 26rem;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-olive) 10%, transparent);
+}
+
+.mapPlaceholder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 1.1rem 1.2rem;
+  border: 1px dashed var(--hair);
+  border-radius: 14px;
+}
+
+.mapButton {
+  padding: 0.55rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-rust-fill);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mapButton:hover {
+  background: var(--color-rust-fill-hover);
+}
+
+.related {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .wrap {
+    padding-top: 5.5rem;
+  }
+
+  .mapBox {
+    height: 20rem;
+  }
+}

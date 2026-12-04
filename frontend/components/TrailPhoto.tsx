@@ -22,6 +22,8 @@ export default function TrailPhoto({
   photo,
   routeMap,
   name,
+  place = null,
+  winter = false,
   variant,
   mini = false,
   priority = false,
@@ -30,6 +32,10 @@ export default function TrailPhoto({
   photo: Photo | null | undefined;
   routeMap?: TrailRouteMap | null;
   name: string;
+  /** The trail's park or region, for the alt text ("Lake Agnes Tea House, Banff National Park: the trail"). */
+  place?: string | null;
+  /** The photo is the trail's winter photo (alt text says so). */
+  winter?: boolean;
   /** Called when the shown image changes ("photo", "map" or null for the topo fallback). */
   onShownChange?: (shown: ShownTrailImage) => void;
   variant: "hero" | "thumb";
@@ -65,7 +71,7 @@ export default function TrailPhoto({
             key={shown.url}
             className={styles.image}
             src={shown.url}
-            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null)}
+            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo")}
             width={shown.image.width}
             height={shown.image.height}
             sizes={HERO_SIZES}
@@ -86,7 +92,7 @@ export default function TrailPhoto({
             key={shown.url}
             className={styles.image}
             src={shown.url}
-            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null)}
+            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo")}
             width={shown.image.width}
             height={shown.image.height}
             loading={priority ? "eager" : "lazy"}

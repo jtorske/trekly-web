@@ -21,10 +21,25 @@ export function hiddenSections(settings: PrivacySettings): string[] {
   return (Object.keys(SECTION_LABELS) as SectionSetting[]).filter((key) => !settings[key]).map((key) => SECTION_LABELS[key]);
 }
 
-/** Search engines may index a profile only when its owner opted in (and it isn't private). */
-export function robotsFor(profile: Pick<PublicProfile, "allow_indexing"> | null): { index: boolean; follow: boolean } {
+/** A profile with fewer visible hikes and posts than this stays out of search (too thin to rank). */
+export const PROFILE_MIN_ITEMS = 3;
+
+/** Enough for a visitor to read: visible Trail Journal hikes plus Activity posts. */
+export function profileHasContent(profile: Pick<PublicProfile, "journal" | "activity_count">): boolean {
+  return (profile.journal?.entries.length ?? 0) + (profile.activity_count ?? 0) >= PROFILE_MIN_ITEMS;
+}
+
+/**
+ * Search engines may index a profile only when its owner opted in (and it
+ * isn't private) and it has real content; an opted-in but near-empty profile
+ * is noindex, follow.
+ */
+export function robotsFor(
+  profile: (Pick<PublicProfile, "allow_indexing"> & Partial<Pick<PublicProfile, "journal" | "activity_count">>) | null,
+): { index: boolean; follow: boolean } {
   const allowed = Boolean(profile?.allow_indexing);
-  return { index: allowed, follow: allowed };
+  if (!allowed || !profile) return { index: false, follow: false };
+  return { index: profileHasContent({ journal: profile.journal ?? null, activity_count: profile.activity_count ?? null }), follow: true };
 }
 
 export function displayName(profile: Pick<PublicProfile, "display_name" | "username">): string {

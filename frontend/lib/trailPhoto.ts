@@ -92,11 +92,25 @@ export function creditPlace(trail: { park_name?: string | null; region?: string 
  * Alt text for a trail image: what it shows, honestly. A park-wide photo
  * isn't of the trail itself, and a route map is a map.
  */
-export function trailImageAlt(name: string, kind: "photo" | "map", scope?: string | null): string {
-  if (kind === "map") return `Route map of ${name}`;
-  if (scope === "park") return `Scenery in the park around ${name}`;
-  if (scope === "nearby") return `Scenery near ${name}`;
-  return `${name}`;
+export function trailImageAlt(
+  name: string,
+  kind: "photo" | "map",
+  scope?: string | null,
+  /** The park (or region): "Lake Agnes Tea House, Banff National Park: the trail". */
+  place?: string | null,
+  winter = false,
+): string {
+  const where = place && place !== name ? `${name}, ${place}` : name;
+  if (kind === "map") return `Route map of ${where}`;
+  const season = winter ? " in winter" : "";
+  if (!place) {
+    if (scope === "park") return `Scenery in the park around ${name}${season}`;
+    if (scope === "nearby") return `Scenery near ${name}${season}`;
+    return `${name}${season}`;
+  }
+  if (scope === "park") return `${where}: scenery in the park${season}`;
+  if (scope === "nearby") return `${where}: the area near the trail${season}`;
+  return `${where}: the trail${season}`;
 }
 
 export type ShownTrailImage = "photo" | "map" | null;

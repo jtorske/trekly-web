@@ -116,7 +116,13 @@ export interface TrailListItem extends TrailSummary {
   winter_only?: boolean;
   /** Only part of the trail is a winter route: where it ends (summer distance and gain don't apply). */
   winter_route_ends?: string | null;
+  /** From an official source (backend app/trail_dogs.py); an expired rule reads "unknown". */
+  dog_policy?: DogPolicy;
+  /** The official page the dog rule comes from; null when it's unknown. */
+  dog_policy_source_url?: string | null;
 }
+
+export type DogPolicy = "on_leash" | "not_allowed" | "unknown";
 
 export type WinterActivity = "winter_hike" | "snowshoe" | "xc_ski";
 export type AvalancheExposure = "none" | "simple" | "challenging" | "complex" | "unknown";

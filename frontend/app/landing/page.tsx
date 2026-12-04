@@ -43,6 +43,16 @@ async function demoProfileExists(): Promise<boolean> {
   }
 }
 
+/** The biggest park and province pages (app/parks, app/provinces), linked from the hero. */
+const POPULAR_PLACES = [
+  { label: "Banff", href: "/parks/banff-national-park" },
+  { label: "Jasper", href: "/parks/jasper-national-park" },
+  { label: "Kananaskis", href: "/parks/kananaskis-country" },
+  { label: "Alberta", href: "/provinces/alberta" },
+  { label: "British Columbia", href: "/provinces/british-columbia" },
+  { label: "All parks", href: "/parks" },
+];
+
 /** schema.org Organization + WebSite (with the Explore search as its SearchAction). */
 const SITE_JSON_LD = {
   "@context": "https://schema.org",
@@ -97,22 +107,31 @@ export default async function LandingPage() {
         <section className={styles.section}>
           <div className={styles.content}>
             <h1 className={styles.headline}>
-              {winter ? "Winter trails are waiting" : "Your next trail is waiting"}
+              {winter ? "Find winter trails with Trekly" : "Find your next trail with Trekly"}
             </h1>
 
             {winter ? (
               <p className={styles.subtext}>
-                Snowshoe routes, winter walks and groomed ski trails from the parks&apos; own winter lists.
-                Check conditions and pack the right&nbsp;gear.
+                Canadian winter hiking trails, snowshoe routes and groomed ski trails from the parks&apos; own
+                winter lists, with maps, conditions and trip&nbsp;plans.
               </p>
             ) : (
               <p className={styles.subtext}>
-                Trekly finds Canada&apos;s best hikes, from day trips to multi-night routes.
-                Check backcountry campsites, plan your trip and pack the right&nbsp;gear.
+                Canada&apos;s best hiking trails, from day hikes in Banff to multi-night backpacking routes, with
+                trail maps, backcountry campsites and trip&nbsp;plans.
               </p>
             )}
 
             <TrailSearch />
+
+            <nav aria-label="Popular places to hike" className={styles.places}>
+              <span>Popular:</span>
+              {POPULAR_PLACES.map((place) => (
+                <Link key={place.href} href={place.href} className={styles.placeLink}>
+                  {place.label}
+                </Link>
+              ))}
+            </nav>
 
             {showDemo && (
               <p className={styles.demo}>

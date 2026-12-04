@@ -136,7 +136,11 @@ def test_list_returns_only_canadian_trails_capped_and_ordered_by_popularity(clie
     assert [t["popularity_rank"] for t in trails] == list(range(1, 101))
     assert all(t["retired_at"] is None for t in trails)
 
-    assert client.get("/api/trails", params={"limit": TRAIL_CATALOG_LIMIT + 1}).status_code == 422
+    # Asking for more than the catalogue gets the whole catalogue, capped.
+    everything = client.get("/api/trails", params={"limit": 10_000})
+    assert everything.status_code == 200
+    assert len(everything.json()) <= TRAIL_CATALOG_LIMIT
+    assert client.get("/api/trails", params={"limit": 0}).status_code == 422
     assert [t["name"] for t in client.get("/api/trails").json()] == [f"Trail {i:03d}" for i in range(1, 11)]
 
 

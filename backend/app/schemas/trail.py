@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -14,6 +14,7 @@ ParkTypeFilter = Literal["national", "provincial", "other"]
 TripType = Literal["overnight", "day"]
 WinterActivity = Literal["winter_hike", "snowshoe", "xc_ski"]
 AvalancheExposure = Literal["none", "simple", "challenging", "complex", "unknown"]
+DogPolicy = Literal["on_leash", "not_allowed", "unknown"]
 SeasonMode = Literal["summer", "winter"]
 # What a logged outing was (hike_logs.activity_type); null reads as "hike".
 ActivityType = Literal["hike", "winter_hike", "snowshoe", "xc_ski"]
@@ -140,6 +141,19 @@ class TrailListItemOut(TrailOut):
     # Set when only part of the trail is a winter route: where it ends. The
     # summer distance and gain then don't describe the winter outing.
     winter_route_ends: str | None = None
+    # Dogs, from an official source (app/trail_dogs.py). A rule past its
+    # expires_on reads "unknown" ("check the rules"), never "allowed".
+    dog_policy: DogPolicy = "unknown"
+    dog_policy_source_url: str | None = None
+
+    @model_validator(mode="after")
+    def _dog_rule_today(self):
+        from app.trail_dogs import effective_policy
+
+        self.dog_policy = effective_policy(self.name, self.province_code, self.dog_policy, date.today())
+        if self.dog_policy == "unknown":
+            self.dog_policy_source_url = None
+        return self
 
     @model_validator(mode="after")
     def _route_map_credit(self):

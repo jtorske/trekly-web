@@ -368,3 +368,30 @@
 .demoLink:focus-visible {
   text-decoration-color: var(--summer-cream);
 }
+
+/* "Popular: Banff · Jasper …": the park and province pages, on the photo. */
+.places {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+  margin: 1rem auto 0;
+  color: color-mix(in srgb, var(--color-cream) 85%, transparent);
+  font-size: 0.95rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.placeLink {
+  color: var(--color-cream);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-cream) 50%, transparent);
+  text-underline-offset: 3px;
+}
+
+.placeLink:hover,
+.placeLink:focus-visible {
+  text-decoration-color: var(--color-cream);
+}

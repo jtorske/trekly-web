@@ -25,7 +25,11 @@ test("the owner's banner lists the hidden sections", () => {
 test("profiles are noindex unless the owner opted in", () => {
   assert.deepEqual(robotsFor(null), { index: false, follow: false });
   assert.deepEqual(robotsFor({ allow_indexing: false }), { index: false, follow: false });
-  assert.deepEqual(robotsFor({ allow_indexing: true }), { index: true, follow: true });
+  // Opted in but near-empty: followed, not indexed.
+  assert.deepEqual(robotsFor({ allow_indexing: true }), { index: false, follow: true });
+  assert.deepEqual(robotsFor({ allow_indexing: true, activity_count: 2, journal: null }), { index: false, follow: true });
+  const journal = { hide_dates: false, entries: [{}, {}] as never[], milestones: [] };
+  assert.deepEqual(robotsFor({ allow_indexing: true, activity_count: 1, journal }), { index: true, follow: true });
 });
 
 test("display name falls back to the handle", () => {

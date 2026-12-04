@@ -185,7 +185,15 @@ export default function TrailCard({
           button and the photo credit sit above it. */}
       <div className={styles.card}>
         <div className={styles.cardPhoto}>
-          <TrailPhoto photo={photo} routeMap={trail.route_map} name={trail.name} variant="thumb" priority={priority} />
+          <TrailPhoto
+            photo={photo}
+            routeMap={trail.route_map}
+            name={trail.name}
+            place={trail.park_name || trail.region.split(",")[0]}
+            winter={Boolean(photo) && photo === trail.winter_photo}
+            variant="thumb"
+            priority={priority}
+          />
           {photo && <PhotoInfo photo={photo} />}
         </div>
         <div className={styles.cardBody}>

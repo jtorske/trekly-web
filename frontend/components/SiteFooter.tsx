@@ -15,6 +15,21 @@ export function FooterNotice({ className }: { className?: string }) {
         Trail data and permit information may change. Always check with
         Parks Canada before your trip.
       </p>
+      <nav aria-label="Hiking by place">
+        <p>
+          Hiking in <Link href="/parks/banff-national-park">Banff</Link>
+          <span aria-hidden="true"> • </span>
+          <Link href="/parks/jasper-national-park">Jasper</Link>
+          <span aria-hidden="true"> • </span>
+          <Link href="/parks/kananaskis-country">Kananaskis</Link>
+          <span aria-hidden="true"> • </span>
+          <Link href="/provinces/alberta">Alberta</Link>
+          <span aria-hidden="true"> • </span>
+          <Link href="/provinces/british-columbia">British Columbia</Link>
+          <span aria-hidden="true"> • </span>
+          <Link href="/parks">All parks</Link>
+        </p>
+      </nav>
       <p>
         <Link href="/privacy">Privacy Policy</Link>
         <span aria-hidden="true"> • </span>
