@@ -16,6 +16,8 @@ Where originals come from:
     python scripts/landing_hero_renditions.py              # dry run: what would change
     python scripts/landing_hero_renditions.py --apply      # fetch, upload, update, delete old files
     python scripts/landing_hero_renditions.py --apply --id <uuid> --force   # one row, even if done
+    python scripts/landing_hero_renditions.py --apply --keep-old old.json   # keep the old files, listed in old.json
+    python scripts/landing_hero_renditions.py --delete-old old.json         # delete them once the new ones are verified
 
 Uses DATABASE_URL, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from the
 environment (backend/.env: the LOCAL stack). For hosted, load
@@ -23,6 +25,7 @@ backend/.env.hosted for that one command, with the owner's approval.
 """
 
 import argparse
+import json
 import sys
 import time
 import urllib.parse
@@ -58,7 +61,7 @@ def commons_candidate(source_url: str) -> dict | None:
     info = (pages[0].get("imageinfo") or [None])[0] if pages else None
     if not info or not info.get("url"):
         return None
-    return {"image_url": info["url"], "width": info.get("width") or 0}
+    return {"image_url": info["url"], "width": info.get("width") or 0, "height": info.get("height") or 0}
 
 
 def openverse_candidate(db, row: LandingHeroImage) -> dict | None:
@@ -81,11 +84,26 @@ def plan(db, row: LandingHeroImage) -> tuple[str, dict | None]:
     return "upload: re-upload it on /admin/landing-hero", None
 
 
-def remake(db, row: LandingHeroImage, candidate: dict, storage, originals) -> str:
+def old_files(row: LandingHeroImage) -> list[str]:
+    return sorted({row.full_path, row.medium_path, row.small_path, *hero.manifest_paths(row.renditions)})
+
+
+def planned_files(width: int, height: int) -> list[str]:
+    """The file names a remake will create (the uuid is new: shown as <new>)."""
+    if width * height > hero.MAX_DECODED_PIXELS:  # a JPEG this big decodes at half size
+        width, height = width // 2, height // 2
+    widths = hero.landscape_widths(width)
+    (left, _, right, _), _ = hero.portrait_crop(width, height, 50, 50)
+    crop_w = right - left
+    names = [f"l{w}" for w in widths] + [f"p{w}x{h}" for w, h in hero.PORTRAIT_SIZES if crop_w >= w * 0.9]
+    return [f"landing/<new>-{n}.{ext}" for n in names for ext in ("avif", "webp")]
+
+
+def remake(db, row: LandingHeroImage, candidate: dict, storage, originals, keep_old: list | None) -> str:
     original, made = hero.fetch_original(candidate, fetch_image, row.focal_x, row.focal_y)
     stem = hero.new_stem()
     new_paths, original_path = upload_photo_files(storage, originals, stem, original, made)
-    old_paths = sorted({row.full_path, row.medium_path, row.small_path, *hero.manifest_paths(row.renditions)})
+    old_paths = old_files(row)
     old_original = row.original_path
     row.full_path, row.medium_path, row.small_path = hero.legacy_paths(stem, made)
     row.renditions = hero.manifest(stem, made)
@@ -98,6 +116,13 @@ def remake(db, row: LandingHeroImage, candidate: dict, storage, originals) -> st
         storage.delete(new_paths)
         originals.delete([original_path])
         raise
+    sizes = ", ".join(f"{r.width}: {len(r.avif or r.webp) // 1024} KB" for r in made.landscape + made.portrait)
+    created = "\n".join(f"      + {p}" for p in new_paths + [f"landing-originals/{original_path}"])
+    if keep_old is not None:
+        keep_old.append({"id": str(row.id), "files": old_paths,
+                         "original": old_original})
+        return (f"{made.width}x{made.height} original ({len(original) // 1024} KB); avif {sizes}\n{created}\n"
+                f"      kept for now: {', '.join(old_paths)}")
     # Old files go only after the row points at the new ones.
     try:
         storage.delete(old_paths)
@@ -105,8 +130,7 @@ def remake(db, row: LandingHeroImage, candidate: dict, storage, originals) -> st
             originals.delete([old_original])
     except StorageError as error:
         print(f"    (couldn't delete old files: {error})")
-    sizes = ", ".join(f"{r.width}: {len(r.avif or r.webp) // 1024} KB" for r in made.landscape + made.portrait)
-    return f"{made.width}x{made.height} original ({len(original) // 1024} KB); avif {sizes}"
+    return f"{made.width}x{made.height} original ({len(original) // 1024} KB); avif {sizes}\n{created}"
 
 
 def main() -> int:
@@ -114,7 +138,30 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="fetch, upload and update (default: dry run)")
     parser.add_argument("--id", type=uuid.UUID, action="append", help="only these rows")
     parser.add_argument("--force", action="store_true", help="also rows that already have renditions")
+    parser.add_argument("--keep-old", metavar="JSON", help="don't delete the old files; list them in this file")
+    parser.add_argument("--delete-old", metavar="JSON", help="delete the old files a --keep-old run listed, and exit")
     args = parser.parse_args()
+
+    if args.delete_old:
+        storage, originals = storage_from_env(), storage_from_env(hero.ORIGINALS_BUCKET)
+        entries = json.loads(Path(args.delete_old).read_text(encoding="utf-8"))
+        db = SessionLocal()
+        try:
+            for entry in entries:
+                row = db.get(LandingHeroImage, uuid.UUID(entry["id"]))
+                live = set(old_files(row)) if row else set()
+                # Never delete a file a row still points at.
+                files = [f for f in entry["files"] if f not in live]
+                print(f"  {entry['id']}: deleting {len(files)} files" + (f" (kept {len(entry['files']) - len(files)} still in use)" if len(files) < len(entry["files"]) else ""))
+                for f in files:
+                    print(f"      - {f}")
+                if files:
+                    storage.delete(files)
+                if entry.get("original") and (not row or row.original_path != entry["original"]):
+                    originals.delete([entry["original"]])
+        finally:
+            db.close()
+        return 0
 
     if not hero.avif_supported():
         print("This Pillow can't write AVIF; install the version in requirements.txt.", file=sys.stderr)
@@ -132,6 +179,13 @@ def main() -> int:
             plans.append((row, candidate))
             state = "on " if row.active else "off"
             print(f"  {state} {row.season:<6} {row.author[:18]:<18} {(row.title or '')[:22]:<22} {action}")
+            if candidate:
+                width, height = candidate.get("width") or row.width, candidate.get("height") or row.height
+                print(f"      original: {candidate['image_url'].split('?')[0]} ({width}x{height})")
+                for f in planned_files(width, height):
+                    print(f"      + {f}")
+                for f in old_files(row):
+                    print(f"      - {f}")
         todo = [(row, c) for row, c in plans if c]
         if not args.apply:
             print(f"dry run: {len(todo)} to remake. Rerun with --apply.")
@@ -141,9 +195,10 @@ def main() -> int:
             print("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set", file=sys.stderr)
             return 1
         failed = 0
+        kept: list | None = [] if args.keep_old else None
         for row, candidate in todo:
             try:
-                print(f"  {row.author}: {remake(db, row, candidate, storage, originals)}")
+                print(f"  {row.author}: {remake(db, row, candidate, storage, originals, kept)}")
             except SourceBusy as busy:
                 print(f"  {row.author}: source busy, retry in {busy.retry_after} s")
                 failed += 1
@@ -151,6 +206,9 @@ def main() -> int:
                 print(f"  {row.author}: failed: {error}")
                 failed += 1
             time.sleep(1)  # gentle on Wikimedia
+        if kept is not None:
+            Path(args.keep_old).write_text(json.dumps(kept, indent=1), encoding="utf-8")
+            print(f"Old files kept; listed in {args.keep_old} (--delete-old {args.keep_old} removes them).")
         print(f"Remade {len(todo) - failed}; {failed} failed (rerun to retry).")
         return 1 if failed else 0
     finally:
