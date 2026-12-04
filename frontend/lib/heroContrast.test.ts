@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkReadability, contrastRatio, PREVIEWS, readabilityWarnings, relativeLuminance, scrimAlpha, visibleRect } from "./heroContrast.ts";
+import { readFileSync } from "node:fs";
+import sharp from "sharp";
+import {
+  checkReadability,
+  contrastRatio,
+  heroTextChecks,
+  MAX_BUSYNESS,
+  PREVIEWS,
+  readabilityWarnings,
+  relativeLuminance,
+  SCRIM,
+  scrimAlpha,
+  scrimGradient,
+  visibleRect,
+} from "./heroContrast.ts";
+import { LANDING_PHOTOS, WINTER_LANDING_PHOTOS } from "./landingPhotos.ts";
 
 function solid(width: number, height: number, rgb: [number, number, number]) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -17,6 +32,15 @@ function split(width: number, height: number, left: [number, number, number], ri
 }
 
 const SIZE = { width: 640, height: 400 };
+const [DESKTOP, PHONE] = PREVIEWS;
+// Line endings depend on the checkout (Windows: CRLF).
+const CSS = readFileSync(new URL("../app/landing/page.module.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+function cssVar(name: string, scope = CSS): number {
+  const match = scope.match(new RegExp(`--${name}:\\s*([\\d.]+)`));
+  assert.ok(match, `--${name} in page.module.css`);
+  return Number(match[1]);
+}
 
 test("luminance and contrast follow WCAG", () => {
   assert.equal(relativeLuminance(255, 255, 255), 1);
@@ -24,26 +48,46 @@ test("luminance and contrast follow WCAG", () => {
   assert.equal(Math.round(contrastRatio(1, 0) * 10) / 10, 21);
 });
 
-test("the scrim is read from the landing page's gradient", () => {
-  assert.equal(scrimAlpha(0), 0.45);
-  assert.equal(scrimAlpha(0.5), 0.5);
-  assert.ok(Math.abs(scrimAlpha(0.25) - 0.475) < 1e-9);
-  assert.equal(scrimAlpha(1, PREVIEWS[1].scrim), 0.8);
+test("the scrim's numbers are the landing page's", () => {
+  assert.equal(cssVar("scrim-base"), SCRIM.base);
+  assert.equal(cssVar("scrim-band"), SCRIM.band);
+  assert.equal(cssVar("scrim-foot"), SCRIM.foot);
+  assert.equal(cssVar("scrim-feather"), SCRIM.feather);
+  assert.equal(cssVar("scrim-foot-height"), SCRIM.footHeight);
+  const phone = CSS.slice(CSS.indexOf("@media (max-width: 767px) {\n  /* As tall"));
+  assert.equal(cssVar("scrim-feather", phone), SCRIM.phoneFeather);
+});
+
+test("the scrim is light away from the text, dark behind it and at the foot", () => {
+  for (const { scrim, band } of PREVIEWS) {
+    const middle = (band.top + band.bottom) / 2;
+    assert.ok(Math.abs(scrimAlpha(middle, scrim) - (1 - (1 - SCRIM.base) * (1 - SCRIM.band))) < 1e-9);
+    assert.ok(Math.abs(scrimAlpha(1, scrim) - (1 - (1 - SCRIM.base) * (1 - SCRIM.foot))) < 1e-9);
+  }
+  // Phones: between the search and the demo link (buttons, chips) only the wash.
+  assert.ok(Math.abs(scrimAlpha(0.62, PHONE.scrim) - SCRIM.base) < 1e-9);
+  assert.match(scrimGradient(PHONE.scrim), /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.140\) 0\.0%/);
 });
 
 test("object-fit cover: the focal point picks which part of a wide photo a phone sees", () => {
-  const phone = PREVIEWS[1].viewport;
-  const left = visibleRect(SIZE, phone, 0, 50);
-  const right = visibleRect(SIZE, phone, 100, 50);
+  const left = visibleRect(SIZE, PHONE.viewport, 0, 50);
+  const right = visibleRect(SIZE, PHONE.viewport, 100, 50);
   assert.equal(left.x, 0);
-  assert.ok(right.x > 400, `right edge starts at ${right.x}`);
+  assert.ok(right.x > 300, `right edge starts at ${right.x}`);
   assert.equal(left.y, 0, "a phone is taller than the photo: no vertical crop");
 });
 
-test("a white photo warns, a dark one doesn't", () => {
+test("the band keeps the headline and subtext at AA even over a white photo", () => {
+  const white = solid(SIZE.width, SIZE.height, [255, 255, 255]);
+  const checks = heroTextChecks(white, SIZE, 50, 50).filter((c) => c.text === "headline" || c.text === "subtext");
+  assert.equal(checks.length, 4);
+  for (const check of checks) assert.ok(check.passes, `${check.preview} ${check.text}: ${check.contrast.toFixed(2)}`);
+});
+
+test("a white photo warns where the scrim is light, a dark one doesn't", () => {
   const white = readabilityWarnings(solid(SIZE.width, SIZE.height, [250, 250, 250]), SIZE, 50, 50);
-  assert.equal(white.length, 2);
-  assert.match(white[0], /bright behind the headline/);
+  assert.ok(white.some((w) => /^On phone, the photo is bright behind the demo link/.test(w)), white.join(" | "));
+  assert.ok(!white.some((w) => /headline|subtext/.test(w)));
   assert.deepEqual(readabilityWarnings(solid(SIZE.width, SIZE.height, [40, 50, 60]), SIZE, 50, 50), []);
 });
 
@@ -54,13 +98,40 @@ test("busy texture warns", () => {
       const v = (Math.floor(x / 5) + Math.floor(y / 5)) % 2 ? 160 : 10;
       data.set([v, v, v, 255], (y * SIZE.width + x) * 4);
     }
-  const { viewport, text, scrim } = PREVIEWS[0];
-  assert.equal(checkReadability(data, SIZE, viewport, text, 50, 50, scrim).tooBusy, true);
+  const { viewport, texts, scrim } = DESKTOP;
+  assert.ok(checkReadability(data, SIZE, viewport, texts[0].box, 50, 50, scrim).busyness > MAX_BUSYNESS);
 });
 
-test("on a phone the warning follows the focal point", () => {
+test("on a phone the result follows the focal point", () => {
   const data = split(SIZE.width, SIZE.height, [20, 30, 30], [250, 250, 245]);
-  const { viewport, text, scrim } = PREVIEWS[1];
-  assert.equal(checkReadability(data, SIZE, viewport, text, 0, 50, scrim).tooBright, false);
-  assert.equal(checkReadability(data, SIZE, viewport, text, 100, 50, scrim).tooBright, true);
+  const { viewport, texts, scrim } = PHONE;
+  const demo = texts.find((t) => t.name === "demo link")!;
+  const at = (x: number) => checkReadability(data, SIZE, viewport, demo.box, x, 50, scrim, demo.opacity).contrast;
+  assert.ok(at(0) >= 4.5);
+  assert.ok(at(100) < 4.5);
+});
+
+/** The built-in photos (both seasons) as the page crops them: phones at center 60% unless the photo says. */
+test("every built-in hero photo keeps the hero text at WCAG AA", async () => {
+  const failures: string[] = [];
+  for (const photo of [...LANDING_PHOTOS, ...WINTER_LANDING_PHOTOS]) {
+    const file = new URL(`../public${photo.src}`, import.meta.url);
+    const { data, info } = await sharp(readFileSync(file))
+      .rotate()
+      .resize({ width: 480 })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const [x, y = 50] = (photo.position ?? "50% 50%").replace("center", "50%").split(/\s+/).map(parseFloat);
+    const image = { width: info.width, height: info.height };
+    const credited = Boolean(photo.credit);
+    const desktop = heroTextChecks(data, image, x, y, { credited }).filter((c) => c.preview === "desktop");
+    const phone = heroTextChecks(data, image, photo.position ? x : 50, photo.position ? y : 60, { credited }).filter(
+      (c) => c.preview === "phone",
+    );
+    for (const check of [...desktop, ...phone]) {
+      if (!check.passes) failures.push(`${photo.src} ${check.preview} ${check.text}: ${check.contrast.toFixed(2)}:1`);
+    }
+  }
+  assert.deepEqual(failures, []);
 });

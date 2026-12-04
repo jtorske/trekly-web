@@ -4,22 +4,25 @@ import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import HeroCredit from "@/app/landing/HeroCredit";
 import type { LandingPhoto } from "@/lib/landingPhotos";
-import type { Viewport } from "@/lib/heroContrast";
+import { scrimGradient, type Scrim, type Viewport } from "@/lib/heroContrast";
 import styles from "./page.module.css";
 
 /**
- * The landing hero drawn at a real screen size (1440 x 900 or 390 x 844) and
+ * The landing hero drawn at its real size (1440 x 900, or 390 x 602 on a phone) and
  * scaled down to fit: the photo cropped around its focal point, the scrim,
  * the headline, search box and credit on top, so readability can be judged.
  */
 export default function HeroPreview({
   photo,
   viewport,
+  scrim,
   variant,
   winter,
 }: {
   photo: LandingPhoto;
   viewport: Viewport;
+  /** The landing page's scrim at this size (lib/heroContrast). */
+  scrim: Scrim;
   variant: "desktop" | "phone";
   winter: boolean;
 }) {
@@ -50,7 +53,7 @@ export default function HeroPreview({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- a scaled mock, not a page image */}
           <img src={photo.src} alt="" className={styles.previewImage} style={{ objectPosition: photo.position }} />
-          <div className={styles.previewScrim} />
+          <div className={styles.previewScrim} style={{ background: scrimGradient(scrim) }} />
           <div className={styles.previewContent}>
             <p className={styles.previewHeadline}>{winter ? "Winter trails are waiting" : "Your next trail is waiting"}</p>
             <p className={styles.previewSubtext}>

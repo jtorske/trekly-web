@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Compass, Map as MapIcon, Mountain, Snowflake, Tent } from "lucide-react";
 import { FooterNotice } from "@/components/SiteFooter";
 import { LANDING_PHOTO_COOKIE, heroSetFor, pickLandingPhoto } from "@/lib/landingPhotos";
 import { getHeroSets } from "@/lib/landingHeroServer";
@@ -16,7 +17,9 @@ import {
   SITE_URL,
 } from "@/lib/site";
 import { jsonLdScript } from "@/lib/trailSeo";
+import HeroActions from "./HeroActions";
 import HeroCarousel from "./HeroCarousel";
+import PopularTrails, { PopularTrailsFallback } from "./PopularTrails";
 import TrailSearch from "./TrailSearch";
 import styles from "./page.module.css";
 
@@ -52,6 +55,44 @@ const POPULAR_PLACES = [
   { label: "British Columbia", href: "/provinces/british-columbia" },
   { label: "All parks", href: "/parks" },
 ];
+
+/** "Why Trekly", three points per season. */
+const WHY = {
+  winter: [
+    {
+      icon: Snowflake,
+      title: "The parks' own winter lists",
+      text: "Winter hiking, snowshoe and groomed ski trails, taken from the lists the parks publish each season.",
+    },
+    {
+      icon: Mountain,
+      title: "Avalanche terrain and conditions",
+      text: "ATES avalanche terrain ratings where the park gives one, plus the weather forecast for the trail.",
+    },
+    {
+      icon: Compass,
+      title: "Plans with Trekly Guide",
+      text: "Say when and how far; Trekly Guide picks trails that suit the day and builds the plan.",
+    },
+  ],
+  summer: [
+    {
+      icon: MapIcon,
+      title: "Trail maps and routes",
+      text: "Routes, elevation profiles and GPX for day hikes and multi-night trips across Canada.",
+    },
+    {
+      icon: Tent,
+      title: "Backcountry campsites",
+      text: "See the campgrounds on each route and get an alert when a site opens up.",
+    },
+    {
+      icon: Compass,
+      title: "Plans with Trekly Guide",
+      text: "Say when and how far; Trekly Guide picks trails that suit you and builds the plan.",
+    },
+  ],
+};
 
 /** schema.org Organization + WebSite (with the Explore search as its SearchAction). */
 const SITE_JSON_LD = {
@@ -99,54 +140,110 @@ export default async function LandingPage() {
   const start = photos.indexOf(photo);
 
   return (
-    <main className={styles.hero}>
+    <main className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(SITE_JSON_LD) }} />
-      <HeroCarousel photos={photos} start={start} settings={settings}>
-        <div aria-hidden="true" className={styles.scrim} />
+      {/* data-landing-hero: the navbar stays light-on-photo only over this part. */}
+      <div className={styles.hero} data-landing-hero="">
+        <HeroCarousel photos={photos} start={start} settings={settings}>
+          <div aria-hidden="true" className={styles.scrim} />
 
-        <section className={styles.section}>
-          <div className={styles.content}>
-            <h1 className={styles.headline}>
-              {winter ? "Find winter trails with Trekly" : "Find your next trail with Trekly"}
-            </h1>
+          <section className={styles.section}>
+            <div className={styles.content}>
+              {/* The headline, subtext and search: the only part with a dark band behind it. */}
+              <div className={styles.lead}>
+                <h1 className={styles.headline}>
+                  {winter ? "Find winter trails with Trekly" : "Find your next trail with Trekly"}
+                </h1>
 
-            {winter ? (
-              <p className={styles.subtext}>
-                Canadian winter hiking trails, snowshoe routes and groomed ski trails from the parks&apos; own
-                winter lists, with maps, conditions and trip&nbsp;plans.
-              </p>
-            ) : (
-              <p className={styles.subtext}>
-                Canada&apos;s best hiking trails, from day hikes in Banff to multi-night backpacking routes, with
-                trail maps, backcountry campsites and trip&nbsp;plans.
-              </p>
-            )}
+                {/* Phones get the two-line version, wider screens the full one. */}
+                {winter ? (
+                  <p className={styles.subtext}>
+                    <span className={styles.short}>
+                      Winter hikes, snowshoe routes and ski trails across Canada, with maps and conditions.
+                    </span>
+                    <span className={styles.long}>
+                      Canadian winter hiking trails, snowshoe routes and groomed ski trails from the parks&apos; own
+                      winter lists, with maps, conditions and trip&nbsp;plans.
+                    </span>
+                  </p>
+                ) : (
+                  <p className={styles.subtext}>
+                    <span className={styles.short}>
+                      Day hikes and backpacking routes across Canada, with trail maps and campsites.
+                    </span>
+                    <span className={styles.long}>
+                      Canada&apos;s best hiking trails, from day hikes in Banff to multi-night backpacking routes,
+                      with trail maps, backcountry campsites and trip&nbsp;plans.
+                    </span>
+                  </p>
+                )}
 
-            <TrailSearch />
+                <TrailSearch />
+              </div>
 
-            <nav aria-label="Popular places to hike" className={styles.places}>
-              <span>Popular:</span>
-              {POPULAR_PLACES.map((place) => (
-                <Link key={place.href} href={place.href} className={styles.placeLink}>
-                  {place.label}
-                </Link>
-              ))}
-            </nav>
+              <HeroActions winter={winter} onPhoto />
 
-            {showDemo && (
-              <p className={styles.demo}>
-                Just looking?{" "}
-                <Link href={demoProfileHref} className={styles.demoLink}>
-                  See a demo profile
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </p>
-            )}
-          </div>
+              <nav aria-label="Popular places to hike" className={styles.places}>
+                <span className={styles.placesLabel}>Popular</span>
+                <ul className={styles.placeList}>
+                  {POPULAR_PLACES.map((place) => (
+                    <li key={place.href}>
+                      <Link href={place.href} className={styles.placeLink}>
+                        {place.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              {showDemo && (
+                <p className={styles.demo}>
+                  Just looking?{" "}
+                  <Link href={demoProfileHref} className={styles.demoLink}>
+                    See a demo profile
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                </p>
+              )}
+            </div>
+          </section>
+        </HeroCarousel>
+      </div>
+
+      <div className={styles.below}>
+        <Suspense fallback={<PopularTrailsFallback />}>
+          <PopularTrails winter={winter} />
+        </Suspense>
+
+        <section aria-labelledby="why-trekly" className={styles.band}>
+          <h2 id="why-trekly" className={styles.bandTitle}>
+            Why Trekly
+          </h2>
+          <ul className={styles.why}>
+            {WHY[winter ? "winter" : "summer"].map((item) => (
+              <li key={item.title} className={styles.whyItem}>
+                <item.icon size={22} aria-hidden="true" className={styles.whyIcon} />
+                <h3 className={styles.whyTitle}>{item.title}</h3>
+                <p className={styles.whyText}>{item.text}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <FooterNotice className={styles.footer} />
-      </HeroCarousel>
+        <section aria-labelledby="landing-cta" className={`${styles.band} ${styles.cta}`}>
+          <h2 id="landing-cta" className={styles.ctaTitle}>
+            {winter ? "Ready for the snow?" : "Ready for your next trail?"}
+          </h2>
+          <p className={styles.ctaText}>
+            {winter
+              ? "Save trails, log your hikes and plan your winter trips. Free, on any device."
+              : "Save trails, log your hikes and plan your trips. Free, on any device."}
+          </p>
+          <HeroActions winter={winter} />
+        </section>
+      </div>
+
+      <FooterNotice className={styles.footer} />
     </main>
   );
 }

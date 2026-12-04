@@ -9,6 +9,7 @@ import type { Collection } from "@/lib/hubs";
 import { trailHref } from "@/lib/site";
 import { formatElevation, formatWholeDistance } from "@/lib/units";
 import type { TrailListItem } from "@/lib/trailsApi";
+import { seasonPhoto } from "@/lib/trailPhoto";
 import { type Crumb, trailImageAlt, trailSummaryLine } from "@/lib/trailSeo";
 import styles from "./hubs.module.css";
 
@@ -32,14 +33,27 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
 
 const DOG_LABELS = { on_leash: "Dogs on leash", not_allowed: "No dogs" } as const;
 
-function thumb(trail: TrailListItem): { src: string; alt: string } | null {
-  if (trail.photo?.thumb_url) return { src: trail.photo.thumb_url, alt: trailImageAlt(trail, "photo", trail.photo.scope) };
+function thumb(trail: TrailListItem, winter: boolean): { src: string; alt: string } | null {
+  // In winter, the trail's approved snow photo when it has one.
+  const photo = seasonPhoto(trail, winter);
+  if (photo?.thumb_url) return { src: photo.thumb_url, alt: trailImageAlt(trail, "photo", photo.scope) };
   if (trail.route_map?.thumb_url) return { src: trail.route_map.thumb_url, alt: trailImageAlt(trail, "map", null) };
   return null;
 }
 
-export function TrailCard({ trail, note, showPlace = true }: { trail: TrailListItem; note?: string; showPlace?: boolean }) {
-  const image = thumb(trail);
+export function TrailCard({
+  trail,
+  note,
+  showPlace = true,
+  winter = false,
+}: {
+  trail: TrailListItem;
+  note?: string;
+  showPlace?: boolean;
+  /** Winter: the trail's winter photo when it has one. */
+  winter?: boolean;
+}) {
+  const image = thumb(trail, winter);
   const gain = trail.elevation_gain_m ? `${formatElevation(trail.elevation_gain_m, "metric")} gain` : null;
   const dogs = trail.dog_policy && trail.dog_policy !== "unknown" ? DOG_LABELS[trail.dog_policy] : null;
   const place = showPlace ? trail.park_name || trail.region.split(",")[0] : null;

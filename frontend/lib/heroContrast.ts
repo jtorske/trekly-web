@@ -1,8 +1,20 @@
 /**
- * A simple readability check for a landing hero photo: how bright and how
- * busy the photo is behind the headline, search box and buttons, after the
- * hero's crop (object-fit: cover around the focal point) and its scrim.
- * Advisory only: the admin page warns, it never blocks.
+ * How readable the landing hero's text is over a photo: the photo cropped as
+ * the page crops it (object-fit: cover around the focal point), darkened by
+ * the page's scrim, then measured behind each piece of text against WCAG AA
+ * (3:1 for the large headline, 4.5:1 for the rest).
+ *
+ * The scrim has three layers (app/landing/page.module.css, .hero variables):
+ * - base: a light black wash over the whole photo;
+ * - band: a dark band, full width, behind the text block, its top and
+ *   bottom feathered (phones: the headline, subtext and search; wider
+ *   screens: the whole block down to the demo link);
+ * - foot: a fade up from the bottom for the demo link and the photo credit.
+ * The navbar draws its own dark gradient behind the logo and links. The
+ * buttons and place chips have solid fills, so the photo can't affect them.
+ *
+ * Used by lib/heroContrast.test.ts (every built-in photo must pass) and the
+ * admin page (/admin/landing-hero), which warns about a photo that doesn't.
  */
 
 export interface Viewport {
@@ -10,7 +22,7 @@ export interface Viewport {
   height: number;
 }
 
-/** Where the headline, subtext and search sit, as fractions of the hero. */
+/** A box on the hero, as fractions of its width and height. */
 export interface TextBox {
   left: number;
   top: number;
@@ -18,54 +30,126 @@ export interface TextBox {
   bottom: number;
 }
 
-/** The .scrim gradient: black at these alphas, top to bottom (app/landing/page.module.css). */
+/** Black at these alphas, top to bottom: [y as a fraction of the hero, alpha]. */
 export type Scrim = [number, number][];
 
-const DESKTOP_SCRIM: Scrim = [
-  [0, 0.45],
-  [0.5, 0.5],
-  [0.72, 0.35],
-  [1, 0.78],
-];
-/** Under 768 px the scrim is darker. */
-const PHONE_SCRIM: Scrim = [
-  [0, 0.5],
-  [0.5, 0.6],
-  [0.7, 0.4],
-  [1, 0.8],
-];
+/** The scrim's strengths: keep in step with the .hero variables in app/landing/page.module.css. */
+export const SCRIM = {
+  base: 0.14,
+  band: 0.52,
+  foot: 0.8,
+  /** rem: the band's feathered edge (2.5rem under 768 px). */
+  feather: 6,
+  phoneFeather: 2.5,
+  /** rem: how far up the foot fade reaches. */
+  footHeight: 11,
+} as const;
 
-/** Measured from the landing page at these sizes. */
-export const PREVIEWS: { name: "desktop" | "phone"; viewport: Viewport; text: TextBox; scrim: Scrim }[] = [
-  {
-    name: "desktop",
-    viewport: { width: 1440, height: 900 },
-    text: { left: 0.19, top: 0.27, right: 0.81, bottom: 0.66 },
-    scrim: DESKTOP_SCRIM,
-  },
-  {
-    name: "phone",
-    viewport: { width: 390, height: 844 },
-    text: { left: 0.05, top: 0.2, right: 0.95, bottom: 0.68 },
-    scrim: PHONE_SCRIM,
-  },
-];
+const REM = 16;
 
-/** --color-cream (#fefae0), the headline colour. */
-const TEXT_LUMINANCE = relativeLuminance(0xfe, 0xfa, 0xe0);
+/** A piece of hero text and the contrast it needs. */
+export interface HeroText {
+  name: "headline" | "subtext" | "demo link" | "photo credit";
+  box: TextBox;
+  /** WCAG AA: 3 for large text, 4.5 otherwise. */
+  min: number;
+  /** The text colour's opacity over the photo (summer cream at 92% for the subtext). */
+  opacity: number;
+}
+
+export interface Preview {
+  name: "desktop" | "phone";
+  /** The hero's size at this width (on phones it's as tall as its content). */
+  viewport: Viewport;
+  /** Where the dark band sits, before feathering. */
+  band: TextBox;
+  feather: number;
+  texts: HeroText[];
+  scrim: Scrim;
+}
 
 /**
- * Below this against the brightest tenth of the text area: "too bright".
- * Lower than WCAG's 3:1 for large text because the headline also has a
- * text shadow; calibrated on the 2026 pools, where the readable photos
- * measure 2.3-12:1 and fog-and-snow Lake Louise about 2:1.
+ * The layers as one top-to-bottom gradient. `band` is in fractions of
+ * `height` (px); between samples it's linear, like CSS.
  */
-export const MIN_CONTRAST = 2.2;
+export function heroScrim(height: number, band: { top: number; bottom: number }, featherRem: number): Scrim {
+  const feather = (featherRem * REM) / height;
+  const footHeight = (SCRIM.footHeight * REM) / height;
+  // The band's CSS: transparent, 35% at 45% of the feather, full at the feather.
+  const bandAlpha = (y: number) => {
+    const top = band.top - feather;
+    const bottom = band.bottom + feather;
+    if (y <= top || y >= bottom) return 0;
+    const into = Math.min(y - top, bottom - y);
+    if (into >= feather) return SCRIM.band;
+    const knee = feather * 0.45;
+    return into <= knee
+      ? (SCRIM.band * 0.35 * into) / knee
+      : SCRIM.band * (0.35 + (0.65 * (into - knee)) / (feather - knee));
+  };
+  // The foot's CSS: full at the bottom, half at 45% of its height, none at its top.
+  const footAlpha = (y: number) => {
+    const up = 1 - y;
+    if (up >= footHeight) return 0;
+    const knee = footHeight * 0.45;
+    return up <= knee
+      ? SCRIM.foot * (1 - (0.5 * up) / knee)
+      : SCRIM.foot * 0.5 * (1 - (up - knee) / (footHeight - knee));
+  };
+  const steps = 240;
+  const scrim: Scrim = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = i / steps;
+    const alpha = 1 - (1 - SCRIM.base) * (1 - bandAlpha(y)) * (1 - footAlpha(y));
+    scrim.push([y, alpha]);
+  }
+  return scrim;
+}
+
+function preview(
+  name: Preview["name"],
+  viewport: Viewport,
+  band: TextBox,
+  feather: number,
+  texts: HeroText[],
+): Preview {
+  return { name, viewport, band, feather, texts, scrim: heroScrim(viewport.height, band, feather) };
+}
+
 /**
- * Mean brightness change between neighbouring samples (cube-root luminance,
- * 0-1) above which it reads as busy; the 2026 pools measure 0.02-0.09.
+ * Measured from the landing page (winter words, demo link and credit shown):
+ * 1440 x 900, and a 390 x 844 phone, where the hero is 390 x 602.
  */
-export const MAX_BUSYNESS = 0.075;
+export const PREVIEWS: Preview[] = [
+  preview("desktop", { width: 1440, height: 900 }, { left: 0, top: 0.277, right: 1, bottom: 0.705 }, SCRIM.feather, [
+    { name: "headline", box: { left: 0.19, top: 0.277, right: 0.81, bottom: 0.347 }, min: 3, opacity: 1 },
+    { name: "subtext", box: { left: 0.267, top: 0.356, right: 0.733, bottom: 0.434 }, min: 4.5, opacity: 0.92 },
+    { name: "demo link", box: { left: 0.38, top: 0.681, right: 0.62, bottom: 0.705 }, min: 4.5, opacity: 0.92 },
+    { name: "photo credit", box: { left: 0.809, top: 0.973, right: 0.992, bottom: 0.991 }, min: 4.5, opacity: 0.85 },
+  ]),
+  preview("phone", { width: 390, height: 602 }, { left: 0, top: 0.14, right: 1, bottom: 0.488 }, SCRIM.phoneFeather, [
+    { name: "headline", box: { left: 0.062, top: 0.14, right: 0.938, bottom: 0.269 }, min: 3, opacity: 1 },
+    { name: "subtext", box: { left: 0.062, top: 0.289, right: 0.938, bottom: 0.368 }, min: 4.5, opacity: 0.92 },
+    { name: "demo link", box: { left: 0.15, top: 0.871, right: 0.85, bottom: 0.907 }, min: 4.5, opacity: 0.92 },
+    { name: "photo credit", box: { left: 0.041, top: 0.95, right: 0.959, bottom: 0.977 }, min: 4.5, opacity: 0.85 },
+  ]),
+];
+
+/** --summer-cream (#fefae0), the hero's text colour in both seasons. */
+const TEXT_RGB: [number, number, number] = [0xfe, 0xfa, 0xe0];
+
+/**
+ * Behind each text, the brightest tenth of the photo is what's measured:
+ * the text shadow carries the odd brighter speck.
+ */
+const PERCENTILE = 0.9;
+
+/**
+ * Above this (mean brightness change between neighbours, 0-1, after the
+ * scrim) a photo reads as busy behind the headline. 0.075 before the scrim
+ * was modelled the way browsers blend (2026-12); scaled to match.
+ */
+export const MAX_BUSYNESS = 0.05;
 
 function channel(value: number): number {
   const c = value / 255;
@@ -82,13 +166,24 @@ export function contrastRatio(a: number, b: number): number {
 }
 
 /** The scrim's alpha at a height (0 top, 1 bottom). */
-export function scrimAlpha(y: number, scrim: Scrim = DESKTOP_SCRIM): number {
+export function scrimAlpha(y: number, scrim: Scrim): number {
+  if (y <= scrim[0][0]) return scrim[0][1];
   for (let i = 1; i < scrim.length; i++) {
     const [y0, a0] = scrim[i - 1];
     const [y1, a1] = scrim[i];
     if (y <= y1) return a0 + ((a1 - a0) * (y - y0)) / (y1 - y0);
   }
   return scrim[scrim.length - 1][1];
+}
+
+/** The scrim as a CSS gradient (the admin page's preview draws it from here). */
+export function scrimGradient(scrim: Scrim, stops = 40): string {
+  const parts: string[] = [];
+  for (let i = 0; i <= stops; i++) {
+    const y = i / stops;
+    parts.push(`rgb(0 0 0 / ${scrimAlpha(y, scrim).toFixed(3)}) ${(y * 100).toFixed(1)}%`);
+  }
+  return `linear-gradient(to bottom, ${parts.join(", ")})`;
 }
 
 /**
@@ -108,48 +203,58 @@ export function visibleRect(
 }
 
 export interface ContrastResult {
-  /** Contrast of the headline colour against the brightest tenth of the text area. */
+  /** Text against the brightest tenth of the photo behind it, after the scrim. */
   contrast: number;
   busyness: number;
-  tooBright: boolean;
-  tooBusy: boolean;
 }
 
 /**
- * `pixels` is RGBA (ImageData.data) of the image at `image` size; any size
- * works, a small rendition is plenty.
+ * Black at `alpha` over a pixel, then the text at `opacity` over that, the way
+ * the browser blends (in gamma-encoded sRGB): returns [text, background] luminance.
+ */
+function blend(rgb: [number, number, number], alpha: number, opacity: number): [number, number] {
+  const bg = rgb.map((c) => c * (1 - alpha)) as [number, number, number];
+  const text = TEXT_RGB.map((c, i) => c * opacity + bg[i] * (1 - opacity)) as [number, number, number];
+  return [relativeLuminance(...text), relativeLuminance(...bg)];
+}
+
+/**
+ * `pixels` is RGBA (ImageData.data) of the image at `image` size; a small
+ * rendition is plenty.
  */
 export function checkReadability(
   pixels: ArrayLike<number>,
   image: Viewport,
   viewport: Viewport,
-  text: TextBox,
+  box: TextBox,
   focalX: number,
   focalY: number,
-  scrim: Scrim = DESKTOP_SCRIM,
+  scrim: Scrim,
+  opacity = 1,
 ): ContrastResult {
   const { x: ox, y: oy, scale } = visibleRect(image, viewport, focalX, focalY);
   const steps = 48;
-  const lum: number[] = [];
+  const ratios: number[] = [];
   const grid: number[][] = [];
   for (let j = 0; j < steps; j++) {
-    const vy = text.top + ((text.bottom - text.top) * (j + 0.5)) / steps;
-    const dim = 1 - scrimAlpha(vy, scrim);
+    const vy = box.top + ((box.bottom - box.top) * (j + 0.5)) / steps;
+    const alpha = scrimAlpha(vy, scrim);
     const row: number[] = [];
     for (let i = 0; i < steps; i++) {
-      const vx = text.left + ((text.right - text.left) * (i + 0.5)) / steps;
+      const vx = box.left + ((box.right - box.left) * (i + 0.5)) / steps;
       const px = Math.min(image.width - 1, Math.max(0, Math.floor(ox + (vx * viewport.width) / scale)));
       const py = Math.min(image.height - 1, Math.max(0, Math.floor(oy + (vy * viewport.height) / scale)));
       const k = (py * image.width + px) * 4;
-      const l = relativeLuminance(pixels[k], pixels[k + 1], pixels[k + 2]) * dim;
-      lum.push(l);
+      const [text, bg] = blend([pixels[k], pixels[k + 1], pixels[k + 2]], alpha, opacity);
+      ratios.push(contrastRatio(text, bg));
       // Perceptual (gamma) brightness for busyness: equal steps look equal.
-      row.push(Math.cbrt(l));
+      row.push(Math.cbrt(bg));
     }
     grid.push(row);
   }
-  lum.sort((a, b) => a - b);
-  const bright = lum[Math.floor(lum.length * 0.9)];
+  // Lowest contrast first: the brightest tenth of the photo starts at the 10th percentile.
+  ratios.sort((a, b) => a - b);
+  const contrast = ratios[Math.floor(ratios.length * (1 - PERCENTILE))];
   let change = 0;
   let pairs = 0;
   for (let j = 0; j < steps; j++) {
@@ -164,9 +269,34 @@ export function checkReadability(
       }
     }
   }
-  const contrast = contrastRatio(TEXT_LUMINANCE, bright);
-  const busyness = change / pairs;
-  return { contrast, busyness, tooBright: contrast < MIN_CONTRAST, tooBusy: busyness > MAX_BUSYNESS };
+  return { contrast, busyness: change / pairs };
+}
+
+export interface TextCheck {
+  preview: Preview["name"];
+  text: HeroText["name"];
+  contrast: number;
+  min: number;
+  passes: boolean;
+}
+
+/** Every hero text at both sizes, for a photo at its focal point. */
+export function heroTextChecks(
+  pixels: ArrayLike<number>,
+  image: Viewport,
+  focalX: number,
+  focalY: number,
+  { credited = true }: { credited?: boolean } = {},
+): TextCheck[] {
+  const checks: TextCheck[] = [];
+  for (const { name, viewport, texts, scrim } of PREVIEWS) {
+    for (const text of texts) {
+      if (text.name === "photo credit" && !credited) continue;
+      const { contrast } = checkReadability(pixels, image, viewport, text.box, focalX, focalY, scrim, text.opacity);
+      checks.push({ preview: name, text: text.name, contrast, min: text.min, passes: contrast >= text.min });
+    }
+  }
+  return checks;
 }
 
 /** The warnings to show for a photo at its focal point, at desktop and phone width. */
@@ -177,12 +307,17 @@ export function readabilityWarnings(
   focalY: number,
 ): string[] {
   const warnings: string[] = [];
-  for (const { name, viewport, text, scrim } of PREVIEWS) {
-    const result = checkReadability(pixels, image, viewport, text, focalX, focalY, scrim);
-    if (result.tooBright) {
-      warnings.push(`On ${name}, the photo is bright behind the headline (contrast ${result.contrast.toFixed(1)}:1); the text may be hard to read.`);
+  for (const check of heroTextChecks(pixels, image, focalX, focalY)) {
+    if (!check.passes) {
+      warnings.push(
+        `On ${check.preview}, the photo is bright behind the ${check.text} (contrast ${check.contrast.toFixed(1)}:1, ` +
+          `needs ${check.min}:1); the text may be hard to read. Try another focal point.`,
+      );
     }
-    if (result.tooBusy) warnings.push(`On ${name}, the photo is busy behind the headline; the text may be hard to read.`);
+  }
+  for (const { name, viewport, texts, scrim } of PREVIEWS) {
+    const { busyness } = checkReadability(pixels, image, viewport, texts[0].box, focalX, focalY, scrim);
+    if (busyness > MAX_BUSYNESS) warnings.push(`On ${name}, the photo is busy behind the headline; the text may be hard to read.`);
   }
   return warnings;
 }

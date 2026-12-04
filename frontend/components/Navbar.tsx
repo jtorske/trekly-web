@@ -41,7 +41,8 @@ export default function Navbar() {
 
   useEffect(() => {
     const updateNavbar = () => {
-      const hero = document.querySelector("main");
+      // The landing photo itself (the cards below it are on paper), else <main>.
+      const hero = document.querySelector("[data-landing-hero]") ?? document.querySelector("main");
       setIsScrolled(window.scrollY > 0);
       setIsPastHero(
         hero ? hero.getBoundingClientRect().bottom <= 0 : window.scrollY > window.innerHeight,
