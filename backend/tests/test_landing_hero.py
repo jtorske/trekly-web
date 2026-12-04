@@ -20,6 +20,21 @@ from app.routers import admin_trail_photos
 from app.trail_photos import PhotoError, _resized, _webp
 from tests.test_trail_photos import FakeStorage, candidate, jpeg
 
+
+class HeroStorage(FakeStorage):
+    """FakeStorage that also records content types and serves downloads."""
+
+    def __init__(self):
+        super().__init__()
+        self.types = {}
+
+    def upload(self, path, data, upsert=False, content_type="image/webp"):
+        self.files[path] = data
+        self.types[path] = content_type
+
+    def download(self, path, limit=10 * 1024 * 1024):
+        return self.files[path], self.types[path]
+
 ADMIN = uuid.UUID("aaaaaaaa-0000-4000-8000-0000000000a1")
 BASE = "/api/admin/landing-hero"
 CC_BY_SA = "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -79,25 +94,86 @@ def _detailed(width=2600, height=1700):
     return out.getvalue()
 
 
-def test_renditions_are_webp_at_three_sizes_and_the_full_one_stays_under_400_kb():
-    source = _detailed()
-    first_try = _webp(_resized(Image.open(io.BytesIO(source)).convert("RGB"), hero.FULL_WIDTH), 80)
-    assert len(first_try) > hero.MAX_FULL_BYTES  # so the quality really had to step down
-    made = hero.make_renditions(source)
-    assert len(made.full) <= hero.MAX_FULL_BYTES and made.width == hero.FULL_WIDTH
-    sizes = {name: Image.open(io.BytesIO(getattr(made, name))) for name in ("full", "medium", "small")}
-    assert {img.format for img in sizes.values()} == {"WEBP"}
-    assert sizes["full"].width <= hero.FULL_WIDTH and (made.width, made.height) == sizes["full"].size
-    assert sizes["medium"].width == 1000 and sizes["small"].width == 640
+def _formats(made):
+    return {Image.open(io.BytesIO(r.webp)).format for r in made.landscape + made.portrait} | (
+        {Image.open(io.BytesIO(r.avif)).format for r in made.landscape + made.portrait} if hero.avif_supported() else set())
+
+
+def test_renditions_cover_every_hero_width_in_avif_and_webp_plus_portrait_crops():
+    made = hero.make_renditions(jpeg(width=4000, height=2667))
+    assert [r.width for r in made.landscape] == [640, 1080, 1600, 2400, 3200]
+    assert [(r.width, r.height) for r in made.portrait] == [(1080, 1920), (1440, 2560)]
+    assert (made.width, made.height) == (4000, 2667)
+    assert _formats(made) == ({"WEBP", "AVIF"} if hero.avif_supported() else {"WEBP"})
+    for r in made.landscape + made.portrait:
+        assert Image.open(io.BytesIO(r.webp)).size == (r.width, r.height)
+
+
+def test_avif_is_available_on_this_pillow():
+    # requirements.txt pins a Pillow whose wheels include libavif; without it
+    # the hero quietly serves WebP only.
+    assert hero.avif_supported()
+
+
+def test_a_smaller_photo_gets_its_own_width_and_no_upscaled_files():
+    made = hero.make_renditions(jpeg(width=2000, height=1333), min_width=hero.MIN_WIDTH)
+    assert [r.width for r in made.landscape] == [640, 1080, 1600, 2000]
+    # A 2000 x 1333 photo's 9:16 crop is 750 px wide: one crop at its own size.
+    assert [(r.width, r.height) for r in made.portrait] == [(750, 1333)]
+
+
+def test_detailed_photos_step_down_to_their_byte_budget_but_not_below_the_floor():
+    made = hero.make_renditions(_detailed(3200, 2134))
+    for r in made.landscape:
+        budget = hero.LANDSCAPE_BUDGETS.get(r.width)
+        if budget and hero.avif_supported():
+            floor = hero._avif(_resized(Image.open(io.BytesIO(_detailed(3200, 2134))).convert("RGB"), r.width),
+                               hero.AVIF_QUALITIES[-1])
+            assert len(r.avif) <= max(budget, len(floor))
+
+
+@pytest.mark.parametrize("size,focal,box,inside", [
+    ((4000, 2667), (50, 50), (1250, 0, 2750, 2667), (50.0, 50.0)),
+    ((4000, 2667), (10, 30), (0, 0, 1500, 2667), (26.7, 30.0)),  # pinned at the left edge
+    ((4000, 2667), (95, 50), (2500, 0, 4000, 2667), (86.7, 50.0)),
+])
+def test_portrait_crops_centre_on_the_focal_point_within_the_edges(size, focal, box, inside):
+    assert hero.portrait_crop(*size, *focal) == (box, inside)
 
 
 def test_renditions_drop_gps_and_refuse_portrait_or_small_photos():
     made = hero.make_renditions(jpeg(width=2400, height=1600, gps=True))
-    assert "exif" not in Image.open(io.BytesIO(made.full)).info
+    for r in made.landscape + made.portrait:
+        assert "exif" not in Image.open(io.BytesIO(r.webp)).info
+        if r.avif:
+            assert not Image.open(io.BytesIO(r.avif)).info.get("exif")
     with pytest.raises(PhotoError, match="landscape"):
         hero.make_renditions(jpeg(width=1700, height=2400))
     with pytest.raises(PhotoError, match="at least"):
         hero.make_renditions(jpeg(width=1200, height=800))
+
+
+def test_manifest_and_legacy_paths_name_every_file():
+    made = hero.make_renditions(jpeg(width=4000, height=2667))
+    stem = "0b1c2d3e-0000-4000-8000-000000000001"
+    manifest = hero.manifest(stem, made)
+    files = hero.rendition_files(stem, made.landscape + made.portrait)
+    assert sorted(hero.manifest_paths(manifest)) == sorted(path for path, _, _ in files)
+    assert hero.legacy_paths(stem, made) == (f"landing/{stem}-l1600.webp", f"landing/{stem}-l1080.webp",
+                                             f"landing/{stem}-l640.webp")
+    assert manifest["portrait"][0]["webp"] == f"landing/{stem}-p1080x1920.webp"
+
+
+def test_commons_originals_are_fetched_whole_with_a_large_thumbnail_as_fallback():
+    original = "https://upload.wikimedia.org/wikipedia/commons/5/55/Emerald.jpg?utm_source=commons.wikimedia.org"
+    assert hero.hero_fetch_urls({"image_url": original, "width": 5472}) == [
+        "https://upload.wikimedia.org/wikipedia/commons/5/55/Emerald.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Emerald.jpg/3840px-Emerald.jpg",
+    ]
+    assert hero.hero_fetch_urls({"image_url": original, "width": 3000}) == [
+        "https://upload.wikimedia.org/wikipedia/commons/5/55/Emerald.jpg"]
+    flickr = "https://live.staticflickr.com/1/2_b.jpg"
+    assert hero.hero_fetch_urls({"image_url": flickr, "width": 4000}) == [flickr]
 
 
 # ---------------------------------------------------------------- fixtures
@@ -107,14 +183,15 @@ def setup(client, session_factory, monkeypatch):
     monkeypatch.setenv("ADMIN_USER_IDS", str(ADMIN))
     monkeypatch.delenv("PHOTO_ADMIN_USER_IDS", raising=False)
     monkeypatch.setenv("SUPABASE_URL", "https://test-project.supabase.co")
-    storage = FakeStorage()
+    storage, originals = HeroStorage(), HeroStorage()
     app.dependency_overrides[routes.get_hero_storage] = lambda: storage
+    app.dependency_overrides[routes.get_originals_storage] = lambda: originals
     app.dependency_overrides[admin_trail_photos.get_image_fetcher] = lambda: (lambda url: jpeg(width=2400, height=1600))
     session = session_factory()
     session.add(Profile(id=ADMIN, display_name="Jordan Torske"))
     session.commit()
     session.close()
-    return {"storage": storage}
+    return {"storage": storage, "originals": originals}
 
 
 def add_row(session_factory, season="winter", active=True, sort_order=0, **overrides):
@@ -234,8 +311,8 @@ def test_winter_queue_offers_approved_and_undecided_trails_only(client, auth_hea
     assert fenland[0]["problem"] is None and fenland[0]["author"] == "Natulive Canada"
 
 
-def test_adding_a_queue_photo_stores_three_renditions_inactive_and_audits_it(client, auth_headers, queue, setup,
-                                                                            session_factory):
+def test_adding_a_queue_photo_stores_its_original_and_renditions_inactive_and_audits_it(
+        client, auth_headers, queue, setup, session_factory):
     response = client.post(f"{BASE}/images", headers=auth_headers(ADMIN), json={
         "season": "winter", "origin": "queue", "trail_id": str(queue["Fenland Trail"]), "candidate_id": "commons:Fenl-1"})
     assert response.status_code == 201, response.text
@@ -243,8 +320,18 @@ def test_adding_a_queue_photo_stores_three_renditions_inactive_and_audits_it(cli
     assert body["active"] is False and body["alt"] == "" and body["author"] == "Natulive Canada"
     assert body["license"] == "CC BY-SA 4.0" and body["source"] == "commons"
     files = setup["storage"].files
-    assert sorted(p.rsplit("-", 1)[1] for p in files) == ["full.webp", "medium.webp", "small.webp"]
-    assert all(len(data) <= hero.MAX_FULL_BYTES for data in files.values())
+    # The fetcher returns 2400 x 1600: landscape 640-2400 and one crop at its own 900 x 1600.
+    names = sorted(p.split("-", 5)[5] for p in files)
+    assert names == sorted(f"{n}.{ext}" for n in ("l640", "l1080", "l1600", "l2400", "p900x1600")
+                           for ext in ("webp", "avif"))
+    assert {setup["storage"].types[p] for p in files} == {"image/webp", "image/avif"}
+    (original,) = setup["originals"].files
+    assert original.endswith(".jpg") and setup["originals"].types[original] == "image/jpeg"
+    assert body["url"].endswith("-l1600.webp") and body["small_url"].endswith("-l640.webp")
+    sources = body["sources"]
+    assert [r["w"] for r in sources["landscape"]] == [640, 1080, 1600, 2400]
+    assert sources["landscape"][0]["avif"].startswith("https://test-project.supabase.co/storage/v1/object/public/")
+    assert (sources["portrait_x"], sources["portrait_y"]) == (50.0, 50.0)
     (action, details), = audit_actions(session_factory)
     assert action == "landing_hero_add" and details["origin"] == "queue" and details["season"] == "winter"
     # Not public until it has alt text and is switched on.
@@ -474,3 +561,57 @@ def test_credit_cleanup_shares_the_photo_search_junk_rule():
     assert hero.clean_author("Wheateater ( talk ) ( Uploads )") is None
     assert hero.clean_author("All rights reserved") is None
     assert hero.clean_author("Dave Smith from Calgary") == "Dave Smith from Calgary"
+
+
+# ---------------------------------------------------------------- focal point and portrait crops
+
+def _upload(client, auth_headers, width=4000, height=2667):
+    headers = {**auth_headers(ADMIN), "Content-Type": "image/jpeg"}
+    response = client.put(f"{BASE}/upload?season=winter", headers=headers, content=jpeg(width=width, height=height))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_moving_the_focal_point_recuts_the_portrait_crops_from_the_original(client, auth_headers, setup):
+    image = _upload(client, auth_headers)
+    old = [r["webp"] for r in image["sources"]["portrait"]]
+    landscape = image["sources"]["landscape"]
+    moved = client.patch(f"{BASE}/images/{image['id']}", headers=auth_headers(ADMIN), json={"focal_x": 10, "focal_y": 30})
+    assert moved.status_code == 200, moved.text
+    sources = moved.json()["sources"]
+    assert (sources["portrait_x"], sources["portrait_y"]) == (26.7, 30.0)
+    assert sources["landscape"] == landscape
+    new = [r["webp"] for r in sources["portrait"]]
+    assert [r["w"] for r in sources["portrait"]] == [1080, 1440] and not set(new) & set(old)
+    stored = setup["storage"].files
+    assert all(url.split("/trail-photos/")[1] in stored for url in new)
+    assert all(url.split("/trail-photos/")[1] not in stored for url in old)
+    # Other edits leave the crops alone.
+    alt = client.patch(f"{BASE}/images/{image['id']}", headers=auth_headers(ADMIN), json={"alt_text": "Peaks"})
+    assert [r["webp"] for r in alt.json()["sources"]["portrait"]] == new
+
+
+def test_older_photos_without_an_original_just_move_their_focal_point(client, auth_headers, setup, session_factory):
+    row_id = add_row(session_factory)
+    moved = client.patch(f"{BASE}/images/{row_id}", headers=auth_headers(ADMIN), json={"focal_x": 20})
+    assert moved.status_code == 200 and moved.json()["focal_x"] == 20 and moved.json()["sources"] is None
+    assert setup["storage"].files == {}
+
+
+def test_removing_a_photo_deletes_its_renditions_and_original(client, auth_headers, setup):
+    image = _upload(client, auth_headers)
+    assert setup["storage"].files and setup["originals"].files
+    assert client.delete(f"{BASE}/images/{image['id']}", headers=auth_headers(ADMIN)).status_code == 204
+    assert setup["storage"].files == {} and setup["originals"].files == {}
+
+
+def test_huge_jpegs_decode_at_half_scale_and_huge_pngs_are_refused():
+    big = io.BytesIO()
+    Image.new("RGB", (8000, 5333), (90, 130, 160)).save(big, "JPEG")
+    made = hero.make_renditions(big.getvalue())
+    assert (made.width, made.height) == (4000, 2667)  # still covers 3200 px and the 1440 x 2560 crop
+    assert [r.width for r in made.portrait] == [1080, 1440]
+    png = io.BytesIO()
+    Image.new("RGB", (7000, 4667), (90, 130, 160)).save(png, "PNG")
+    with pytest.raises(PhotoError, match="30 megapixels"):
+        hero.make_renditions(png.getvalue())

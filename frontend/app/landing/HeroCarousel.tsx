@@ -5,6 +5,7 @@ import Image from "next/image";
 import { DEFAULT_HERO_SETTINGS, type HeroSettings, type LandingPhoto } from "@/lib/landingPhotos";
 import { createHeroRotation, heroMode, type HeroRotation } from "@/lib/heroRotation";
 import HeroCredit from "./HeroCredit";
+import HeroPicture from "./HeroPicture";
 import RememberPhoto from "./RememberPhoto";
 import styles from "./page.module.css";
 
@@ -125,6 +126,25 @@ export default function HeroCarousel({
           const state = isShown ? styles.slideShown : index === leaving ? styles.slideLeaving : "";
           // Only the photo on show is described; the rest are hidden layers.
           const described = isShown && Boolean(photo.alt);
+          const slideState = isShown ? "shown" : index === leaving ? "leaving" : "next";
+          const onLoad = index === incoming ? () => rotation.current?.loaded(index) : undefined;
+          if (photo.sources) {
+            // Admin photos: their own AVIF / WebP files, with a portrait crop for tall screens.
+            return (
+              <HeroPicture
+                key={photo.src}
+                sources={photo.sources}
+                alt={described ? photo.alt! : ""}
+                hidden={!described}
+                first={isStart}
+                position={photo.position}
+                className={`${styles.backdrop} ${styles.art} ${styles.slide} ${state}`}
+                style={{ transitionDuration: `${fadeMs}ms` }}
+                data-hero-slide={slideState}
+                onLoad={onLoad}
+              />
+            );
+          }
           return (
             <Image
               key={photo.src}
@@ -146,8 +166,8 @@ export default function HeroCarousel({
                 ...(photo.position ? { objectPosition: photo.position } : {}),
                 transitionDuration: `${fadeMs}ms`,
               }}
-              data-hero-slide={isShown ? "shown" : index === leaving ? "leaving" : "next"}
-              onLoad={index === incoming ? () => rotation.current?.loaded(index) : undefined}
+              data-hero-slide={slideState}
+              onLoad={onLoad}
             />
           );
         })}

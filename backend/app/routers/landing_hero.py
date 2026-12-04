@@ -62,6 +62,23 @@ class SettingsOut(BaseModel):
     rotate: bool = True
 
 
+class RenditionOut(BaseModel):
+    w: int
+    h: int
+    webp: str
+    avif: str | None
+
+
+class SourcesOut(BaseModel):
+    """Every file of a photo, for the landing page's <picture>: the photo as
+    shot for wide screens, a 9:16 crop around the focal point for portrait ones."""
+    landscape: list[RenditionOut]
+    portrait: list[RenditionOut]
+    # The focal point inside the portrait crop (percent): its object-position.
+    portrait_x: float
+    portrait_y: float
+
+
 class ImageOut(BaseModel):
     id: UUID
     url: str
@@ -79,6 +96,8 @@ class ImageOut(BaseModel):
     # 'external' credits read "Photo: <author> on <site of source_url>".
     source: str
     alt: str
+    # None for photos made before the AVIF renditions (url etc. still work).
+    sources: SourcesOut | None = None
 
 
 class AdminImageOut(ImageOut):
@@ -104,12 +123,25 @@ class AdminHeroOut(BaseModel):
     max_per_season: int = hero.MAX_PER_SEASON
 
 
+def _sources(renditions: dict | None) -> SourcesOut | None:
+    if not renditions or not renditions.get("landscape"):
+        return None
+
+    def out(entries):
+        return [RenditionOut(w=e["w"], h=e["h"], webp=public_photo_url(e["webp"]),
+                             avif=public_photo_url(e["avif"]) if e.get("avif") else None) for e in entries]
+    x, y = (renditions.get("portrait_position") or [50.0, 50.0])[:2]
+    return SourcesOut(landscape=out(renditions["landscape"]), portrait=out(renditions.get("portrait") or []),
+                      portrait_x=x, portrait_y=y)
+
+
 def _image_fields(row: LandingHeroImage) -> dict:
     return dict(
         id=row.id, url=public_photo_url(row.full_path), medium_url=public_photo_url(row.medium_path),
         small_url=public_photo_url(row.small_path), width=row.width, height=row.height,
         focal_x=row.focal_x, focal_y=row.focal_y, title=row.title, author=row.author, license=row.license,
         license_url=row.license_url, source_url=row.source_url, source=row.source, alt=row.alt_text,
+        sources=_sources(row.renditions),
     )
 
 
@@ -159,6 +191,15 @@ def get_hero_storage(_admin: CurrentUser = Depends(require_admin)) -> PhotoStora
     return storage
 
 
+def get_originals_storage(_admin: CurrentUser = Depends(require_admin)) -> PhotoStorage:
+    """The private bucket that keeps each photo as received."""
+    storage = storage_from_env(hero.ORIGINALS_BUCKET)
+    if storage is None:
+        raise HTTPException(status_code=503,
+                            detail="Photo storage isn't configured on the server (SUPABASE_SERVICE_ROLE_KEY).")
+    return storage
+
+
 def get_http_get():
     return hero.http_get
 
@@ -196,20 +237,39 @@ def _delete_quietly(storage: PhotoStorage, paths: list[str]) -> None:
         log.warning("Couldn't delete landing hero files %s: %s", paths, error)
 
 
-def _store(db: Session, storage: PhotoStorage, admin: CurrentUser, season: str,
-           renditions: hero.HeroRenditions, credit: dict, origin: dict) -> LandingHeroImage:
-    """Upload the renditions, add the row (inactive until it has alt text) and audit it."""
-    _check_room(db, season)
-    paths = hero.new_paths()
+def upload_photo_files(storage: PhotoStorage, originals: PhotoStorage, stem: str, original: bytes,
+                       made: hero.HeroRenditions) -> tuple[list[str], str]:
+    """Upload the original and every rendition; on a failure, remove what was
+    uploaded and raise StorageError. Returns (rendition paths, original path)."""
+    ext, original_type = hero.original_kind(original)
+    original_path = f"{stem}.{ext}"
+    done: list[str] = []
     try:
-        for path, data in zip(paths, (renditions.full, renditions.medium, renditions.small)):
-            storage.upload(path, data)
+        originals.upload(original_path, original, content_type=original_type)
+        for path, data, content_type in hero.rendition_files(stem, made.landscape + made.portrait):
+            storage.upload(path, data, content_type=content_type)
+            done.append(path)
+    except StorageError:
+        _delete_quietly(storage, done)
+        _delete_quietly(originals, [original_path])
+        raise
+    return done, original_path
+
+
+def _store(db: Session, storage: PhotoStorage, originals: PhotoStorage, admin: CurrentUser, season: str,
+           original: bytes, made: hero.HeroRenditions, credit: dict, origin: dict) -> LandingHeroImage:
+    """Upload the original and renditions, add the row (inactive until it has alt text) and audit it."""
+    _check_room(db, season)
+    stem = hero.new_stem()
+    try:
+        paths, original_path = upload_photo_files(storage, originals, stem, original, made)
     except StorageError as error:
-        _delete_quietly(storage, list(paths))
         raise HTTPException(status_code=502, detail="Couldn't upload the photo to storage. Try again.") from error
+    full, medium, small = hero.legacy_paths(stem, made)
     row = LandingHeroImage(
-        season=season, full_path=paths[0], medium_path=paths[1], small_path=paths[2],
-        width=renditions.width, height=renditions.height, focal_x=50.0, focal_y=50.0,
+        season=season, full_path=full, medium_path=medium, small_path=small,
+        renditions=hero.manifest(stem, made), original_path=original_path,
+        width=made.width, height=made.height, focal_x=50.0, focal_y=50.0,
         alt_text="", active=False, sort_order=_next_order(db, season), created_by=admin.id, **credit,
     )
     db.add(row)
@@ -219,15 +279,16 @@ def _store(db: Session, storage: PhotoStorage, admin: CurrentUser, season: str,
         db.commit()
     except Exception:
         db.rollback()
-        _delete_quietly(storage, list(paths))
+        _delete_quietly(storage, paths)
+        _delete_quietly(originals, [original_path])
         raise
     db.refresh(row)
     return row
 
 
-def _renditions_or_error(candidate: dict, fetch) -> hero.HeroRenditions:
+def _renditions_or_error(candidate: dict, fetch) -> tuple[bytes, hero.HeroRenditions]:
     try:
-        return hero.renditions_for(candidate, fetch)
+        return hero.fetch_original(candidate, fetch)
     except SourceBusy as busy:
         raise HTTPException(status_code=503, detail=f"{busy} Nothing was added.",
                             headers={"Retry-After": str(busy.retry_after)}) from None
@@ -331,6 +392,7 @@ def add_image(
     body: AddIn,
     admin: CurrentUser = Depends(require_admin),
     storage: PhotoStorage = Depends(get_hero_storage),
+    originals: PhotoStorage = Depends(get_originals_storage),
     fetch=Depends(get_image_fetcher),
     get=Depends(get_http_get),
     db: Session = Depends(get_db),
@@ -349,10 +411,11 @@ def add_image(
     if issue:
         raise HTTPException(status_code=422, detail=issue)
     _check_room(db, body.season)
-    renditions = _renditions_or_error(candidate, fetch)
+    original, made = _renditions_or_error(candidate, fetch)
     origin = {"origin": body.origin, "candidate_id": body.candidate_id,
               "trail_id": str(body.trail_id) if body.trail_id else None}
-    return _admin_image(_store(db, storage, admin, body.season, renditions, hero.credit_from(candidate), origin))
+    return _admin_image(_store(db, storage, originals, admin, body.season, original, made,
+                               hero.credit_from(candidate), origin))
 
 
 @admin_router.put("/upload", response_model=AdminImageOut, status_code=status.HTTP_201_CREATED)
@@ -368,6 +431,7 @@ async def upload_image(
     title: str | None = Query(None, max_length=120),
     admin: CurrentUser = Depends(require_admin),
     storage: PhotoStorage = Depends(get_hero_storage),
+    originals: PhotoStorage = Depends(get_originals_storage),
     db: Session = Depends(get_db),
 ):
     """A photo as the raw request body (JPEG, PNG or WebP).
@@ -396,6 +460,9 @@ async def upload_image(
         if len(data) > MAX_SOURCE_BYTES:
             raise HTTPException(status_code=413, detail="That image is over 40 MB.")
 
+    original = bytes(data)
+    del data
+
     def work():
         if credit == "external":
             row_credit = external
@@ -410,11 +477,11 @@ async def upload_image(
                           "source_url": None}
         _check_room(db, season)
         try:
-            renditions = hero.make_renditions(bytes(data), min_width=hero.MIN_WIDTH)
+            made = hero.make_renditions(original, min_width=hero.MIN_WIDTH)
         except PhotoError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         row_credit["title"] = place
-        return _admin_image(_store(db, storage, admin, season, renditions, row_credit,
+        return _admin_image(_store(db, storage, originals, admin, season, original, made, row_credit,
                                    {"origin": "upload", "credit": credit}))
 
     return await run_in_threadpool(work)
@@ -445,7 +512,11 @@ CREDIT_FIELDS = ("source", "author", "license", "license_url", "source_url")
 
 @admin_router.patch("/images/{image_id}", response_model=AdminImageOut)
 def update_image(image_id: UUID, body: UpdateIn, admin: CurrentUser = Depends(require_admin),
+                 storage: PhotoStorage = Depends(get_hero_storage),
+                 originals: PhotoStorage = Depends(get_originals_storage),
                  db: Session = Depends(get_db)):
+    """Alt text, place, focal point, season, on/off and the credit. A new
+    focal point re-cuts the portrait crops from the original."""
     row = _image_or_404(db, image_id)
     changes = body.model_dump(exclude_unset=True)
     if "alt_text" in changes:
@@ -477,24 +548,65 @@ def update_image(image_id: UUID, body: UpdateIn, admin: CurrentUser = Depends(re
     for key, value in changes.items():
         setattr(row, key, value)
     changed = {k: v for k, v in changes.items() if before[k] != v}
+    old_portraits: list[str] = []
+    new_portraits: list[str] = []
+    if ({"focal_x", "focal_y"} & changed.keys()) and row.original_path and row.renditions:
+        old_portraits, new_portraits = _recut_portraits(row, storage, originals)
     if changed:
         audit(db, admin, "landing_hero_update", image_id=str(row.id), changes=changed)
-        db.commit()
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            _delete_quietly(storage, new_portraits)
+            raise
         db.refresh(row)
+    # Old files go only after the row points at the new ones.
+    if old_portraits:
+        _delete_quietly(storage, old_portraits)
     return _admin_image(row)
+
+
+def _recut_portraits(row: LandingHeroImage, storage: PhotoStorage,
+                     originals: PhotoStorage) -> tuple[list[str], list[str]]:
+    """New portrait files for the row's focal point (new paths: the files are
+    cached for a year). Returns (old paths, new paths); the row is updated."""
+    try:
+        original, _type = originals.download(row.original_path, limit=MAX_SOURCE_BYTES)
+        image = hero.decode_hero(original, min_width=1)
+        portraits, position = hero.make_portraits(image, row.focal_x, row.focal_y)
+        stem = hero.new_stem()
+        new = []
+        for path, data, content_type in hero.rendition_files(stem, portraits):
+            storage.upload(path, data, content_type=content_type)
+            new.append(path)
+    except StorageError as error:
+        raise HTTPException(status_code=502, detail="Couldn't re-cut the phone crop. Try again.") from error
+    except PhotoError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    old = hero.manifest_paths({"portrait": row.renditions.get("portrait")})
+    row.renditions = {**row.renditions, "portrait": [
+        {"w": r.width, "h": r.height, "webp": hero.rendition_path(stem, r, "webp"),
+         "avif": hero.rendition_path(stem, r, "avif") if r.avif is not None else None} for r in portraits
+    ], "portrait_position": list(position)}
+    return old, new
 
 
 @admin_router.delete("/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_image(image_id: UUID, admin: CurrentUser = Depends(require_admin),
-                 storage: PhotoStorage = Depends(get_hero_storage), db: Session = Depends(get_db)):
+                 storage: PhotoStorage = Depends(get_hero_storage),
+                 originals: PhotoStorage = Depends(get_originals_storage), db: Session = Depends(get_db)):
     row = _image_or_404(db, image_id)
-    paths = [row.full_path, row.medium_path, row.small_path]
+    paths = sorted({row.full_path, row.medium_path, row.small_path, *hero.manifest_paths(row.renditions)})
+    original_path = row.original_path
     audit(db, admin, "landing_hero_remove", image_id=str(row.id), season=row.season, author=row.author,
           source_url=row.source_url)
     db.delete(row)
     db.commit()
     # Files go only after the row: the page never points at missing files.
     _delete_quietly(storage, paths)
+    if original_path:
+        _delete_quietly(originals, [original_path])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

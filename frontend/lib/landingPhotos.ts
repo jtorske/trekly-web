@@ -17,6 +17,24 @@ export interface LandingCredit {
   site?: string | null;
 }
 
+/** One size of an admin photo: WebP always, AVIF when the server could make it. */
+export interface HeroRendition {
+  w: number;
+  h: number;
+  webp: string;
+  avif: string | null;
+}
+
+/** An admin photo's own files (lib/heroPicture.ts picks between them). */
+export interface HeroSources {
+  /** The photo as shot, smallest first. */
+  landscape: HeroRendition[];
+  /** 9:16 crops around the focal point, for portrait screens. */
+  portrait: HeroRendition[];
+  /** The focal point inside the portrait crop, as CSS object-position. */
+  portraitPosition: string;
+}
+
 export interface LandingPhoto {
   /** Image URL (Supabase Storage, or a path under public/). Also what the "last photo" cookie stores. */
   src: string;
@@ -30,6 +48,8 @@ export interface LandingPhoto {
   title?: string | null;
   /** Shown in small text under the hero; none for Jordan's own built-in photos. */
   credit?: LandingCredit | null;
+  /** Admin photos' AVIF / WebP renditions; without them the photo goes through next/image. */
+  sources?: HeroSources | null;
 }
 
 export interface HeroSettings {
@@ -115,6 +135,13 @@ export interface ApiHeroImage {
   /** "commons", "openverse", "owner" or "external" (an upload from another source). */
   source?: string;
   alt: string;
+  /** Null for photos made before the AVIF renditions. */
+  sources?: {
+    landscape: HeroRendition[];
+    portrait: HeroRendition[];
+    portrait_x: number;
+    portrait_y: number;
+  } | null;
 }
 
 export interface ApiHeroSettings {
@@ -167,6 +194,20 @@ export function photoFromApi(image: ApiHeroImage): LandingPhoto {
       href: httpUrl(image.source_url),
       site: image.source === "external" ? sourceSite(image.source_url) : null,
     },
+    sources: sourcesFromApi(image.sources),
+  };
+}
+
+function sourcesFromApi(sources: ApiHeroImage["sources"]): HeroSources | null {
+  const usable = (list: HeroRendition[] | undefined) =>
+    (list ?? []).filter((r) => httpUrl(r.webp) && r.w > 0).map((r) => ({ ...r, avif: httpUrl(r.avif) }))
+      .sort((a, b) => a.w - b.w);
+  const landscape = usable(sources?.landscape);
+  if (!sources || landscape.length === 0) return null;
+  return {
+    landscape,
+    portrait: usable(sources.portrait),
+    portraitPosition: focalPosition(sources.portrait_x, sources.portrait_y),
   };
 }
 

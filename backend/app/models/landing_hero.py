@@ -2,13 +2,15 @@
 
 Rows are written only by the API after the admin check
 (app/routers/admin_landing_hero.py); clients may read active photos and the
-settings (migrations b7e2c4a9f1d3, c3e9f2a7b5d1). Files live in the public trail-photos
-bucket under landing/.
+settings (migrations b7e2c4a9f1d3, c3e9f2a7b5d1, d1f7b3a9c5e2). Renditions live in the
+public trail-photos bucket under landing/; originals in the private
+landing-originals bucket (app/landing_hero.py).
 """
 
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Float, Integer, Text, Uuid
+from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Float, Integer, Text, Uuid
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -37,10 +39,18 @@ class LandingHeroImage(Base):
 
     id = Column(Uuid, primary_key=True, default=uuid.uuid4)
     season = Column(Text, nullable=False)
-    # Storage paths: landing/{uuid}-full.webp (<= 1920 px, < 400 KB), -medium (1000 px), -small (640 px).
+    # WebP files for previews and older clients: landing/{uuid}-l1600.webp, -l1080, -l640
+    # (rows made before d1f7b3a9c5e2: landing/{uuid}-full.webp (1920 px), -medium, -small).
     full_path = Column(Text, nullable=False)
     medium_path = Column(Text, nullable=False)
     small_path = Column(Text, nullable=False)
+    # Every AVIF / WebP file: {"landscape": [{"w", "h", "avif", "webp"}, ...],
+    # "portrait": [...], "portrait_position": [x, y]} (app.landing_hero.manifest).
+    # None for rows made before d1f7b3a9c5e2 that haven't been regenerated.
+    renditions = Column(JSON().with_variant(JSONB(), "postgresql"))
+    # The photo as received, in the private landing-originals bucket: {uuid}.jpg / .png / .webp.
+    original_path = Column(Text)
+    # The original's size.
     width = Column(Integer, nullable=False)
     height = Column(Integer, nullable=False)
     # Percent across / down: the CSS object-position, so phones crop around it.

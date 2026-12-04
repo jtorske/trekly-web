@@ -9,10 +9,12 @@ cleanup apply. Hero-specific rules on top:
 - licences: CC0, CC BY and CC BY-SA only (no public-domain marks, no
   stock-site licences);
 - landscape (the search's aspect range) and at least MIN_WIDTH px wide;
-- three WebP renditions: full (<= FULL_WIDTH, under MAX_FULL_BYTES),
-  medium and small, stored in the public trail-photos bucket under landing/.
+- the original kept in a private bucket; AVIF + WebP renditions at
+  LANDSCAPE_WIDTHS and portrait crops at PORTRAIT_SIZES, stored in the
+  public trail-photos bucket under landing/ (see "renditions" below).
 """
 
+import io
 import json
 import re
 import urllib.error
@@ -22,16 +24,17 @@ import uuid
 from dataclasses import dataclass
 from typing import Callable
 
+from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
+
 from app.photo_credit import is_junk_credit
 from app.trail_photos import (
-    MEDIUM_WIDTH,
-    THUMB_WIDTH,
+    ACCEPTED_FORMATS,
+    COMMONS_ORIGINAL,
+    MAX_SOURCE_BYTES,
+    MAX_SOURCE_PIXELS,
     USER_AGENT,
     PhotoError,
     _resized,
-    _webp,
-    decode_image,
-    fetch_urls,
 )
 from scripts.find_trail_photos import (
     COMMONS_API,
@@ -47,13 +50,9 @@ from scripts.find_trail_photos import (
 )
 
 PREFIX = "landing/"
-FULL_WIDTH = 1920
-MAX_FULL_BYTES = 400 * 1024
-# Each step down if the full rendition is still over MAX_FULL_BYTES.
-FULL_QUALITIES = (80, 72, 64, 56)
 MIN_WIDTH = 2000
-# What a downloaded copy must still have: Commons originals over 1920 px are
-# fetched as 1920 px thumbnails (trail_photos.fetch_urls), which is our full size.
+# What a downloaded copy must still have (a search result's listed width
+# is checked against MIN_WIDTH first).
 MIN_FETCHED_WIDTH = 1600
 MAX_PER_SEASON = 8
 MAX_URL = 500
@@ -173,58 +172,311 @@ def credit_problem(source: str, author: str, license: str, license_url: str | No
 
 
 # ---------------------------------------------------------------- renditions
+#
+# Every photo keeps its original (private bucket ORIGINALS_BUCKET) and is
+# published as AVIF + WebP files at the widths a 100vw hero needs, plus
+# 9:16 portrait crops around the focal point for phones (served through a
+# <picture> source; frontend app/landing/HeroCarousel.tsx). Each file has a
+# byte budget: the quality steps down until it fits, never below the floor
+# (detail wins over the budget). Pillow's AVIF quality runs lower than
+# sharp's / Next's: 45-55 here looks like the source at 1:1; 30-35 smears.
+
+ORIGINALS_BUCKET = "landing-originals"
+LANDSCAPE_WIDTHS = (640, 1080, 1600, 2400, 3200)
+# (width, height): phones (<= 500 CSS px, any DPR) get 1080; tablets 1440.
+PORTRAIT_SIZES = ((1080, 1920), (1440, 2560))
+PORTRAIT_RATIO = 9 / 16
+KB = 1024
+# AVIF byte budgets; WebP (the fallback) gets WEBP_BUDGET_FACTOR times as much.
+LANDSCAPE_BUDGETS = {640: 70 * KB, 1080: 150 * KB, 1600: 300 * KB, 2400: 400 * KB, 3200: 450 * KB}
+PORTRAIT_BUDGETS = {1080: 150 * KB, 1440: 300 * KB}
+AVIF_QUALITIES = (55, 51, 47, 43, 40)
+PORTRAIT_AVIF_QUALITIES = (50, 46, 42, 38)
+WEBP_QUALITIES = (80, 75, 70, 65)
+WEBP_BUDGET_FACTOR = 1.6
+# The trail-photos bucket's per-file limit is 2 MB.
+MAX_FILE_BYTES = 1900 * KB
+# Legacy columns (full/medium/small_path) point at these WebP files: the
+# admin's previews, the "last photo" cookie and older clients use them.
+FULL_WIDTH = 1600
+MEDIUM_WIDTH_HERO = 1080
+SMALL_WIDTH = 640
+# A Commons original too big to take is fetched as a thumbnail this wide.
+ORIGINAL_FALLBACK_WIDTH = 3840
+ORIGINAL_TYPES = {"JPEG": ("jpg", "image/jpeg"), "MPO": ("jpg", "image/jpeg"),
+                  "PNG": ("png", "image/png"), "WEBP": ("webp", "image/webp")}
+
+
+@dataclass(frozen=True)
+class Rendition:
+    kind: str  # "l" (landscape, the photo as shot) or "p" (portrait crop)
+    width: int
+    height: int
+    webp: bytes
+    avif: bytes | None  # None if this server's Pillow can't write AVIF
+
 
 @dataclass(frozen=True)
 class HeroRenditions:
-    full: bytes
-    medium: bytes
-    small: bytes
+    landscape: tuple[Rendition, ...]
+    portrait: tuple[Rendition, ...]
+    # Where the focal point sits inside the portrait crop (percent): its object-position.
+    portrait_position: tuple[float, float]
+    # The original's size, as decoded.
     width: int
     height: int
 
 
-def make_renditions(data: bytes, min_width: int = MIN_FETCHED_WIDTH) -> HeroRenditions:
-    """Untrusted image bytes -> three WebP renditions (metadata dropped).
+def avif_supported() -> bool:
+    from PIL import features
+    return bool(features.check("avif"))
 
-    The full one is at most FULL_WIDTH wide and under MAX_FULL_BYTES: the
-    quality steps down, then the width, until it fits."""
-    image = decode_image(data, draft_width=FULL_WIDTH)
+
+def _webp_hero(image: Image.Image, quality: int) -> bytes:
+    """WebP, the fallback for browsers without AVIF: method 4 is ~3x faster than 6 at 3200 px."""
+    out = io.BytesIO()
+    image.save(out, "WEBP", quality=quality, method=4)
+    return out.getvalue()
+
+
+def _avif(image: Image.Image, quality: int) -> bytes:
+    out = io.BytesIO()
+    image.save(out, "AVIF", quality=quality, speed=6)
+    return out.getvalue()
+
+
+def _within(encode: Callable[[Image.Image, int], bytes], image: Image.Image, budget: int,
+            qualities: tuple[int, ...]) -> bytes:
+    """The best quality that fits the budget, else the floor's file."""
+    data = b""
+    for quality in qualities:
+        data = encode(image, quality)
+        if len(data) <= budget:
+            break
+    if len(data) > MAX_FILE_BYTES:
+        raise PhotoError("This photo is too detailed to publish at hero size. Try another.")
+    return data
+
+
+def _rendition(kind: str, image: Image.Image, budget: int, avif_qualities: tuple[int, ...],
+               avif: bool) -> Rendition:
+    return Rendition(
+        kind=kind, width=image.width, height=image.height,
+        webp=_within(_webp_hero, image, round(budget * WEBP_BUDGET_FACTOR), WEBP_QUALITIES),
+        avif=_within(_avif, image, budget, avif_qualities) if avif else None,
+    )
+
+
+def landscape_widths(width: int) -> list[int]:
+    """The listed widths the photo covers, plus its own width when that's
+    well past the last one (a 2000 px upload also gets a 2000 px file)."""
+    widths = [w for w in LANDSCAPE_WIDTHS if w <= width]
+    if not widths or width > widths[-1] * 1.1 and width < LANDSCAPE_WIDTHS[-1]:
+        widths.append(width)
+    return widths
+
+
+def _budget(budgets: dict[int, int], width: int) -> int:
+    return next((budgets[w] for w in sorted(budgets) if w >= width), max(budgets.values()))
+
+
+def portrait_crop(width: int, height: int, focal_x: float, focal_y: float
+                  ) -> tuple[tuple[int, int, int, int], tuple[float, float]]:
+    """The 9:16 box (left, top, right, bottom) centred on the focal point as
+    far as the edges allow, and the focal point's position inside it (%)."""
+    crop_h = height
+    crop_w = min(width, round(crop_h * PORTRAIT_RATIO))
+    if crop_w == width:
+        crop_h = min(height, round(crop_w / PORTRAIT_RATIO))
+    fx, fy = width * focal_x / 100, height * focal_y / 100
+    left = min(max(0, round(fx - crop_w / 2)), width - crop_w)
+    top = min(max(0, round(fy - crop_h / 2)), height - crop_h)
+    inside = (round(min(100.0, max(0.0, (fx - left) / crop_w * 100)), 1),
+              round(min(100.0, max(0.0, (fy - top) / crop_h * 100)), 1))
+    return (left, top, left + crop_w, top + crop_h), inside
+
+
+def make_portraits(image: Image.Image, focal_x: float, focal_y: float,
+                   avif: bool | None = None) -> tuple[tuple[Rendition, ...], tuple[float, float]]:
+    """Portrait crops at PORTRAIT_SIZES (only sizes the crop covers, within
+    10%), or one at the crop's own size when it's smaller than all of them."""
+    box, position = portrait_crop(image.width, image.height, focal_x, focal_y)
+    return _portraits_from_crop(image.crop(box), avif), position
+
+
+def _portraits_from_crop(crop: Image.Image, avif: bool | None = None) -> tuple[Rendition, ...]:
+    avif = avif_supported() if avif is None else avif
+    sizes = [(w, h) for w, h in PORTRAIT_SIZES if crop.width >= w * 0.9]
+    if not sizes:
+        sizes = [(crop.width, crop.height)]
+    out = []
+    for w, h in sizes:
+        resized = crop if (crop.width, crop.height) == (w, h) else crop.resize((w, h), Image.Resampling.LANCZOS)
+        out.append(_rendition("p", resized, _budget(PORTRAIT_BUDGETS, w), PORTRAIT_AVIF_QUALITIES, avif))
+    return tuple(out)
+
+
+# A JPEG decodes at 1/2, 1/4 ... scale only when that still covers this:
+# the widest rendition, and a 9:16 crop tall enough for the 1440 px portrait.
+DRAFT_SIZE = (LANDSCAPE_WIDTHS[-1], round(PORTRAIT_SIZES[-1][1] * 0.9))
+# Pixels we decode at most (~120 MB). A larger JPEG decodes at half scale
+# (still over DRAFT_SIZE); a larger PNG / WebP is refused (a Commons one is
+# then fetched as its 3840 px JPEG thumbnail).
+MAX_DECODED_PIXELS = 30_000_000
+
+
+def _decode_lean(data: bytes) -> Image.Image:
+    """trail_photos.decode_image's checks, with one full-size copy instead of
+    three (orientation and colour profile applied in place): a 24 MP photo
+    is ~100 MB of pixels, and the API runs in 512 MB."""
+    if len(data) > MAX_SOURCE_BYTES:
+        raise PhotoError("That image is over 40 MB.")
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            if probe.format not in ACCEPTED_FORMATS:
+                raise PhotoError("Use a JPEG, PNG or WebP image.")
+            if probe.width * probe.height > MAX_SOURCE_PIXELS:
+                raise PhotoError("That image has too many pixels to process.")
+            probe.verify()
+        image = Image.open(io.BytesIO(data))
+        image.draft("RGB", DRAFT_SIZE)
+        if image.width * image.height > MAX_DECODED_PIXELS:
+            raise PhotoError("That image is too large to process here (over 30 megapixels). "
+                             "Export a JPEG, or one under 30 megapixels.")
+        image.load()
+        profile = image.info.get("icc_profile")
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+        ImageOps.exif_transpose(image, in_place=True)
+        if profile:
+            try:
+                source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+                ImageCms.profileToProfile(image, source, ImageCms.createProfile("sRGB"), inPlace=True)
+            except (ImageCms.PyCMSError, OSError):
+                pass
+        image.info.clear()
+        return image
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as error:
+        raise PhotoError("That file isn't an image we can read.") from error
+
+
+def decode_hero(data: bytes, min_width: int = MIN_FETCHED_WIDTH) -> Image.Image:
+    """Untrusted bytes -> an upright sRGB image that meets the hero's rules."""
+    image = _decode_lean(data)
     if image.width < min_width:
         raise PhotoError(f"The image is {image.width}px wide; the hero needs at least {min_width}px.")
     if not MIN_ASPECT <= image.width / image.height <= MAX_ASPECT:
         raise PhotoError("Hero photos must be landscape (about 5:4 to 12:5).")
-    width = FULL_WIDTH
-    while True:
-        full_image = _resized(image, width)
-        for quality in FULL_QUALITIES:
-            full = _webp(full_image, quality)
-            if len(full) <= MAX_FULL_BYTES:
-                return HeroRenditions(
-                    full=full,
-                    medium=_webp(_resized(image, MEDIUM_WIDTH)),
-                    small=_webp(_resized(image, THUMB_WIDTH)),
-                    width=full_image.width,
-                    height=full_image.height,
-                )
-        if width <= 1280:
-            raise PhotoError("Couldn't get this photo under 400 KB; it's very detailed. Try another.")
-        width -= 160
+    return image
 
 
-def new_paths() -> tuple[str, str, str]:
-    name = uuid.uuid4()
-    return tuple(f"{PREFIX}{name}-{size}.webp" for size in ("full", "medium", "small"))  # type: ignore[return-value]
+def make_renditions(data: bytes, min_width: int = MIN_FETCHED_WIDTH, focal_x: float = 50.0,
+                    focal_y: float = 50.0) -> HeroRenditions:
+    """Untrusted image bytes -> every landscape and portrait rendition (metadata dropped)."""
+    image = decode_hero(data, min_width)
+    avif = avif_supported()
+    size = image.size
+    widths = landscape_widths(image.width)
+    box, position = portrait_crop(*size, focal_x, focal_y)
+    # Only the crop and the widest rendition are cut from the full-size
+    # pixels, which are then let go; each smaller size comes from the one
+    # above it (memory: see _decode_lean).
+    crop = image.crop(box)
+    current = _resized(image, widths[-1])
+    del image
+    portrait = _portraits_from_crop(crop, avif)
+    del crop
+    landscape = []
+    for width in reversed(widths):
+        current = _resized(current, width)
+        landscape.append(_rendition("l", current, _budget(LANDSCAPE_BUDGETS, width), AVIF_QUALITIES, avif))
+    return HeroRenditions(landscape=tuple(reversed(landscape)), portrait=portrait, portrait_position=position,
+                          width=size[0], height=size[1])
 
 
-def renditions_for(candidate: dict, fetch: Callable[[str], bytes]) -> HeroRenditions:
-    """Download a candidate (lightest URL first, trail_photos.fetch_urls) and
-    make its renditions; SourceBusy from the fetch propagates."""
+def original_kind(data: bytes) -> tuple[str, str]:
+    """(extension, content type) of an original we accepted."""
+    with Image.open(io.BytesIO(data)) as probe:
+        if probe.format not in ORIGINAL_TYPES:
+            raise PhotoError("Use a JPEG, PNG or WebP image.")
+        return ORIGINAL_TYPES[probe.format]
+
+
+def new_stem() -> str:
+    return str(uuid.uuid4())
+
+
+def rendition_path(stem: str, rendition: Rendition, fmt: str) -> str:
+    size = f"{rendition.width}" if rendition.kind == "l" else f"{rendition.width}x{rendition.height}"
+    return f"{PREFIX}{stem}-{rendition.kind}{size}.{fmt}"
+
+
+def rendition_files(stem: str, renditions: tuple[Rendition, ...]) -> list[tuple[str, bytes, str]]:
+    """(storage path, bytes, content type) for each file of these renditions."""
+    files = []
+    for r in renditions:
+        files.append((rendition_path(stem, r, "webp"), r.webp, "image/webp"))
+        if r.avif is not None:
+            files.append((rendition_path(stem, r, "avif"), r.avif, "image/avif"))
+    return files
+
+
+def _entries(stem: str, renditions: tuple[Rendition, ...]) -> list[dict]:
+    return [{"w": r.width, "h": r.height, "webp": rendition_path(stem, r, "webp"),
+             "avif": rendition_path(stem, r, "avif") if r.avif is not None else None} for r in renditions]
+
+
+def manifest(stem: str, made: HeroRenditions, portrait_stem: str | None = None) -> dict:
+    """What landing_hero_images.renditions stores: storage paths per size."""
+    return {
+        "landscape": _entries(stem, made.landscape),
+        "portrait": _entries(portrait_stem or stem, made.portrait),
+        "portrait_position": list(made.portrait_position),
+    }
+
+
+def legacy_paths(stem: str, made: HeroRenditions) -> tuple[str, str, str]:
+    """full / medium / small: the WebP files nearest FULL_WIDTH, MEDIUM_WIDTH_HERO, SMALL_WIDTH."""
+    def nearest(width: int) -> str:
+        best = min(made.landscape, key=lambda r: (abs(r.width - width), r.width))
+        return rendition_path(stem, best, "webp")
+    return nearest(FULL_WIDTH), nearest(MEDIUM_WIDTH_HERO), nearest(SMALL_WIDTH)
+
+
+def manifest_paths(renditions: dict | None) -> list[str]:
+    """Every file a stored manifest names."""
+    paths = []
+    for key in ("landscape", "portrait"):
+        for entry in (renditions or {}).get(key) or []:
+            paths += [p for p in (entry.get("webp"), entry.get("avif")) if p]
+    return paths
+
+
+def hero_fetch_urls(candidate: dict) -> list[str]:
+    """Where to download a candidate from: a Commons original in full (the
+    hero keeps it and makes 3200 px files from it), with a 3840 px thumbnail
+    as the fallback when the original is too big to take."""
+    url, width = candidate["image_url"], candidate.get("width") or 0
+    match = COMMONS_ORIGINAL.match(url)
+    if match and width > ORIGINAL_FALLBACK_WIDTH:
+        path, name = match.groups()
+        thumb = (f"https://upload.wikimedia.org/wikipedia/commons/thumb/{path}/{name}/"
+                 f"{ORIGINAL_FALLBACK_WIDTH}px-{name}")
+        return [url.split("?")[0], thumb]
+    return [url.split("?")[0] if match else url]
+
+
+def fetch_original(candidate: dict, fetch: Callable[[str], bytes], focal_x: float = 50.0,
+                   focal_y: float = 50.0) -> tuple[bytes, HeroRenditions]:
+    """Download a candidate (the original first, hero_fetch_urls) and make its
+    renditions; SourceBusy from the fetch propagates."""
     last: PhotoError | None = None
-    for url in fetch_urls(candidate):
+    for url in hero_fetch_urls(candidate):
         try:
-            return make_renditions(fetch(url))
+            data = fetch(url)
+            return data, make_renditions(data, focal_x=focal_x, focal_y=focal_y)
         except PhotoError as error:
-            last = error  # try the next URL (the original after a thumbnail)
+            last = error  # try the thumbnail after the original
     raise last or PhotoError("Couldn't download the image.")
 
 

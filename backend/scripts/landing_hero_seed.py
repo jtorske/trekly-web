@@ -2,9 +2,11 @@
 landing page already shows (frontend/lib/landingPhotos.ts), credits unchanged,
 so the live site looks the same until the set is edited in /admin/landing-hero.
 
-Each photo goes through the hero pipeline (app/landing_hero.py: WebP full /
-medium / small) into the trail-photos bucket under landing/, and gets an
-active row in landing_hero_images. Photos already seeded (same source page)
+Each photo goes through the hero pipeline (app/landing_hero.py: AVIF + WebP
+renditions and portrait crops) into the trail-photos bucket under landing/,
+and gets an active row in landing_hero_images. These files are only 1920 px
+wide: run scripts/landing_hero_renditions.py --force afterwards to remake
+them from the Commons originals. Photos already seeded (same source page)
 are skipped, so a rerun changes nothing.
 
     python scripts/landing_hero_seed.py             # dry run: what would be added
@@ -31,6 +33,7 @@ from app import landing_hero as hero  # noqa: E402
 from app.config import admin_user_ids  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.models.landing_hero import LandingHeroImage  # noqa: E402
+from app.routers.landing_hero import upload_photo_files  # noqa: E402
 from app.trail_photos import storage_from_env  # noqa: E402
 
 IMAGES = ROOT.parent / "frontend" / "public" / "images"
@@ -94,27 +97,29 @@ def main() -> int:
         if not args.apply:
             print(f"dry run: {len(todo)} to add. Rerun with --apply.")
             return 0
-        storage = storage_from_env()
-        if storage is None:
+        storage, originals = storage_from_env(), storage_from_env(hero.ORIGINALS_BUCKET)
+        if storage is None or originals is None:
             print("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set", file=sys.stderr)
             return 1
         last = db.query(LandingHeroImage.sort_order).filter(LandingHeroImage.season.in_(("winter", "all"))) \
             .order_by(LandingHeroImage.sort_order.desc()).first()
         order = (last[0] + 1) if last else 0
         for seed in todo:
-            made = hero.make_renditions((IMAGES / seed["file"]).read_bytes(), min_width=1000)
-            paths = hero.new_paths()
-            for path, data in zip(paths, (made.full, made.medium, made.small)):
-                storage.upload(path, data)
+            original = (IMAGES / seed["file"]).read_bytes()
+            made = hero.make_renditions(original, min_width=1000, focal_x=seed["focal_x"], focal_y=seed["focal_y"])
+            stem = hero.new_stem()
+            upload_photo_files(storage, originals, stem, original, made)
+            full, medium, small = hero.legacy_paths(stem, made)
             fields = {k: v for k, v in seed.items() if k != "file"}
             db.add(LandingHeroImage(
-                season="winter", full_path=paths[0], medium_path=paths[1], small_path=paths[2],
+                season="winter", full_path=full, medium_path=medium, small_path=small,
+                renditions=hero.manifest(stem, made), original_path=f"{stem}.{hero.original_kind(original)[0]}",
                 width=made.width, height=made.height, source="commons", active=True, sort_order=order,
                 created_by=created_by, **fields,
             ))
             db.commit()
             order += 1
-            print(f"  added {seed['title']} ({len(made.full) // 1024} KB full, {made.width}x{made.height})")
+            print(f"  added {seed['title']} ({made.width}x{made.height})")
         return 0
     finally:
         db.close()

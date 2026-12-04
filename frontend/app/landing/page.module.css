@@ -735,3 +735,17 @@
     display: none;
   }
 }
+
+/* Admin photos (HeroPicture): the focal point on the photo as shot, and on
+   tall screens, where the <picture> switches to the 9:16 crop, the focal
+   point inside that crop. Last in the file so it beats .backdrop's
+   phone rule above. The media query matches lib/heroPicture.ts PORTRAIT_MEDIA. */
+.art {
+  object-position: var(--hero-position, center);
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .art {
+    object-position: var(--hero-position-portrait, center);
+  }
+}
