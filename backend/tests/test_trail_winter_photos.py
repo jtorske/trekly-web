@@ -362,3 +362,12 @@ def test_approving_a_winter_photo_keeps_its_caption_and_an_own_upload_clears_it(
     page = client.get(f"/api/trails/by-slug/{setup['tunnel_slug']}").json()
     assert page["winter_photo"]["caption"] == "Banff from Tunnel Mountain in winter"
     assert page["photo"] is None or page["photo"].get("caption") is None
+
+
+def test_the_search_follows_a_stored_geojson_route():
+    routes = {("Tunnel Mountain", "AB"): {"route": {
+        "geojson": {"type": "LineString", "coordinates": [[-115.5618, 51.1754], [-115.5500, 51.1900]]},
+        "trailhead": [51.1754, -115.5618, 1400], "high_point": [51.19, -115.55, 1690]}}}
+    trail = {"name": "Tunnel Mountain", "province_code": "AB", "latitude": 51.0, "longitude": -115.0}
+    line, points, distance_from = search.trail_geometry(trail, routes)
+    assert distance_from == "route" and line[0] == (51.1754, -115.5618) and len(points) >= 2

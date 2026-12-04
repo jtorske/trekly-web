@@ -98,6 +98,7 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.photo_credit import clean_credit, is_junk_credit  # noqa: E402
+from app.route_lines import line_of  # noqa: E402
 
 CATALOG = Path(__file__).resolve().parent.parent / "catalog_data" / "trails_canada.json"
 ROUTES = CATALOG.parent / "trail_routes.json"
@@ -881,8 +882,10 @@ def trail_geometry(trail, routes):
     or its catalogue point when it has none."""
     entry = routes.get((trail["name"], trail["province_code"])) or {}
     route = entry.get("route") or {}
-    if route.get("line"):
-        line = thin([tuple(p[:2]) for p in route["line"]])
+    # Validated routes are stored as GeoJSON (scripts/route_lines.py); older files had "line".
+    raw = route.get("line") or (line_of(route["geojson"]) if route.get("geojson") else [])
+    if len(raw) >= 2:
+        line = thin([tuple(p[:2]) for p in raw])
         extra = [route.get("trailhead") and route["trailhead"][:2], route.get("high_point") and route["high_point"][:2]]
         return line, sample_points(line, extra=extra), "route"
     point = (trail["latitude"], trail["longitude"])
