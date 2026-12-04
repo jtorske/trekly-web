@@ -133,10 +133,13 @@ export default function HeroCarousel({
               aria-hidden={described ? undefined : true}
               fill
               sizes="100vw"
-              // Only the server's pick is the LCP image (preloaded, high
-              // priority); the rest load one at a time, near their turn.
+              // Only the server's pick is preloaded; the rest load one at a
+              // time, near their turn. No fetchPriority="high": the page's LCP
+              // is the hero text, and a high-priority photo competes with the
+              // fonts and CSS it needs (Lighthouse mobile A/B, 2026-12-03: LCP
+              // 4.46 s with preload only, 5.27 s with high priority).
               {...(isStart
-                ? { preload: true, fetchPriority: "high" as const }
+                ? { preload: true }
                 : { loading: "eager" as const, fetchPriority: "low" as const })}
               className={`${styles.backdrop} ${styles.slide} ${state}`}
               style={{
