@@ -442,3 +442,22 @@ def test_never_says_safe(intermediate, catalogue):
         for trail in catalogue:
             for reason in readiness(intermediate, trail, day).reasons:
                 assert "safe" not in reason.text.lower()
+
+
+def test_a_trail_without_a_published_distance_is_never_recommended_by_length(intermediate):
+    # Elk Pass Snowshoe Trail: Alberta Parks gives "5.8 km" without one way or return,
+    # so the catalogue leaves the distance blank and the Guide must not size it.
+    blank = make_trail("No Distance", winter_activities=("snowshoe",), avalanche_exposure="simple", distance_km=None)
+    sized = make_trail("Sized", winter_activities=("snowshoe",), avalanche_exposure="simple", distance_km=5)
+    for length in (None, "short", "half_day", "full_day"):
+        request = GuideRequest(on_date=WINTER, activity="snowshoe", length=length)
+        names = [r.trail.name for r in recommend(intermediate, request, [blank, sized]).results]
+        assert "No Distance" not in names, length
+
+
+def test_elk_pass_is_never_recommended(intermediate, catalogue):
+    elk = [t for t in catalogue if t.name == "Elk Pass Snowshoe Trail"]
+    assert elk and elk[0].distance_km is None
+    for length in (None, "short", "half_day", "full_day"):
+        request = GuideRequest(on_date=WINTER, activity="snowshoe", length=length, province="AB")
+        assert all(r.trail.name != "Elk Pass Snowshoe Trail" for r in recommend(intermediate, request, catalogue).results)

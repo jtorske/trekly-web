@@ -105,7 +105,8 @@ def test_committed_file_is_valid_and_conservative():
     # Every rated trail points at an official source.
     for key, values in winter.items():
         if values["avalanche_exposure"] != "unknown":
-            assert "parks.canada.ca" in values["avalanche_source_url"], key
+            # Parks Canada, or Alberta Parks for its designated Kananaskis snowshoe trails.
+            assert any(host in values["avalanche_source_url"] for host in ("parks.canada.ca", "albertaparks.ca")), key
 
 
 def test_committed_file_matches_the_catalogue():

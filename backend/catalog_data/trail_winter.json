@@ -832,6 +832,558 @@
    "winter_route_ends": null,
    "winter_source_url": "https://parks.canada.ca/pn-np/on/bruce/activ/hiver-winter/hiver-winter-activ",
    "winter_report_url": null
+  },
+  {
+   "name": "Johnson Lake",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead at the Johnson Lake Day-use Area.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Surprise Corner to Hoodoos",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead at Surprise Corner, at the east end of Buffalo Street in Banff.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Upper Stoney",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead at the kiosk at the south end of the Mount Norquay ski area parking lot.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Sulphur Mountain",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Trailhead at the Banff Upper Hot Springs parking lot.",
+   "winter_notes": "Parks Canada: hazardous avalanche terrain is next to this trail. Stay on the trail at all times. Ice cleats or snowshoes.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Simple: route line is all on the Sulphur Mountain (gondola) trail",
+   "avalanche_source_quote": "Sulphur Mt. trail under gondola"
+  },
+  {
+   "name": "Stewart Canyon",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Trailhead at the kiosk at the far end of the Lake Minnewanka Day-use Area picnic area.",
+   "winter_notes": "Can be very icy: ice cleats.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "Stewart Canyon is the first 1.5 km of that trail; ATES Simple: route line is all on the Minnewanka lakeshore trail (first 1.4 km)",
+   "avalanche_source_quote": "Minnewanka lakeshore"
+  },
+  {
+   "name": "Sundance Canyon",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead at the Cave and Basin National Historic Site; start on the Sundance Trail west of the building. Bikes not past the bike racks.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Cascade Valley",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead at the Lake Minnewanka Day-use Area parking lot. No dogs.",
+   "winter_notes": "Groomed: double track-set with a skate-skiing lane to the Cascade River bridge, single track-set beyond (Parks Canada trail; the page doesn't name the groomer).",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "the ski trail follows that road; ATES Unknown: Parks Canada rates 'Cascade Fire Road' Simple, but our route starts with 1 km of road before the fire road"
+  },
+  {
+   "name": "Goat Creek to Banff",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Goat Creek trailhead is 8 km south of Canmore on the Spray Lakes Road; finish behind the Fairmont Banff Springs Hotel. Vehicle shuttle recommended. Kananaskis Conservation Pass needed to park at Goat Creek.",
+   "winter_notes": "Track-set (Parks Canada trail; groomer not named). Avalanche hazard 4.5-5 km from the Spray River trailhead: do not stop there.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Simple: route line is all on the Goat Creek and Spray River trails",
+   "avalanche_source_quote": "Goat Creek; Spray River Trail"
+  },
+  {
+   "name": "Healy Creek",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "West trailhead: Healy Creek/Brewster Creek trailhead on the Sunshine Village access road; east trailhead: Cave and Basin.",
+   "winter_notes": "Track-set when there's enough snow (Parks Canada trail; groomer not named).",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Unknown: Parks Canada rates 'Healy Creek - Sundance to SSV road'; our route runs 1 km further on the Sundance Trail"
+  },
+  {
+   "name": "Tunnel Mountain Winter Trails",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead at the Tunnel Mountain Trailer Court Campground entrance; the trails run through two campgrounds closed for the season.",
+   "winter_notes": "Loops through two closed campgrounds, 8 km in all; the 2.6 km Trailer Court loop is lit. No elevation gain. Groomer not named.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "route map: a loop network, no single line (like the other ski networks)"
+  },
+  {
+   "name": "Fairview Lookout",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Start facing the lake at the World Heritage Site rock and follow the Fairview Lookout signs. Return the same way: the loop beyond needs avalanche training and equipment.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Tramline",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski",
+    "snowshoe",
+    "winter_hike"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Trailhead at the Bow River parking lot on Sentinel Road, or the Lake Louise Lakeshore parking lot. No dogs.",
+   "winter_notes": "Historic route: single track-set (Parks Canada trail; groomed about twice a week on average). The new section is not track-set. Snowshoers and walkers keep off the ski track.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Simple: same trail by name; no route line to compare",
+   "avalanche_source_quote": "Tramline Trail"
+  },
+  {
+   "name": "Bow River Loop (Lake Louise)",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Park near the Station Restaurant or just past the campground kiosk, or use the connecting trail from the Post Hotel or Samson Mall.",
+   "winter_notes": "Single track-set (Parks Canada trail; groomed about twice a week on average). Snowshoe beside the ski track.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "same loop, slightly different name; ATES Unknown: Parks Canada rates 'Bow Riverside loop'; our route includes an unnamed connector and part of the Tramline"
+  },
+  {
+   "name": "Pipestone Loop",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Pipestone trailhead off the Trans-Canada Highway just west of Lake Louise village. Ski the outer loop counter-clockwise.",
+   "winter_notes": "Single track-set (Parks Canada trail; groomed about twice a week on average). Watch for tight corners on the hills.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/banff/activ/randonnee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Simple: route line is all on the Pipestone Loop trails",
+   "avalanche_source_quote": "Pipestone Trails"
+  },
+  {
+   "name": "Pyramid Lake Trail",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Starts from Jasper townsite. Don't walk on ski trails; ice cleats recommended.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+   "review_flag": "trailhead: the page doesn't name it; start point is the town end of the trail, check the route"
+  },
+  {
+   "name": "Lac Beauvert Loop",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Begins at the Fairmont Jasper Park Lodge.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Mary Schäffer Loop",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "At Maligne Lake.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+   "review_flag": "distance: 2.9 km (winter walking) vs 3.2 km (snowshoe page)"
+  },
+  {
+   "name": "Athabasca Falls",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Athabasca Falls parking area on the Icefields Parkway (Hwy 93A junction). Never travel on river ice.",
+   "winter_notes": "Ice cleats recommended.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Unknown: Parks Canada rates 'Athabasca Falls Loop'; no route line to show ours lies within it"
+  },
+  {
+   "name": "Lower Sunwapta Falls",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Sunwapta Falls parking on the Icefields Parkway.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+   "review_flag": "distance: 2.8 vs 2.6 km between pages; ATES Unknown: Parks Canada rates 'Sunwapta Falls/Athabasca River'; our route follows unnamed paths that can't be matched to it"
+  },
+  {
+   "name": "Moab Lake Ski Trail",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Whirlpool cross-country area off Highway 93A; two parking areas.",
+   "winter_notes": "Groomed for skate and classic along Moab Lake Road. Parks Canada aims to start grooming December 15 and maintains ski trails until March 15; status on Nordic Pulse. Don't walk or snowshoe on ski trails.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/carteski-skimaps",
+   "winter_report_url": "https://nordic-pulse.com/centres/CA/AB/Jasper-National-Park",
+   "review_flag": "ATES Simple: route line is all on Moab Lake Road",
+   "avalanche_source_quote": "Moab Lake"
+  },
+  {
+   "name": "Virl, Dorothy and Christine Lakes",
+   "province_code": "AB",
+   "winter_activities": [
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Trailhead off Highway 16 west of Jasper (map no. 26 on the park's snowshoe page).",
+   "winter_notes": "Steep in places.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/raquette-snowshoe",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/sentiers-trails/etat-sentiers-trail-conditions",
+   "review_flag": null
+  },
+  {
+   "name": "Elk Pass Snowshoe Trail",
+   "province_code": "AB",
+   "winter_activities": [
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+   "winter_access_note": "Starts at the south end of the Elk Pass Day Use parking lot. Kananaskis Conservation Pass required to park. No dogs.",
+   "winter_notes": "Shares sections with ski trails: stay at the edge and yield to skiers.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/elk-pass-snowshoe/",
+   "winter_report_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/elk-pass-snowshoe/",
+   "review_flag": "distance: '5.8 km' with no one-way/return; left null; ATES Simple: on Alberta Parks' designated snowshoe trail list (https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/elk-pass-snowshoe/)",
+   "avalanche_source_quote": "The designated snowshoe trails are designed for beginner or intermediate snowshoers. They are located in Simple-Class 1 Terrain."
+  },
+  {
+   "name": "Hogarth Lakes Loop",
+   "province_code": "AB",
+   "winter_activities": [
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+   "winter_access_note": "From the Burstall Pass day-use area on the Smith-Dorrien/Spray Trail. Kananaskis Conservation Pass required to park.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/",
+   "winter_report_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/",
+   "review_flag": "trailhead: Alberta Parks' page doesn't name it; OSM's Hogarth Lakes Loop starts at Burstall Pass Parking; ATES Simple: on Alberta Parks' designated snowshoe trail list (https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/)",
+   "avalanche_source_quote": "The designated snowshoe trails are designed for beginner or intermediate snowshoers. They are located in Simple-Class 1 Terrain."
+  },
+  {
+   "name": "Penstock Loop",
+   "province_code": "AB",
+   "winter_activities": [
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+   "winter_access_note": "Kananaskis Conservation Pass required to park.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/penstock-loop-snowshoe/",
+   "winter_report_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/penstock-loop-snowshoe/",
+   "review_flag": "ATES Simple: on Alberta Parks' designated snowshoe trail list (https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/penstock-loop-snowshoe/)",
+   "avalanche_source_quote": "The designated snowshoe trails are designed for beginner or intermediate snowshoers. They are located in Simple-Class 1 Terrain."
+  },
+  {
+   "name": "Lower Lake Snowshoe Trail",
+   "province_code": "AB",
+   "winter_activities": [
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+   "winter_access_note": "From Canyon Day Use Area. Kananaskis Conservation Pass required to park.",
+   "winter_notes": null,
+   "winter_route_ends": null,
+   "winter_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/lower-lake-snowshoe/",
+   "winter_report_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/lower-lake-snowshoe/",
+   "review_flag": "route map: no matching path in OSM; ATES Simple: on Alberta Parks' designated snowshoe trail list (https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/lower-lake-snowshoe/)",
+   "avalanche_source_quote": "The designated snowshoe trails are designed for beginner or intermediate snowshoers. They are located in Simple-Class 1 Terrain."
+  },
+  {
+   "name": "Pocaterra Ski Trail",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Pocaterra parking on Kananaskis Lakes Trail. Kananaskis Conservation Pass required to park. No dogs on the groomed ski trails.",
+   "winter_notes": "Part of Peter Lougheed's groomed ski trail system; live grooming report on Nordic Pulse (groomer not named).",
+   "winter_route_ends": null,
+   "winter_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/pocaterra-winter/",
+   "winter_report_url": "https://www.nordic-pulse.com/ski-areas/AB/Peter-Lougheed-Provincial-Park",
+   "review_flag": null
+  },
+  {
+   "name": "Canmore Nordic Centre Ski Trails",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Winter trailhead just outside the north end of the Day Lodge. A Nordic Centre ski pass is required when grooming fees are in effect (the Conservation Pass doesn't cover it); buy at Shop.AlbertaParks.ca. No dogs.",
+   "winter_notes": "Many trails groomed for classic and skate skiing; live grooming report on Nordic Pulse (groomer not named).",
+   "winter_route_ends": null,
+   "winter_source_url": "https://albertaparks.ca/parks/kananaskis/canmore-nordic-centre-pp/trail-report/trails/",
+   "winter_report_url": "https://www.nordic-pulse.com/ski-areas/CA/AB/Canmore-Nordic-Centre",
+   "review_flag": "route map: a trail network, no single line; fees: pass prices not stated on the pages read"
+  },
+  {
+   "name": "Fullerton Loop",
+   "province_code": "AB",
+   "winter_activities": [
+    "winter_hike"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Fullerton trailhead, Elbow Valley (West Bragg Creek area). Kananaskis Conservation Pass required to park.",
+   "winter_notes": "Winter hiking only. The loop is 4.0 km; the rest is the access trail.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/west-bragg-creek/",
+   "winter_report_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/west-bragg-creek/",
+   "review_flag": "park: trail report says Bragg Creek area / Elbow Valley; park name to confirm"
+  },
+  {
+   "name": "Cameron Ski Trail",
+   "province_code": "AB",
+   "winter_activities": [
+    "xc_ski",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "The Akamina Parkway is open from the townsite to Little Prairie, with parking there. A Parks Canada pass must be displayed.",
+   "winter_notes": "Track-set by Parks Canada as conditions allow. Snowshoe beside the ski tracks. Waterton's trails mostly cross avalanche terrain: check the Bertha-Townsite avalanche advisory.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/ab/waterton/activ/experiences/hiver-winter",
+   "winter_report_url": "https://parks.canada.ca/pn-np/ab/waterton/activ/experiences/randonee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "trailhead: Little Prairie point estimated on the parkway; confirm; ATES: Parks Canada lists 'Cameron Lake trail' (Simple, to lake only), a different start: left unknown"
+  },
+  {
+   "name": "Yoho Valley Road",
+   "province_code": "BC",
+   "winter_activities": [
+    "xc_ski",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Drive the Yoho Valley Road to the winter parking lot near Monarch Campground.",
+   "winter_notes": "Groomed ski trail; Yoho's ski trails are groomed about twice a week (groomer not named). No dogs on track-set portions. Travel beyond the groomed trail needs avalanche training and equipment.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails",
+   "winter_report_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/randonnee-hike/etat-sentiers-trail-conditions",
+   "review_flag": "ATES Simple: same groomed road by name; no route line to compare",
+   "avalanche_source_quote": "Yoho Valley Road trackset"
+  },
+  {
+   "name": "Kicking Horse Fire Road",
+   "province_code": "BC",
+   "winter_activities": [
+    "xc_ski",
+    "snowshoe"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Natural Bridge parking lot on Emerald Lake Road.",
+   "winter_notes": "Groomed ski trail; Yoho's ski trails are groomed about twice a week (groomer not named). No dogs on track-set portions.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails",
+   "winter_report_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/randonnee-hike/etat-sentiers-trail-conditions",
+   "review_flag": "same route by another name; ATES Unknown: Parks Canada rates 'Kicking Horse trail'; no route line to show ours lies within it"
+  },
+  {
+   "name": "Sherbrooke Lake",
+   "province_code": "BC",
+   "winter_activities": [
+    "snowshoe"
+   ],
+   "avalanche_exposure": "simple",
+   "avalanche_source_url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche/echelle-ratings/eeta-ates-2/simple-1",
+   "winter_access_note": "Westbound access only: lot on the north side of the Trans-Canada Highway, 11 km east of Field.",
+   "winter_notes": "Rated Simple to the lake only: the narrow valley beyond has steep avalanche slopes.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails",
+   "winter_report_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/randonnee-hike/etat-sentiers-trail-conditions",
+   "review_flag": "trailhead and lake points from OSM creek/service road; check the route; ATES Simple: route line ends where the trail reaches the lake (3.0 km)",
+   "avalanche_source_quote": "Sherbrooke Lake (to lake only)"
+  },
+  {
+   "name": "Crean Lake Ski Trail",
+   "province_code": "SK",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Prince Albert National Park; park use fees apply.",
+   "winter_notes": "Groomer not named.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/ski",
+   "winter_report_url": "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/randonee-hiking/etat-sentiers-trail-conditions",
+   "review_flag": "trailhead: start of the OSM 'Crean Lake Trail'; the page doesn't name it"
+  },
+  {
+   "name": "Point Wolfe Road",
+   "province_code": "NB",
+   "winter_activities": [
+    "snowshoe",
+    "winter_hike"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "The road is a winter snowshoe and hiking route (not groomed).",
+   "winter_notes": "Not groomed.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/nb/fundy/activ/hiver-winter/sentiers-hiver-winter-trails",
+   "winter_report_url": "https://parks.canada.ca/pn-np/nb/fundy/visit/etat-sentiers-trail-conditions",
+   "review_flag": "start point: north end of the road; the page doesn't name a trailhead"
+  },
+  {
+   "name": "Shallow Bay Ski Trails",
+   "province_code": "NL",
+   "winter_activities": [
+    "xc_ski"
+   ],
+   "avalanche_exposure": "unknown",
+   "avalanche_source_url": null,
+   "winter_access_note": "Shallow Bay, near Cow Head. Season January to April. No dogs on groomed trails.",
+   "winter_notes": "6.8 km of single-track classic trails, groomed as weather permits by the park with the Gros Morne Co-operating Association. Flat and easy.",
+   "winter_route_ends": null,
+   "winter_source_url": "https://parks.canada.ca/pn-np/nl/grosmorne/activ/experiences/xcountryski",
+   "winter_report_url": null,
+   "review_flag": "route map: a trail network, no single line"
   }
  ]
 }

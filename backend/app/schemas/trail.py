@@ -141,6 +141,9 @@ class TrailListItemOut(TrailOut):
     # Set when only part of the trail is a winter route: where it ends. The
     # summer distance and gain then don't describe the winter outing.
     winter_route_ends: str | None = None
+    # The official winter page; cards link it when the park gives no usable distance.
+    winter_source_url: str | None = None
+
     # Dogs, from an official source (app/trail_dogs.py). A rule past its
     # expires_on reads "unknown" ("check the rules"), never "allowed".
     dog_policy: DogPolicy = "unknown"

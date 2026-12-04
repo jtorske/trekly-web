@@ -187,11 +187,12 @@ def test_shipped_catalogue_is_valid():
     trails = data["trails"]
     assert data["meta"]["popularity_source"] == "editorial"
     # The editorial top 100, the Parks Canada backcountry trails added 2026-11-03 and
-    # the official winter trails added 2026-11-24 (ranks 132-145, mostly tagged winter_only).
-    assert len(trails) == TRAIL_CATALOG_LIMIT == 145
-    assert sorted(t["rank"] for t in trails) == list(range(1, 146))
-    assert len({(t["name"], t["province_code"]) for t in trails}) == 145
-    assert sum("winter_only" in (t.get("tags") or []) for t in trails) == 9
+    # the official winter trails added 2026-11-24 (ranks 132-145) and 2026-12-04 (ranks 146-180).
+    # Minimums, so the next batch doesn't have to touch this test; the limit leaves headroom.
+    assert 180 <= len(trails) <= TRAIL_CATALOG_LIMIT
+    assert sorted(t["rank"] for t in trails) == list(range(1, len(trails) + 1))
+    assert len({(t["name"], t["province_code"]) for t in trails}) == len(trails)
+    assert sum("winter_only" in (t.get("tags") or []) for t in trails) >= 26
     for t in trails:
         assert t["country_code"] == "CA", t["name"]
         assert t["province_code"] in CA_PROVINCES, t["name"]

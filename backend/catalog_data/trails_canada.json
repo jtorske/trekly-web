@@ -5619,6 +5619,1569 @@
       "tags": [
         "winter_only"
       ]
+    },
+    {
+      "rank": 146,
+      "name": "Johnson Lake",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.199657,
+      "longitude": -115.489601,
+      "route_type": "loop",
+      "distance_km": 2.8,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A lakeshore loop with views of Cascade and Rundle mountains, close to Banff.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/13461323849",
+          "feature": "Johnson Lake (day-use stop)",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+          ],
+          "note": "the park's loop length (minimal elevation gain)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 147,
+      "name": "Surprise Corner to Hoodoos",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.167623,
+      "longitude": -115.559828,
+      "route_type": "out_and_back",
+      "distance_km": 9.6,
+      "max_elevation_m": null,
+      "elevation_gain_m": 115,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A sunny bench walk above the Bow River from Surprise Corner to the Hoodoos viewpoint.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/341211830",
+          "feature": "Surprise Corner",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+          ],
+          "note": "round trip: twice the park's 4.8 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 148,
+      "name": "Upper Stoney",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.203514,
+      "longitude": -115.597818,
+      "route_type": "loop",
+      "distance_km": 5.1,
+      "max_elevation_m": null,
+      "elevation_gain_m": 205,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A narrow forest loop from Mount Norquay up to the Stoney Lookout.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/120426357",
+          "feature": "Stoney Lookout Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+          ],
+          "note": "the park's loop length"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 149,
+      "name": "Sulphur Mountain",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.149525,
+      "longitude": -115.559437,
+      "route_type": "out_and_back",
+      "distance_km": 11.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 655,
+      "terrain_difficulty": "difficult",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "Switchbacks under the gondola to the summit ridge of Sulphur Mountain.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/24836629",
+          "feature": "Sulphur Mountain Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+          ],
+          "note": "round trip: twice the park's 5.5 km to the top of the gondola"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 150,
+      "name": "Stewart Canyon",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.248213,
+      "longitude": -115.496753,
+      "route_type": "out_and_back",
+      "distance_km": 3.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A short lakeshore walk from Lake Minnewanka to the bridge over Stewart Canyon.",
+      "verification": {
+        "coordinates": {
+          "osm": null,
+          "feature": "Lake Minnewanka Day-use Area (Minnewanka trail start)",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+          ],
+          "note": "round trip: twice the park's 1.5 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "ATES: Parks Canada rates 'Minnewanka lakeshore' Simple; Stewart Canyon is the first 1.5 km of that trail"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 151,
+      "name": "Sundance Canyon",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.168997,
+      "longitude": -115.592413,
+      "route_type": "out_and_back",
+      "distance_km": 9.5,
+      "max_elevation_m": null,
+      "elevation_gain_m": 155,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A paved valley walk from Cave and Basin, then a loop through Sundance Canyon.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/27454057",
+          "feature": "Sundance Trail at Cave and Basin",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+          ],
+          "note": "3.7 km one way plus the 2.1 km canyon loop, as published"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 152,
+      "name": "Cascade Valley",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.248213,
+      "longitude": -115.496753,
+      "route_type": "out_and_back",
+      "distance_km": 12.6,
+      "max_elevation_m": null,
+      "elevation_gain_m": 135,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "The old Cascade fire road, track-set for classic and skate skiing to the Cascade River bridge.",
+      "verification": {
+        "coordinates": {
+          "osm": null,
+          "feature": "Lake Minnewanka Day-use Area parking",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ],
+          "note": "round trip: twice the park's 6.3 km one way to the Cascade River bridge"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "ATES: Parks Canada rates 'Cascade Fire Road' Simple; the ski trail follows that road"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 153,
+      "name": "Goat Creek to Banff",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.062049,
+      "longitude": -115.420822,
+      "route_type": "point_to_point",
+      "distance_km": 19.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 435,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A classic one-way ski from Goat Creek near Canmore down the Spray River to Banff.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/380020943",
+          "feature": "Goat Creek trailhead",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ],
+          "note": "the park's 19 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 154,
+      "name": "Healy Creek",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.159008,
+      "longitude": -115.638201,
+      "route_type": "out_and_back",
+      "distance_km": 11.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 95,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A gentle ski trail along Healy Creek between the Sunshine road and Sundance Canyon.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/207132932",
+          "feature": "Healy Creek Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ],
+          "note": "round trip: twice the park's 5.5 km one way to the Sundance Canyon junction"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 155,
+      "name": "Tunnel Mountain Winter Trails",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.189245,
+      "longitude": -115.539773,
+      "route_type": "loop",
+      "distance_km": 8.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "Flat ski loops, one of them lit, through two closed campgrounds on Tunnel Mountain.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/24307840",
+          "feature": "Tunnel Mountain Trailer Court",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+          ],
+          "note": "the park's '8 km all loops' (a small network)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "route map: a loop network, no single line (like the other ski networks)"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 156,
+      "name": "Fairview Lookout",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.413518,
+      "longitude": -116.216026,
+      "route_type": "out_and_back",
+      "distance_km": 2.4,
+      "max_elevation_m": null,
+      "elevation_gain_m": 105,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A short, steep climb to a viewpoint over Lake Louise and the Chateau.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/66103457",
+          "feature": "Fairview Lookout trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise"
+          ],
+          "note": "round trip: twice the park's 1.2 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 157,
+      "name": "Tramline",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.428463,
+      "longitude": -116.189342,
+      "route_type": "out_and_back",
+      "distance_km": 9.6,
+      "max_elevation_m": null,
+      "elevation_gain_m": 235,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "The old tramway grade, climbing gently from the village to Lake Louise.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/445116422",
+          "feature": "Lake Louise Tram Line Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+          ],
+          "note": "round trip: twice the park's 4.8 km one way (historic route)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 158,
+      "name": "Bow River Loop (Lake Louise)",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.428439,
+      "longitude": -116.189397,
+      "route_type": "loop",
+      "distance_km": 7.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 30,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A flat loop along both banks of the Bow River in Lake Louise village.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/229826680",
+          "feature": "Bow River Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+          ],
+          "note": "the park's loop length"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "ATES: Parks Canada lists 'Bow Riverside loop' (Simple); same loop, slightly different name"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 159,
+      "name": "Pipestone Loop",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Banff National Park, AB",
+      "park_name": "Banff National Park",
+      "park_type": "national",
+      "latitude": 51.436653,
+      "longitude": -116.182742,
+      "route_type": "loop",
+      "distance_km": 13.3,
+      "max_elevation_m": null,
+      "elevation_gain_m": 190,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "Rolling single-track ski loops through the forest north of Lake Louise village.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/376437483",
+          "feature": "Pipestone Loop Trails",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+          ],
+          "note": "the park's loop length"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 160,
+      "name": "Pyramid Lake Trail",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.88297,
+      "longitude": -118.088124,
+      "route_type": "out_and_back",
+      "distance_km": 10.8,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A packed trail from Jasper townsite that climbs steadily to Pyramid Lake.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/231490688",
+          "feature": "Trail 2 Church Trail (town end)",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+          ],
+          "note": "the park's 10.8 km return"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "trailhead: the page doesn't name it; start point is the town end of the trail, check the route"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 161,
+      "name": "Lac Beauvert Loop",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.886939,
+      "longitude": -118.057352,
+      "route_type": "loop",
+      "distance_km": 3.5,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A flat winter walk around Lac Beauvert from Jasper Park Lodge.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/2122127088",
+          "feature": "Jasper Park Lodge",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+          ],
+          "note": "the park's loop length"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 162,
+      "name": "Mary Schäffer Loop",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.728576,
+      "longitude": -117.636048,
+      "route_type": "loop",
+      "distance_km": 2.9,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A short loop at Maligne Lake past the historic boathouse to a viewpoint down the lake.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/80509009",
+          "feature": "Mary Schäffer Loop",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+          ],
+          "note": "the winter walking page's 2.9 km loop (the snowshoe page says 3.2 km)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "distance: 2.9 km (winter walking) vs 3.2 km (snowshoe page)"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 163,
+      "name": "Athabasca Falls",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.665246,
+      "longitude": -117.88901,
+      "route_type": "out_and_back",
+      "distance_km": 0.5,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A short stroll to the frozen Athabasca Falls and its ice formations.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/2512249380",
+          "feature": "Athabasca Falls parking",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+          ],
+          "note": "the park's 0.5 km return"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 164,
+      "name": "Lower Sunwapta Falls",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.532379,
+      "longitude": -117.644855,
+      "route_type": "out_and_back",
+      "distance_km": 2.8,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "Down the Sunwapta River from the upper falls to the quieter lower falls.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/5158126523",
+          "feature": "Sunwapta Falls",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+          ],
+          "note": "the winter walking page's 2.8 km return (the snowshoe page says 2.6 km)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "ATES: Parks Canada lists 'Sunwapta Falls/Athabasca River' (Simple)",
+          "distance: 2.8 vs 2.6 km between pages"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 165,
+      "name": "Moab Lake Ski Trail",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.725231,
+      "longitude": -117.928521,
+      "route_type": "out_and_back",
+      "distance_km": 15.2,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "The closed Moab Lake Road, groomed for skate and classic skiing to a Moab Lake viewpoint.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/13799832747",
+          "feature": "Whirlpool winter hub",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/carteski-skimaps"
+          ],
+          "note": "the park's 15.2 km return to the Moab Lake viewpoint"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 166,
+      "name": "Virl, Dorothy and Christine Lakes",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Jasper National Park, AB",
+      "park_name": "Jasper National Park",
+      "park_type": "national",
+      "latitude": 52.868153,
+      "longitude": -118.253542,
+      "route_type": "out_and_back",
+      "distance_km": 8.6,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A forested snowshoe route to three small lakes west of Jasper.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/643262111",
+          "feature": "Dorothy and Christine Lakes Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/raquette-snowshoe"
+          ],
+          "note": "the park's 8.6 km return"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 167,
+      "name": "Elk Pass Snowshoe Trail",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Peter Lougheed Provincial Park, AB",
+      "park_name": "Peter Lougheed Provincial Park",
+      "park_type": "provincial",
+      "latitude": 50.616904,
+      "longitude": -115.112831,
+      "route_type": null,
+      "distance_km": null,
+      "max_elevation_m": null,
+      "elevation_gain_m": 210,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A designated snowshoe trail climbing gently from Elk Pass Day Use through the forest.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/239139911",
+          "feature": "Elk Pass Snowshoe Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/elk-pass-snowshoe/"
+          ]
+        },
+        "distance_km": null,
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "distance: '5.8 km' with no one-way/return; left null"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 168,
+      "name": "Hogarth Lakes Loop",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Peter Lougheed Provincial Park, AB",
+      "park_name": "Peter Lougheed Provincial Park",
+      "park_type": "provincial",
+      "latitude": 50.790774,
+      "longitude": -115.303622,
+      "route_type": "loop",
+      "distance_km": 3.9,
+      "max_elevation_m": null,
+      "elevation_gain_m": 30,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A flat snowshoe loop past the small Hogarth Lakes in the Spray Valley.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/262485800",
+          "feature": "Burstall Pass Parking",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/"
+          ],
+          "note": "Alberta Parks' 3.9 km loop"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "trailhead: Alberta Parks' page doesn't name it; OSM's Hogarth Lakes Loop starts at Burstall Pass Parking"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 169,
+      "name": "Penstock Loop",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Peter Lougheed Provincial Park, AB",
+      "park_name": "Peter Lougheed Provincial Park",
+      "park_type": "provincial",
+      "latitude": 50.70555,
+      "longitude": -115.13948,
+      "route_type": "loop",
+      "distance_km": 4.5,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A snowshoe loop near the Kananaskis Lakes with views of the Opal Range.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/24836213",
+          "feature": "Penstock Loop",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/penstock-loop-snowshoe/"
+          ],
+          "note": "Alberta Parks' 4.5 km (a loop by name)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 170,
+      "name": "Lower Lake Snowshoe Trail",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Peter Lougheed Provincial Park, AB",
+      "park_name": "Peter Lougheed Provincial Park",
+      "park_type": "provincial",
+      "latitude": 50.686897,
+      "longitude": -115.132239,
+      "route_type": "out_and_back",
+      "distance_km": 7.8,
+      "max_elevation_m": null,
+      "elevation_gain_m": 14,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A flat snowshoe route along the shore of Lower Kananaskis Lake.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/1900859748",
+          "feature": "Canyon day-use area",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/lower-lake-snowshoe/"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/lower-lake-snowshoe/"
+          ],
+          "note": "round trip: twice Alberta Parks' 3.9 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "route map: no matching path in OSM"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 171,
+      "name": "Pocaterra Ski Trail",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Peter Lougheed Provincial Park, AB",
+      "park_name": "Peter Lougheed Provincial Park",
+      "park_type": "provincial",
+      "latitude": 50.697944,
+      "longitude": -115.113497,
+      "route_type": "out_and_back",
+      "distance_km": 19.4,
+      "max_elevation_m": null,
+      "elevation_gain_m": 250,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A long, rolling groomed ski trail from the Pocaterra hut into Peter Lougheed Provincial Park.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/2149836363",
+          "feature": "Pocaterra Parking",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/pocaterra-winter/"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/pocaterra-winter/"
+          ],
+          "note": "round trip: twice Alberta Parks' 9.7 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 172,
+      "name": "Canmore Nordic Centre Ski Trails",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Canmore Nordic Centre Provincial Park, AB",
+      "park_name": "Canmore Nordic Centre Provincial Park",
+      "park_type": "provincial",
+      "latitude": 51.090022,
+      "longitude": -115.385161,
+      "route_type": null,
+      "distance_km": null,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "The 1988 Olympic Nordic venue's groomed classic and skate trails above Canmore.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/360559335",
+          "feature": "Canmore Nordic Centre Day Lodge",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": null,
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "route map: a trail network, no single line",
+          "fees: pass prices not stated on the pages read"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 173,
+      "name": "Fullerton Loop",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Bragg Creek Provincial Park, AB",
+      "park_name": "Bragg Creek Provincial Park",
+      "park_type": "provincial",
+      "latitude": 50.902172,
+      "longitude": -114.689617,
+      "route_type": "loop",
+      "distance_km": 6.8,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "temperate",
+      "description": "A forested winter-hiking loop with Elbow Valley views near Bragg Creek.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/270032919",
+          "feature": "Fullerton Trailhead",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/west-bragg-creek/"
+          ],
+          "note": "Alberta Parks' 6.8 km (4.0 km loop plus access)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "park: trail report says Bragg Creek area / Elbow Valley; park name to confirm"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 174,
+      "name": "Cameron Ski Trail",
+      "country_code": "CA",
+      "province_code": "AB",
+      "region": "Waterton Lakes National Park, AB",
+      "park_name": "Waterton Lakes National Park",
+      "park_type": "national",
+      "latitude": 49.040789,
+      "longitude": -114.033473,
+      "route_type": "out_and_back",
+      "distance_km": 5.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A track-set ski along the upper Akamina Parkway to Cameron Lake.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/570150127",
+          "feature": "Akamina Parkway near Little Prairie",
+          "role": "start",
+          "estimated": true,
+          "note": "Little Prairie isn't mapped in OSM; the start is an estimate placed on the Akamina Parkway"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/ab/waterton/activ/experiences/hiver-winter"
+          ],
+          "note": "the park's 5 km round trip"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "trailhead: estimated (Little Prairie not mapped), on the Akamina Parkway"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 175,
+      "name": "Yoho Valley Road",
+      "country_code": "CA",
+      "province_code": "BC",
+      "region": "Yoho National Park, BC",
+      "park_name": "Yoho National Park",
+      "park_type": "national",
+      "latitude": 51.416813,
+      "longitude": -116.450889,
+      "route_type": "out_and_back",
+      "distance_km": 9.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 180,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "The closed Yoho Valley Road, groomed for skiing up the Kicking Horse valley.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/30627225",
+          "feature": "Yoho Valley Road winter parking",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+          ],
+          "note": "round trip: twice the park's 4.5 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 176,
+      "name": "Kicking Horse Fire Road",
+      "country_code": "CA",
+      "province_code": "BC",
+      "region": "Yoho National Park, BC",
+      "park_name": "Yoho National Park",
+      "park_type": "national",
+      "latitude": 51.381808,
+      "longitude": -116.530241,
+      "route_type": "out_and_back",
+      "distance_km": 14.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 60,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A gentle ski down the Kicking Horse fire road from Natural Bridge.",
+      "verification": {
+        "coordinates": {
+          "osm": "node/1783220701",
+          "feature": "Natural Bridge",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+          ],
+          "note": "round trip: twice the park's 7 km to the end (3.8 km to the rest area)"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "ATES: Parks Canada lists 'Kicking Horse trail' (Simple); same route by another name"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 177,
+      "name": "Sherbrooke Lake",
+      "country_code": "CA",
+      "province_code": "BC",
+      "region": "Yoho National Park, BC",
+      "park_name": "Yoho National Park",
+      "park_type": "national",
+      "latitude": 51.440137,
+      "longitude": -116.355775,
+      "route_type": "out_and_back",
+      "distance_km": 6.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": 255,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "alpine",
+      "description": "A steady snowshoe climb through forest to Sherbrooke Lake near the Great Divide.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/317461154",
+          "feature": "Sherbrooke Creek service road (trailhead)",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+          ]
+        },
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+          ],
+          "note": "round trip: twice the park's 3 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "trailhead and lake points from OSM creek/service road; check the route"
+        ]
+      },
+      "tags": []
+    },
+    {
+      "rank": 178,
+      "name": "Crean Lake Ski Trail",
+      "country_code": "CA",
+      "province_code": "SK",
+      "region": "Prince Albert National Park, SK",
+      "park_name": "Prince Albert National Park",
+      "park_type": "national",
+      "latitude": 53.978043,
+      "longitude": -106.155656,
+      "route_type": "out_and_back",
+      "distance_km": 19.0,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "moderate",
+      "typical_duration_nights": 0,
+      "climate_zone": "temperate",
+      "description": "A long out-and-back ski through boreal forest to Crean Lake.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/1453455488",
+          "feature": "Crean Lake Trail",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/ski"
+          ],
+          "note": "the park's 19 km return"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "trailhead: start of the OSM 'Crean Lake Trail'; the page doesn't name it"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 179,
+      "name": "Point Wolfe Road",
+      "country_code": "CA",
+      "province_code": "NB",
+      "region": "Fundy National Park, NB",
+      "park_name": "Fundy National Park",
+      "park_type": "national",
+      "latitude": 45.591437,
+      "longitude": -64.956694,
+      "route_type": "out_and_back",
+      "distance_km": 14.6,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "coastal_temperate",
+      "description": "The quiet winter road to Point Wolfe, a snowshoe and walking route through Fundy's forest.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/148160071",
+          "feature": "Point Wolfe Road",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": {
+          "source": "published",
+          "sources": [
+            "https://parks.canada.ca/pn-np/nb/fundy/activ/hiver-winter/sentiers-hiver-winter-trails"
+          ],
+          "note": "round trip: twice the park's 7.3 km one way"
+        },
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "start point: north end of the road; the page doesn't name a trailhead"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
+    },
+    {
+      "rank": 180,
+      "name": "Shallow Bay Ski Trails",
+      "country_code": "CA",
+      "province_code": "NL",
+      "region": "Gros Morne National Park, NL",
+      "park_name": "Gros Morne National Park",
+      "park_type": "national",
+      "latitude": 49.936339,
+      "longitude": -57.763594,
+      "route_type": null,
+      "distance_km": null,
+      "max_elevation_m": null,
+      "elevation_gain_m": null,
+      "terrain_difficulty": "easy",
+      "typical_duration_nights": 0,
+      "climate_zone": "coastal_temperate",
+      "description": "Flat single-track classic ski loops by the sea at Shallow Bay near Cow Head.",
+      "verification": {
+        "coordinates": {
+          "osm": "way/1093789912",
+          "feature": "Shallow Bay Campground",
+          "role": "start"
+        },
+        "province": true,
+        "max_elevation_m": null,
+        "elevation_gain_m": null,
+        "distance_km": null,
+        "added": "2026-12-04, official winter trails batch 2 (pending approval)",
+        "flags": [
+          "max_elevation_m: not sourced yet",
+          "route map: a trail network, no single line"
+        ]
+      },
+      "tags": [
+        "winter_only"
+      ]
     }
   ]
 }

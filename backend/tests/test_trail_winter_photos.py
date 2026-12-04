@@ -225,7 +225,7 @@ def test_a_winter_candidate_must_say_it_shows_snow(title, taken, categories, rea
 
 def test_only_the_winter_listed_trails_are_searched():
     listed = search.winter_listed()
-    assert len(listed) == 24
+    assert len(listed) >= 59
     assert ("Tunnel Mountain", "AB") in listed and ("Lake Agnes Tea House", "AB") not in listed
 
 

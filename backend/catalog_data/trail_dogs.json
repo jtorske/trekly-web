@@ -828,6 +828,220 @@
       "dog_policy_source_url": "https://parks.canada.ca/pn-np/bc/revelstoke/visit/chiens-dogs",
       "dog_policy_note": "No dogs above Columbia Viewpoint (12 km), year-round.",
       "checked_on": "2026-11-24"
+    },
+    {
+      "name": "Johnson Lake",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/securite-safety/regles-rules",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Surprise Corner to Hoodoos",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/securite-safety/regles-rules",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Upper Stoney",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/securite-safety/regles-rules",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Sulphur Mountain",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/securite-safety/regles-rules",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Stewart Canyon",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/securite-safety/regles-rules",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Sundance Canyon",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/securite-safety/regles-rules",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Cascade Valley",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on Banff ski trails in winter."
+    },
+    {
+      "name": "Goat Creek to Banff",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on Banff ski trails in winter."
+    },
+    {
+      "name": "Healy Creek",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on Banff ski trails in winter."
+    },
+    {
+      "name": "Tunnel Mountain Winter Trails",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on Banff ski trails in winter."
+    },
+    {
+      "name": "Fairview Lookout",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Tramline",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on the Tramline in winter."
+    },
+    {
+      "name": "Bow River Loop (Lake Louise)",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Pyramid Lake Trail",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/sentiers-etiquette-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Lac Beauvert Loop",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/sentiers-etiquette-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Mary Schäffer Loop",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/sentiers-etiquette-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Athabasca Falls",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/sentiers-etiquette-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Lower Sunwapta Falls",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/sentiers-etiquette-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Virl, Dorothy and Christine Lakes",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/sentiers-etiquette-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Elk Pass Snowshoe Trail",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on the Elk Pass Snowshoe Trail."
+    },
+    {
+      "name": "Pocaterra Ski Trail",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on Peter Lougheed's groomed ski trails."
+    },
+    {
+      "name": "Canmore Nordic Centre Ski Trails",
+      "province_code": "AB",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/activities-events/winter-activities/",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on the Canmore Nordic Centre's groomed ski trails."
+    },
+    {
+      "name": "Fullerton Loop",
+      "province_code": "AB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/west-bragg-creek/",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Yoho Valley Road",
+      "province_code": "BC",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on track-set portions in winter."
+    },
+    {
+      "name": "Kicking Horse Fire Road",
+      "province_code": "BC",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on track-set portions in winter."
+    },
+    {
+      "name": "Sherbrooke Lake",
+      "province_code": "BC",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Crean Lake Ski Trail",
+      "province_code": "SK",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/activites_hivernales-winter_activities",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Point Wolfe Road",
+      "province_code": "NB",
+      "dog_policy": "on_leash",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/nb/fundy/activ/hiver-winter/sentiers-hiver-winter-trails",
+      "checked_on": "2026-12-03"
+    },
+    {
+      "name": "Shallow Bay Ski Trails",
+      "province_code": "NL",
+      "dog_policy": "not_allowed",
+      "dog_policy_source_url": "https://parks.canada.ca/pn-np/nl/grosmorne/activ/experiences/xcountryski",
+      "checked_on": "2026-12-03",
+      "dog_policy_note": "No dogs on groomed ski trails."
     }
   ]
 }

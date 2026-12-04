@@ -3364,5 +3364,810 @@
     "url": "https://parks.canada.ca/pn-np/bc/revelstoke/activ/hiver-winter"
    }
   }
+ },
+ "johnson-lake-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.199657,
+    -115.489601
+   ],
+   [
+    51.19673,
+    -115.480194
+   ],
+   [
+    51.199657,
+    -115.489601
+   ]
+  ],
+  "line": "loop",
+  "published": {
+   "distance_km": {
+    "value": 2.8,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   }
+  }
+ },
+ "surprise-corner-to-hoodoos-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.167138,
+    -115.558926
+   ],
+   [
+    51.1896,
+    -115.532316
+   ],
+   [
+    51.1879,
+    -115.517713
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Surprise Corner to Hoodoos",
+   "Hoodoos",
+   "Hoodoos Interpretive Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 9.6,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   },
+   "elevation_gain_m": {
+    "value": 115,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   }
+  }
+ },
+ "upper-stoney-ab": {
+  "published": {
+   "distance_km": {
+    "value": 5.1,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   },
+   "elevation_gain_m": {
+    "value": 205,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/banff"
+   }
+  },
+  "note": "only the Stoney Lookout spur is mapped in OpenStreetMap, not the 5.1 km loop"
+ },
+ "sulphur-mountain-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.149525,
+    -115.559437
+   ],
+   [
+    51.144328,
+    -115.574911
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Sulphur Moutain Trail",
+   "Sulphur Mountain Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 11.0,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   },
+   "elevation_gain_m": {
+    "value": 655,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   }
+  }
+ },
+ "stewart-canyon-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.248213,
+    -115.496753
+   ],
+   [
+    51.259669,
+    -115.494433
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Minnewanka Trail",
+   "Minnewanka Tr",
+   "Stewart Canyon"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 3.0,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   }
+  }
+ },
+ "sundance-canyon-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.168997,
+    -115.592413
+   ],
+   [
+    51.154113,
+    -115.61499
+   ],
+   [
+    51.149229,
+    -115.609812
+   ],
+   [
+    51.154113,
+    -115.61499
+   ],
+   [
+    51.168997,
+    -115.592413
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Sundance Trail",
+   "Sundance Canyon Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 9.5,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   },
+   "elevation_gain_m": {
+    "value": 155,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/marchehiver-winterwalking/banff"
+   }
+  }
+ },
+ "cascade-valley-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.248213,
+    -115.496753
+   ],
+   [
+    51.287295,
+    -115.533464
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Cascade Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 12.6,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   },
+   "elevation_gain_m": {
+    "value": 135,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   }
+  }
+ },
+ "goat-creek-to-banff-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.062049,
+    -115.420822
+   ],
+   [
+    51.095119,
+    -115.491831
+   ],
+   [
+    51.160959,
+    -115.559827
+   ]
+  ],
+  "line": "point_to_point",
+  "prefer_names": [
+   "Goat Creek Trail (TCT)",
+   "Goat Creek Tr (TCT)",
+   "Spray River West",
+   "Spray River West Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 19.0,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   },
+   "route_type": {
+    "value": "point_to_point",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   },
+   "elevation_gain_m": {
+    "value": 435,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   }
+  }
+ },
+ "healy-creek-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.153881,
+    -115.683026
+   ],
+   [
+    51.154254,
+    -115.615231
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Healy Creek Trail",
+   "Sundance Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 11.0,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   },
+   "elevation_gain_m": {
+    "value": 95,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/banff"
+   }
+  }
+ },
+ "fairview-lookout-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.41732,
+    -116.216375
+   ],
+   [
+    51.413518,
+    -116.216026
+   ],
+   [
+    51.410083,
+    -116.221844
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Fairview Lookout"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 2.4,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise"
+   },
+   "elevation_gain_m": {
+    "value": 105,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/raquette-snowshoeing/lakelouise"
+   }
+  }
+ },
+ "tramline-ab": {
+  "method": null,
+  "note": "OSM's Tram Line pieces don't join up between the village and the lake (best route 7.6 of 9.6 km)",
+  "published": {
+   "distance_km": {
+    "value": 9.6,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   },
+   "elevation_gain_m": {
+    "value": 235,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   }
+  }
+ },
+ "bow-river-loop-lake-louise-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.428439,
+    -116.189397
+   ],
+   [
+    51.415525,
+    -116.173969
+   ],
+   [
+    51.40462,
+    -116.168149
+   ],
+   [
+    51.411499,
+    -116.175922
+   ],
+   [
+    51.428439,
+    -116.189397
+   ]
+  ],
+  "line": "loop",
+  "prefer_names": [
+   "Bow River Trail"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 7.0,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   },
+   "elevation_gain_m": {
+    "value": 30,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   }
+  }
+ },
+ "pipestone-loop-ab": {
+  "method": "named",
+  "names": [
+   "Pipestone Loop Trails"
+  ],
+  "line": "loop",
+  "from": [
+   51.436653,
+   -116.182742
+  ],
+  "published": {
+   "distance_km": {
+    "value": 13.3,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   },
+   "elevation_gain_m": {
+    "value": 190,
+    "url": "https://parks.canada.ca/pn-np/ab/banff/activ/skidefond-xcski/lakelouise"
+   }
+  }
+ },
+ "pyramid-lake-trail-ab": {
+  "method": null,
+  "note": "the park doesn't name the town trailhead; OSM routes give 8.5 of 10.8 km",
+  "published": {
+   "distance_km": {
+    "value": 10.8,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   }
+  }
+ },
+ "lac-beauvert-loop-ab": {
+  "method": null,
+  "note": "the lakeshore loop isn't one mapped path in OSM (best route 4.6 of 3.5 km)",
+  "published": {
+   "distance_km": {
+    "value": 3.5,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   }
+  }
+ },
+ "mary-schaffer-loop-ab": {
+  "method": "named",
+  "names": [
+   "Mary Schäffer Loop",
+   "Mary Schaffer Loop"
+  ],
+  "line": "loop",
+  "from": [
+   52.728576,
+   -117.636048
+  ],
+  "published": {
+   "distance_km": {
+    "value": 2.9,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   }
+  }
+ },
+ "athabasca-falls-ab": {
+  "method": null,
+  "note": "the short falls walkways aren't mapped as one route (1.4 vs 0.5 km)",
+  "published": {
+   "distance_km": {
+    "value": 0.5,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   }
+  }
+ },
+ "lower-sunwapta-falls-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    52.532379,
+    -117.644855
+   ],
+   [
+    52.524907,
+    -117.656588
+   ]
+  ],
+  "line": "out_and_back",
+  "published": {
+   "distance_km": {
+    "value": 2.8,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/randohiver-winterwalk"
+   }
+  }
+ },
+ "moab-lake-ski-trail-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    52.725231,
+    -117.928521
+   ],
+   [
+    52.669476,
+    -117.954523
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Moab Lake Road"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 15.2,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/carteski-skimaps"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/carteski-skimaps"
+   }
+  }
+ },
+ "virl-dorothy-and-christine-lakes-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    52.868153,
+    -118.253542
+   ],
+   [
+    52.879825,
+    -118.237088
+   ],
+   [
+    52.884494,
+    -118.239643
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Dorothy and Christine Lakes Trail",
+   "Virl Lake 60a"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 8.6,
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/raquette-snowshoe"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/jasper/activ/experience/hiver-winter/raquette-snowshoe"
+   }
+  }
+ },
+ "elk-pass-snowshoe-trail-ab": {
+  "method": null,
+  "note": "Alberta Parks gives 5.8 km without one-way/return; OSM's named trail is 1.5 km",
+  "published": {
+   "elevation_gain_m": {
+    "value": 210,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/elk-pass-snowshoe/"
+   }
+  }
+ },
+ "hogarth-lakes-loop-ab": {
+  "method": "waypoints",
+  "line": "loop",
+  "published": {
+   "distance_km": {
+    "value": 3.9,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/"
+   },
+   "elevation_gain_m": {
+    "value": 30,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/hogarth-lakes-loop-snowshoe/"
+   }
+  },
+  "waypoints": [
+   [
+    50.790345,
+    -115.305187
+   ],
+   [
+    50.79876,
+    -115.32186
+   ],
+   [
+    50.78836,
+    -115.30685
+   ],
+   [
+    50.790345,
+    -115.305187
+   ]
+  ],
+  "prefer_names": [
+   "Hogarth Lakes Loop"
+  ]
+ },
+ "penstock-loop-ab": {
+  "method": "named",
+  "names": [
+   "Penstock Loop"
+  ],
+  "line": "loop",
+  "from": [
+   50.70555,
+   -115.13948
+  ],
+  "published": {
+   "distance_km": {
+    "value": 4.5,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/penstock-loop-snowshoe/"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/penstock-loop-snowshoe/"
+   }
+  }
+ },
+ "lower-lake-snowshoe-trail-ab": {
+  "method": null,
+  "note": "the Lower Lake snowshoe trail isn't mapped in OpenStreetMap"
+ },
+ "pocaterra-ski-trail-ab": {
+  "method": null,
+  "note": "OSM maps only pieces of the Pocaterra ski trail (13.4 of 19.4 km)",
+  "published": {
+   "distance_km": {
+    "value": 19.4,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/pocaterra-winter/"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/pocaterra-winter/"
+   },
+   "elevation_gain_m": {
+    "value": 250,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/peter-lougheed/pocaterra-winter/"
+   }
+  }
+ },
+ "fullerton-loop-ab": {
+  "method": null,
+  "note": "OSM names only 0.4 km of the Fullerton Loop",
+  "published": {
+   "distance_km": {
+    "value": 6.8,
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/west-bragg-creek/"
+   },
+   "route_type": {
+    "value": "loop",
+    "url": "https://www.albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/trail-reports/west-bragg-creek/"
+   }
+  }
+ },
+ "cameron-ski-trail-ab": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    49.040789,
+    -114.033473
+   ],
+   [
+    49.021251,
+    -114.045928
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Akamina Parkway"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 5.0,
+    "url": "https://parks.canada.ca/pn-np/ab/waterton/activ/experiences/hiver-winter"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/ab/waterton/activ/experiences/hiver-winter"
+   }
+  }
+ },
+ "yoho-valley-road-bc": {
+  "method": null,
+  "note": "the park doesn't say where the 4.5 km ski trail ends (OSM road gives 10.4 of 9.0 km)",
+  "published": {
+   "distance_km": {
+    "value": 9.0,
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   },
+   "elevation_gain_m": {
+    "value": 180,
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   }
+  }
+ },
+ "kicking-horse-fire-road-bc": {
+  "method": null,
+  "note": "OSM's Kicking Horse Trail is shorter than the park's 7 km one way",
+  "published": {
+   "distance_km": {
+    "value": 14.0,
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   },
+   "elevation_gain_m": {
+    "value": 60,
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   }
+  }
+ },
+ "sherbrooke-lake-bc": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    51.440137,
+    -116.355775
+   ],
+   [
+    51.453325,
+    -116.38328
+   ]
+  ],
+  "line": "out_and_back",
+  "published": {
+   "distance_km": {
+    "value": 6.0,
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   },
+   "elevation_gain_m": {
+    "value": 255,
+    "url": "https://parks.canada.ca/pn-np/bc/yoho/activ/pistesdhiver-wintertrails"
+   }
+  },
+  "prefer_ways": [
+   264650697,
+   542329596
+  ]
+ },
+ "crean-lake-ski-trail-sk": {
+  "method": "named",
+  "names": [
+   "Crean Lake Trail"
+  ],
+  "line": "out_and_back",
+  "from": [
+   53.978043,
+   -106.155656
+  ],
+  "published": {
+   "distance_km": {
+    "value": 19.0,
+    "url": "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/ski"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/sk/princealbert/activ/experiences/ski"
+   }
+  }
+ },
+ "point-wolfe-road-nb": {
+  "method": "waypoints",
+  "waypoints": [
+   [
+    45.591437,
+    -64.956694
+   ],
+   [
+    45.55061,
+    -65.01296
+   ]
+  ],
+  "line": "out_and_back",
+  "prefer_names": [
+   "Point Wolfe Road"
+  ],
+  "published": {
+   "distance_km": {
+    "value": 14.6,
+    "url": "https://parks.canada.ca/pn-np/nb/fundy/activ/hiver-winter/sentiers-hiver-winter-trails"
+   },
+   "route_type": {
+    "value": "out_and_back",
+    "url": "https://parks.canada.ca/pn-np/nb/fundy/activ/hiver-winter/sentiers-hiver-winter-trails"
+   }
+  }
  }
 }
