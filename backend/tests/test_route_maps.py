@@ -117,3 +117,62 @@ def test_only_validated_routes_are_drawable(tmp_path):
     drawable = maps.drawable_routes(path)
     assert [t["key"] for t in drawable] == ["ok"]
     assert drawable[0]["route"]["line"][0] == [51.0, -116.0]
+
+
+class _Storage:
+    def __init__(self):
+        self.uploaded = []
+
+    def upload(self, path, data, upsert=False):
+        self.uploaded.append(path)
+
+
+def test_winter_only_upload_adds_winter_copies_and_changes_nothing_else(session_factory, tmp_path):
+    session = session_factory()
+    a = Trail(name="A", region="R, AB", country_code="CA", province_code="AB", terrain_difficulty="easy")
+    b = Trail(name="B", region="R, AB", country_code="CA", province_code="AB", terrain_difficulty="easy")
+    c = Trail(name="C", region="R, AB", country_code="CA", province_code="AB", terrain_difficulty="easy")
+    session.add_all([a, b, c])
+    session.flush()
+    for t in (a, b, c):
+        session.add(TrailRouteMap(trail_id=t.id, hero_path=f"{t.id}/route-map-aaaaaaaaaaaa-hero.webp",
+                                  thumb_path=f"{t.id}/route-map-aaaaaaaaaaaa-thumb.webp", hero_width=1600,
+                                  hero_height=1000, route_hash="aaaaaaaaaaaa"))
+    session.commit()
+    for v in ("hero", "medium", "thumb"):
+        (tmp_path / f"a-winter-{v}.webp").write_bytes(b"x")
+    winter = {v: f"a-winter-{v}.webp" for v in ("hero", "medium", "thumb")}
+    manifest = {
+        "a": {"name": "A", "province_code": "AB", "hash": "aaaaaaaaaaaa", "winter": winter},
+        "b": {"name": "B", "province_code": "AB", "hash": "bbbbbbbbbbbb", "winter": winter},  # redrawn: needs a full upload
+        # C isn't in this (partial) manifest: a normal upload would take its map down; this one mustn't.
+    }
+    storage = _Storage()
+    assert maps.winter_only_upload(session, storage, tmp_path, manifest, dry_run=False) == 0
+    rows = {r.trail_id: r for r in session.query(TrailRouteMap).all()}
+    assert len(rows) == 3
+    assert rows[a.id].has_winter and not rows[b.id].has_winter and not rows[c.id].has_winter
+    assert rows[b.id].route_hash == "aaaaaaaaaaaa"
+    assert sorted(storage.uploaded) == sorted(maps.winter_paths(rows[a.id].hero_path).values())
+    assert all("-winter-" in path for path in storage.uploaded)
+    session.close()
+
+
+def test_the_api_offers_winter_map_urls_only_when_drawn():
+    from app.schemas.trail import TrailRouteMapOut
+
+    row = TrailRouteMap(trail_id=uuid.uuid4(), hero_path="t/route-map-aaaaaaaaaaaa-hero.webp",
+                        thumb_path="t/route-map-aaaaaaaaaaaa-thumb.webp", hero_width=1600, hero_height=1000,
+                        route_hash="aaaaaaaaaaaa", has_winter=False)
+    assert TrailRouteMapOut.model_validate(row).winter_hero_url is None
+    row.has_winter = True
+    out = TrailRouteMapOut.model_validate(row)
+    assert out.winter_hero_url.endswith("t/route-map-aaaaaaaaaaaa-winter-hero.webp")
+    assert out.winter_medium_url.endswith("-winter-medium.webp")
+    assert out.winter_thumb_url.endswith("-winter-thumb.webp")
+
+
+def test_the_winter_style_is_the_theme_navy_with_a_white_route():
+    pal = maps.PALETTES["winter"]
+    assert pal["paper"] == (15, 29, 51) and pal["core"] == (238, 243, 248) and pal["peak"] == (240, 138, 60)
+    assert pal["minor_a"] == 0.11

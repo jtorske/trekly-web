@@ -1,4 +1,4 @@
-import type { RouteSource, TrailPhoto } from "./trailsApi";
+import type { RouteSource, TrailPhoto, TrailRouteMap } from "./trailsApi";
 
 export type PhotoCredit = {
   /**
@@ -30,7 +30,9 @@ function safeHref(url: string | null): string | null {
 export function photoCredit(photo: TrailPhoto, place?: string | null): PhotoCredit {
   const name = photo.photographer.trim();
   const who = photo.license ? `${name}, ${photo.license}` : name;
-  const where = photo.scope === "park" && place?.trim() ? `${place.trim()} · ` : "";
+  // A caption says what a winter photo shows ("Lake Louise in winter"); else a park photo names the park.
+  const caption = photo.caption?.trim();
+  const where = caption ? `${caption} · ` : photo.scope === "park" && place?.trim() ? `${place.trim()} · ` : "";
   return {
     text: `Photo: ${where}${who}`,
     href: safeHref(photo.source_url),
@@ -72,15 +74,45 @@ export function routeMapCredit(source: RouteSource | null | undefined): { text: 
   };
 }
 
+type SeasonImages = {
+  photo?: TrailPhoto | null;
+  winter_photo?: TrailPhoto | null;
+  route_map?: TrailRouteMap | null;
+  winter_activities?: readonly string[] | null;
+};
+
+/** Listed for winter use: winter mode never shows it in a summer photo. */
+export function isWinterListed(trail: { winter_activities?: readonly string[] | null }): boolean {
+  return (trail.winter_activities?.length ?? 0) > 0;
+}
+
 /**
- * The photo to show for the season mode: in winter, the trail's approved
- * winter photo, else its normal photo; in summer, always the normal photo.
+ * The photo to show for the season mode. Summer: the normal photo. Winter:
+ * a winter-listed trail shows its approved winter photo or nothing (then its
+ * winter route map, else the topo), never a summer photo; any other trail
+ * (an off-season one listed after the winter trails) keeps its normal photo.
  */
-export function seasonPhoto(
-  trail: { photo?: TrailPhoto | null; winter_photo?: TrailPhoto | null },
-  winter: boolean,
-): TrailPhoto | null {
-  return (winter ? trail.winter_photo : null) ?? trail.photo ?? null;
+export function seasonPhoto(trail: SeasonImages, winter: boolean): TrailPhoto | null {
+  if (!winter) return trail.photo ?? null;
+  if (isWinterListed(trail)) return trail.winter_photo ?? null;
+  return trail.winter_photo ?? trail.photo ?? null;
+}
+
+/**
+ * The route map to show for the season mode: in winter, a winter-listed
+ * trail gets the map's winter-styled copy (navy, white route) or no map at
+ * all (the topo, which the winter theme colours); otherwise the normal map.
+ */
+export function seasonRouteMap(trail: SeasonImages, winter: boolean): TrailRouteMap | null {
+  const map = trail.route_map ?? null;
+  if (!map || !winter || !isWinterListed(trail)) return map;
+  if (!map.winter_hero_url || !map.winter_thumb_url) return null;
+  return {
+    ...map,
+    hero_url: map.winter_hero_url,
+    thumb_url: map.winter_thumb_url,
+    medium_url: map.winter_medium_url ?? null,
+  };
 }
 
 /** Where the photo credit's park comes from: the park, else the region ("Kananaskis, AB"). */
@@ -99,9 +131,12 @@ export function trailImageAlt(
   /** The park (or region): "Lake Agnes Tea House, Banff National Park: the trail". */
   place?: string | null,
   winter = false,
+  /** A winter photo's caption, what it shows: "Lake Louise in winter". */
+  caption?: string | null,
 ): string {
   const where = place && place !== name ? `${name}, ${place}` : name;
   if (kind === "map") return `Route map of ${where}`;
+  if (caption?.trim()) return place ? `${where}: ${caption.trim()}` : caption.trim();
   const season = winter ? " in winter" : "";
   if (!place) {
     if (scope === "park") return `Scenery in the park around ${name}${season}`;

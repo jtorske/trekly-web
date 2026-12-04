@@ -96,10 +96,11 @@ export default async function TrailPage({ params, searchParams }: Props) {
   }
 
   const save = typeof query.save === "string" ? query.save : null;
-  // Only a trail with a winter photo needs the season up front: the first HTML
-  // then has the right hero instead of swapping it once the season loads.
+  // A trail whose hero differs in winter (a winter photo, or a winter-listed
+  // trail that never shows its summer photo then) needs the season up front:
+  // the first HTML then has the right hero instead of swapping it later.
   const [season, catalog] = await Promise.all([
-    trail.winter_photo ? getSeasonOnServer() : Promise.resolve(null),
+    trail.winter_photo || trail.winter_activities?.length ? getSeasonOnServer() : Promise.resolve(null),
     // For the intro's park rank and the nearby trails; the page works without it.
     getCatalogOrNull(),
   ]);

@@ -11,7 +11,7 @@ import ReadinessCard from "@/components/guide/ReadinessCard";
 import PlanActions from "@/components/guide/PlanActions";
 import ui from "@/components/ui.module.css";
 import TrailPhoto, { PhotoCredit } from "@/components/TrailPhoto";
-import { creditPlace, seasonPhoto, shownTrailImage, type ShownTrailImage } from "@/lib/trailPhoto";
+import { creditPlace, seasonPhoto, seasonRouteMap, shownTrailImage, type ShownTrailImage } from "@/lib/trailPhoto";
 import { useHikeLogs } from "@/lib/useHikeLogs";
 import { useSavedTrails } from "@/lib/useSavedTrails";
 import { TERRAIN_LABELS } from "@/lib/terrain";
@@ -130,8 +130,9 @@ function TrailView({
   // A partial winter route: the summer figures would describe the wrong outing.
   const winterRouteOnly = hideSummerStats(trail, winter);
   // The route map shows the summer route, so it isn't the hero then either.
-  const heroMap = winterRouteOnly ? null : trail.route_map;
-  // Winter mode shows the trail's snow photo when one is approved; summer never does.
+  // In winter mode a winter-listed trail gets the map's winter-styled copy.
+  const heroMap = winterRouteOnly ? null : seasonRouteMap(trail, winter);
+  // Winter mode shows the trail's snow photo when one is approved, never a summer photo; summer never shows it.
   const seasonal = seasonPhoto(trail, winter);
   // What the hero actually shows (a photo can fail to load): the credit follows it.
   const [heroShown, setHeroShown] = useState<ShownTrailImage>(() =>

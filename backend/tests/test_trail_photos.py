@@ -562,6 +562,8 @@ def test_trails_carry_their_route_map(client, setup, session_factory):
         "hero_url": f"https://test-project.supabase.co/storage/v1/object/public/trail-photos/{setup['joffre']}/route-map-0123456789ab-hero.webp",
         "thumb_url": f"https://test-project.supabase.co/storage/v1/object/public/trail-photos/{setup['joffre']}/route-map-0123456789ab-thumb.webp",
         "medium_url": f"https://test-project.supabase.co/storage/v1/object/public/trail-photos/{setup['joffre']}/route-map-0123456789ab-medium.webp",
+        # No winter-styled copy drawn for it.
+        "winter_hero_url": None, "winter_medium_url": None, "winter_thumb_url": None,
         "width": 1600, "height": 1000,
     }
     listed = {t["id"]: t for t in client.get("/api/trails").json()}

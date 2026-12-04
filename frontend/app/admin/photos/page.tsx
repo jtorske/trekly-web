@@ -8,7 +8,7 @@ import { creditPlace } from "@/lib/trailPhoto";
 import ui from "@/components/ui.module.css";
 import { ApiError } from "@/lib/api";
 import { pageOf } from "@/lib/paging";
-import { hasNewCandidates, hasNoCandidates, isWinterSlot, moveActive, reviewShortcut } from "@/lib/photoReview";
+import { hasNewCandidates, hasNoCandidates, isWinterSlot, moveActive, reviewShortcut, takenLabel } from "@/lib/photoReview";
 import { formatDistance } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
 import { PHOTO_ACCEPT, PHOTO_HINT, PREPARING_PHOTO, photoProblemMessage } from "@/lib/photoPrep";
@@ -95,6 +95,7 @@ function CandidateOption({
       </span>
       {/* "Names Brazeau Lake" / "Park: names Mount Edith Cavell"; distances show below in the viewer's units. */}
       {candidate.match && !/^\d/.test(candidate.match) && <span className={styles.match}>{matchLine(candidate.match)}</span>}
+      {candidate.caption && <span className={styles.match}>Captioned “{candidate.caption}”</span>}
       <span className={styles.optionTitle}>{candidate.title}</span>
       <span className={styles.optionMeta}>
         {candidate.photographer} · {candidate.license}
@@ -103,11 +104,13 @@ function CandidateOption({
       <span className={styles.optionMeta}>
         {candidate.width}×{candidate.height}px
         {candidate.distance_m != null && ` · ${formatDistance(candidate.distance_m / 1000, units)} ${from}`}
+        {candidate.winter_evidence !== undefined && ` · ${takenLabel(candidate.taken_on)}`}
         {" · "}
         <a href={candidate.source_url} target="_blank" rel="noopener noreferrer">
           Source
         </a>
       </span>
+      {candidate.winter_evidence && <span className={styles.optionMeta}>Winter: {candidate.winter_evidence}</span>}
     </label>
   );
 }

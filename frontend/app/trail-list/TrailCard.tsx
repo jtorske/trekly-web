@@ -9,7 +9,7 @@ import WinterBadge from "@/components/WinterBadge";
 import ui from "@/components/ui.module.css";
 import { exploreHref } from "@/lib/exploreFilters";
 import { TERRAIN_LABELS } from "@/lib/terrain";
-import { photoCredit, seasonPhoto } from "@/lib/trailPhoto";
+import { photoCredit, seasonPhoto, seasonRouteMap } from "@/lib/trailPhoto";
 import type { TrailPhoto as Photo, TrailSearchItem } from "@/lib/trailsApi";
 import { tripLengthLabel } from "@/lib/tripLength";
 import { formatTrailDistance, formatTrailElevation, formatWholeDistance, type UnitSystem } from "@/lib/units";
@@ -155,10 +155,12 @@ export default function TrailCard({
   ref,
 }: TrailCardProps) {
   const winterActivities = winter ? (trail.winter_activities ?? []) : [];
-  // Winter mode: the trail's snow photo when one is approved.
+  // Winter mode: the trail's snow photo when one is approved, never a summer photo.
   const photo = seasonPhoto(trail, winter);
   // A partial winter route: the summer distance and gain would mislead.
   const partialWinter = winterActivities.length > 0 && Boolean(trail.winter_route_ends);
+  // Else the winter-styled route map; not for a partial winter route (it draws the summer one).
+  const routeMap = partialWinter ? null : seasonRouteMap(trail, winter);
   const distance = partialWinter ? null : formatTrailDistance(trail.distance_km, trail.route_type, units);
   const gain = partialWinter ? null : formatTrailElevation(trail.elevation_gain_m, units);
   const distanceSource = partialWinter ? null : distanceSourceLink(trail);
@@ -189,7 +191,7 @@ export default function TrailCard({
         <div className={styles.cardPhoto}>
           <TrailPhoto
             photo={photo}
-            routeMap={trail.route_map}
+            routeMap={routeMap}
             name={trail.name}
             place={trail.park_name || trail.region.split(",")[0]}
             winter={Boolean(photo) && photo === trail.winter_photo}

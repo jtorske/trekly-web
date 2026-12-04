@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { creditPlace, photoCredit, seasonPhoto, shownTrailImage, trailImageAlt } from "./trailPhoto.ts";
-import type { TrailPhoto } from "./trailsApi";
+import { creditPlace, photoCredit, seasonPhoto, seasonRouteMap, shownTrailImage, trailImageAlt } from "./trailPhoto.ts";
+import type { TrailPhoto, TrailRouteMap } from "./trailsApi";
 
 const PHOTO: TrailPhoto = {
   hero_url: "https://x.supabase.co/storage/v1/object/public/trail-photos/a/b-hero.webp",
@@ -77,4 +77,53 @@ test("winter mode shows the winter photo, falls back to the normal one; summer n
   assert.equal(seasonPhoto({ photo: normal, winter_photo: null }, true), normal);
   assert.equal(seasonPhoto({ photo: normal }, true), normal);
   assert.equal(seasonPhoto({ photo: null, winter_photo: null }, true), null);
+});
+
+test("winter mode never shows a winter-listed trail in its summer photo", () => {
+  const normal = { ...PHOTO, hero_url: "summer" };
+  const snow = { ...PHOTO, hero_url: "winter" };
+  const listed = { winter_activities: ["snowshoe"] };
+  assert.equal(seasonPhoto({ ...listed, photo: normal, winter_photo: snow }, true), snow);
+  assert.equal(seasonPhoto({ ...listed, photo: normal, winter_photo: null }, true), null);
+  assert.equal(seasonPhoto({ ...listed, photo: normal }, false), normal);
+  // An off-season trail listed after the winter ones keeps its photo.
+  assert.equal(seasonPhoto({ winter_activities: [], photo: normal }, true), normal);
+});
+
+const MAP: TrailRouteMap = {
+  hero_url: "m-hero",
+  thumb_url: "m-thumb",
+  medium_url: "m-medium",
+  winter_hero_url: "m-winter-hero",
+  winter_medium_url: "m-winter-medium",
+  winter_thumb_url: "m-winter-thumb",
+  width: 1600,
+  height: 1000,
+};
+
+test("winter mode swaps in the winter-styled route map for winter-listed trails", () => {
+  const listed = { winter_activities: ["xc_ski"], route_map: MAP };
+  const winterMap = seasonRouteMap(listed, true);
+  assert.equal(winterMap?.hero_url, "m-winter-hero");
+  assert.equal(winterMap?.thumb_url, "m-winter-thumb");
+  assert.equal(winterMap?.medium_url, "m-winter-medium");
+  assert.equal(seasonRouteMap(listed, false), MAP);
+  // No winter copy drawn: no map (the winter-coloured topo), not the summer one.
+  const plain = { ...MAP, winter_hero_url: null, winter_thumb_url: null, winter_medium_url: null };
+  assert.equal(seasonRouteMap({ ...listed, route_map: plain }, true), null);
+  assert.equal(seasonRouteMap({ winter_activities: [], route_map: plain }, true), plain);
+  assert.equal(seasonRouteMap({ winter_activities: ["snowshoe"], route_map: null }, true), null);
+});
+
+test("a winter photo's caption says what it shows, in the credit and the alt text", () => {
+  const landmark = { ...PHOTO, scope: "nearby" as const, caption: "Lake Louise in winter" };
+  assert.equal(photoCredit(landmark).text, "Photo: Lake Louise in winter · Wilson Hui, CC BY-SA 4.0");
+  const park = { ...PHOTO, scope: "park" as const, caption: "Fundy National Park in winter" };
+  assert.equal(photoCredit(park, "Fundy National Park").text, "Photo: Fundy National Park in winter · Wilson Hui, CC BY-SA 4.0");
+  assert.equal(trailImageAlt("Lake Louise Lakeshore", "photo", "nearby", null, true, "Lake Louise in winter"), "Lake Louise in winter");
+  assert.equal(
+    trailImageAlt("Lake Louise Lakeshore", "photo", "nearby", "Banff National Park", true, "Lake Louise in winter"),
+    "Lake Louise Lakeshore, Banff National Park: Lake Louise in winter",
+  );
+  assert.equal(trailImageAlt("Lake Louise Lakeshore", "map", null, null, true, "Lake Louise in winter"), "Route map of Lake Louise Lakeshore");
 });

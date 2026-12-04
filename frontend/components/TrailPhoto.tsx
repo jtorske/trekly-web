@@ -71,7 +71,7 @@ export default function TrailPhoto({
             key={shown.url}
             className={styles.image}
             src={shown.url}
-            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo")}
+            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo", shown.kind === "photo" ? photo?.caption : null)}
             width={shown.image.width}
             height={shown.image.height}
             sizes={HERO_SIZES}
@@ -92,7 +92,7 @@ export default function TrailPhoto({
             key={shown.url}
             className={styles.image}
             src={shown.url}
-            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo")}
+            alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo", shown.kind === "photo" ? photo?.caption : null)}
             width={shown.image.width}
             height={shown.image.height}
             loading={priority ? "eager" : "lazy"}

@@ -312,6 +312,9 @@ def approve(
         # A park-level candidate is credited as a photo of the park.
         "scope": SCOPE_BY_CONFIDENCE.get(candidate.get("confidence"), "park"),
     }
+    if season == "winter":
+        # What it shows when it isn't the trail itself ("Lake Louise in winter").
+        credit["caption"] = (candidate.get("caption") or "").strip()[:120] or None
     return _publish(db, storage, trail, photo, credit, "approved", admin, season)
 
 
@@ -384,6 +387,8 @@ async def upload_own(
             raise HTTPException(status_code=422, detail=str(error)) from error
         credit = {"source": "owner", "origin": None, "candidate_id": None, "photographer": name[:200],
                   "license": None, "license_url": None, "source_url": None, "scope": None}
+        if season == "winter":
+            credit["caption"] = None  # your own photo of the trail
         return _publish(db, storage, trail, photo, credit, "uploaded", admin, season)
 
     return await run_in_threadpool(work)

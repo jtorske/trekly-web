@@ -69,3 +69,13 @@ export function moveActive(
   const flat = Math.min(Math.max(position.page * size + position.index + by, 0), Math.max(total - 1, 0));
   return { page: Math.floor(flat / size), index: flat % size };
 }
+
+const TAKEN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2019-02" -> "Taken Feb 2019"; "2019" -> "Taken 2019"; none -> "Date unknown". */
+export function takenLabel(taken: string | null | undefined): string {
+  const match = /^(\d{4})(?:-(\d{2}))?$/.exec(taken ?? "");
+  if (!match) return "Date unknown";
+  const month = match[2] ? TAKEN_MONTHS[Number(match[2]) - 1] : null;
+  return `Taken ${month ? `${month} ` : ""}${match[1]}`;
+}

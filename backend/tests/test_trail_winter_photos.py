@@ -253,6 +253,7 @@ def test_winter_search_keeps_snow_photos_of_the_trail_area_only(monkeypatch):
     monkeypatch.setattr(search, "commons_text_search", lambda text, cache: None)
     monkeypatch.setattr(search, "commons_winter_search", lambda text, word, cache: None)
     monkeypatch.setattr(search, "commons_winter_categories", lambda text, cache: [])
+    monkeypatch.setattr(search, "commons_place_category", lambda text, cache: None)
     monkeypatch.setattr(search, "wikipedia_geosearch", lambda *args, **kwargs: [])
     monkeypatch.setattr(search, "url_loads", lambda url: True)
     result = search.search_one(trail, Path("."), 5, None, 1600, winter=True)
@@ -263,3 +264,101 @@ def test_winter_search_keeps_snow_photos_of_the_trail_area_only(monkeypatch):
         "winter: says summer or autumn": 1,
         "winter: shows the park, not this trail's area": 1,
     }
+
+
+# ---------------------------------------------------------------- wider winter search (Part 3)
+
+def fake_commons(monkeypatch, pages):
+    monkeypatch.setattr(search, "commons_geosearch", lambda lat, lon, cache: {"query": {"pages": pages}})
+    monkeypatch.setattr(search, "commons_text_search", lambda text, cache: None)
+    monkeypatch.setattr(search, "commons_winter_search", lambda text, word, cache: None)
+    monkeypatch.setattr(search, "commons_winter_categories", lambda text, cache: [])
+    monkeypatch.setattr(search, "commons_place_category", lambda text, cache: None)
+    monkeypatch.setattr(search, "wikipedia_geosearch", lambda *args, **kwargs: [])
+    monkeypatch.setattr(search, "url_loads", lambda url: True)
+
+
+def test_a_winter_photo_1_to_3_km_off_must_name_the_trail(monkeypatch):
+    """Bow Falls is 1.4 km from Tunnel Mountain's trail point, but it isn't Tunnel Mountain."""
+    trail = {"rank": 10, "name": "Tunnel Mountain", "region": "Banff National Park, AB", "province_code": "AB",
+             "latitude": 51.18, "longitude": -115.56, "park_name": "Banff National Park"}
+    fake_commons(monkeypatch, [
+        commons_page(1, "Bow Falls frozen.jpg", 51.1926, -115.56, "2014-02-01 10:00"),          # ~1.4 km, names nothing
+        commons_page(2, "Tunnel Mountain summit in snow.jpg", 51.1926, -115.56, "2014-02-01"),  # ~1.4 km, names it
+    ])
+    result = search.search_one(trail, Path("."), 4, None, 1600, winter=["winter_hike"])
+    assert [c["id"] for c in result["candidates"]] == ["commons:2"]
+    best = result["candidates"][0]
+    assert best["caption"] is None  # it shows the trail itself
+    assert best["taken_on"] == "2014-02" and best["winter_evidence"] == 'says "snow"; taken in winter'
+
+
+def test_a_generic_ski_network_may_show_its_park_named_and_captioned(monkeypatch):
+    trail = {"rank": 143, "name": "Chignecto Ski Trails", "region": "Fundy National Park, NB", "province_code": "NB",
+             "latitude": 45.6, "longitude": -65.0, "park_name": "Fundy National Park"}
+    fake_commons(monkeypatch, [
+        commons_page(1, "Fundy National Park in winter.jpg", 45.62, -65.0, "2018-02-16 08:00"),  # ~2 km, names the park
+        commons_page(2, "Snowy coast.jpg", 45.62, -65.0, "2018-02-16 08:00"),                    # names nothing
+        commons_page(3, "Molly Kool Centre in snow.jpg", 45.61, -65.0, "2014-02-01"),            # a building
+    ])
+    result = search.search_one(trail, Path("."), 4, None, 1600, winter=["xc_ski", "snowshoe"])
+    assert result["generic_winter"] is True
+    assert [c["id"] for c in result["candidates"]] == ["commons:1"]
+    park = result["candidates"][0]
+    assert park["confidence"] == "park" and park["caption"] == "Fundy National Park in winter"
+    assert result["rejected"]["winter: park photo doesn't name the park"] == 1
+    assert result["rejected"]["winter: a building or a link, not the place"] == 1
+
+
+def test_park_photos_stay_out_for_a_trail_with_a_place_of_its_own(monkeypatch):
+    trail = {"rank": 6, "name": "Jacques Lake", "region": "Jasper National Park, AB", "province_code": "AB",
+             "latitude": 52.9, "longitude": -117.8, "park_name": "Jasper National Park"}
+    fake_commons(monkeypatch, [commons_page(1, "Jasper National Park in winter.jpg", 52.95, -117.8, "2018-02-16")])
+    result = search.search_one(trail, Path("."), 4, None, 1600, winter=["snowshoe"])
+    assert result["candidates"] == [] and result["generic_winter"] is False
+
+
+@pytest.mark.parametrize("name, activities, generic", [
+    ("Chignecto Ski Trails", ["xc_ski", "snowshoe"], True),
+    ("Cyprus Lake Ski Trail", ["xc_ski"], True),
+    ("Great Divide (Lake Louise)", ["xc_ski"], True),
+    ("Jacques Lake", ["snowshoe"], False),
+    ("Moraine Lake Road", ["winter_hike", "snowshoe", "xc_ski"], False),
+    ("Tunnel Mountain", [], False),
+    ("Tunnel Mountain", True, False),
+])
+def test_which_trails_are_generic_ski_networks(name, activities, generic):
+    assert search.is_generic_winter({"name": name}, activities) is generic
+
+
+@pytest.mark.parametrize("candidate, caption", [
+    ({"confidence": "high", "match": "Names Lake Louise"}, "Lake Louise in winter"),
+    ({"confidence": "medium", "match": "Names Mirror Lake, near the trail"}, "Mirror Lake in winter"),
+    ({"confidence": "high", "match": "Names Lake Louise Lakeshore"}, None),
+    ({"confidence": "high", "match": "0.4 km from the route"}, None),
+    ({"confidence": "park", "match": "Park: names the park"}, "Banff National Park in winter"),
+])
+def test_a_winter_caption_says_what_the_photo_shows(candidate, caption):
+    trail = {"name": "Lake Louise Lakeshore"}
+    assert search.winter_caption(candidate, trail, "Banff National Park") == caption
+
+
+def test_a_building_named_in_the_trail_isnt_held_against_it():
+    c = {"title": "Gros Morne Visitor Centre ski trails in snow.jpg", "description": "", "_categories": [], "taken": None}
+    assert search.winter_rejection(c) == "a building or a link, not the place"
+    assert search.winter_rejection(c, "Gros Morne Visitor Centre Ski Trails") is None
+
+
+def test_approving_a_winter_photo_keeps_its_caption_and_an_own_upload_clears_it(client, auth_headers, setup, session_factory):
+    session = session_factory()
+    row = session.get(TrailPhotoCandidates, (uuid.UUID(setup["tunnel"]), "winter"))
+    row.candidates = [{**row.candidates[0], "caption": "Banff from Tunnel Mountain in winter"}]
+    session.commit()
+    session.close()
+    headers = auth_headers(ADMIN)
+    tunnel = setup["tunnel"]
+    response = client.post(f"{BASE}/{tunnel}/approve?season=winter", headers=headers, json={"candidate_id": "commons:winter-0"})
+    assert response.status_code == 200
+    page = client.get(f"/api/trails/by-slug/{setup['tunnel_slug']}").json()
+    assert page["winter_photo"]["caption"] == "Banff from Tunnel Mountain in winter"
+    assert page["photo"] is None or page["photo"].get("caption") is None

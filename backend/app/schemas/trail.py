@@ -52,6 +52,9 @@ class TrailPhotoOut(BaseModel):
     # What it shows: 'trail', 'nearby' or 'park' (a photo of the park, not this
     # trail: the credit names the park). Null for the owner's own photos.
     scope: str | None = None
+    # Winter photos only: what it shows when it isn't the trail itself
+    # ("Lake Louise in winter"); the credit line and alt text use it.
+    caption: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -69,6 +72,7 @@ class TrailPhotoOut(BaseModel):
                 "source_url": value.source_url,
                 "origin": value.origin,
                 "scope": value.scope,
+                "caption": getattr(value, "caption", None),
             }
         return value
 
@@ -80,6 +84,11 @@ class TrailRouteMapOut(BaseModel):
     thumb_url: str
     # ~1000 px, for phones.
     medium_url: str | None = None
+    # The winter-styled copy (navy, white route), when it was drawn: winter
+    # mode shows it for a winter-listed trail with no winter photo.
+    winter_hero_url: str | None = None
+    winter_medium_url: str | None = None
+    winter_thumb_url: str | None = None
     width: int
     height: int
     # Where the drawn route comes from, for the map's credit line (set from
@@ -94,6 +103,7 @@ class TrailRouteMapOut(BaseModel):
                 "hero_url": public_photo_url(value.hero_path),
                 "thumb_url": public_photo_url(value.thumb_path),
                 "medium_url": public_photo_url(route_map_medium_path(value.hero_path)),
+                **(winter_map_urls(value.hero_path) if getattr(value, "has_winter", False) else {}),
                 "width": value.hero_width,
                 "height": value.hero_height,
             }
@@ -106,6 +116,18 @@ class TrailRouteMapOut(BaseModel):
 
 def route_map_medium_path(hero_path: str) -> str:
     return hero_path[: -len("-hero.webp")] + "-medium.webp" if hero_path.endswith("-hero.webp") else hero_path
+
+
+def route_map_winter_path(hero_path: str, size: str) -> str:
+    """route-map-{hash}-hero.webp -> route-map-{hash}-winter-{size}.webp (scripts/route_maps.py)."""
+    return hero_path[: -len("-hero.webp")] + f"-winter-{size}.webp"
+
+
+def winter_map_urls(hero_path: str) -> dict:
+    if not hero_path.endswith("-hero.webp"):
+        return {}
+    return {f"winter_{size}_url": public_photo_url(route_map_winter_path(hero_path, size))
+            for size in ("hero", "medium", "thumb")}
 
 
 class TrailListItemOut(TrailOut):

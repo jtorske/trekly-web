@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasNewCandidates, hasNoCandidates, isWinterSlot, moveActive, reviewShortcut } from "./photoReview.ts";
+import { hasNewCandidates, hasNoCandidates, isWinterSlot, moveActive, reviewShortcut, takenLabel } from "./photoReview.ts";
 
 const one = [{}];
 const loaded = "2026-11-09T18:00:00Z";
@@ -53,4 +53,11 @@ test("moving the active trail crosses pages and stops at the ends", () => {
   assert.deepEqual(moveActive({ page: 1, index: 0 }, -1, 23, 10), { page: 0, index: 9 });
   assert.deepEqual(moveActive({ page: 0, index: 0 }, -1, 23, 10), { page: 0, index: 0 });
   assert.deepEqual(moveActive({ page: 2, index: 2 }, 1, 23, 10), { page: 2, index: 2 });
+});
+
+test("a winter candidate's camera date reads as month and year", () => {
+  assert.equal(takenLabel("2019-02"), "Taken Feb 2019");
+  assert.equal(takenLabel("2014"), "Taken 2014");
+  assert.equal(takenLabel(null), "Date unknown");
+  assert.equal(takenLabel("garbage"), "Date unknown");
 });

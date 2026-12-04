@@ -31,6 +31,11 @@ export interface TrailPhoto {
    * park in general ("park": the credit names the park). Null for the owner's photos.
    */
   scope?: "trail" | "nearby" | "park" | null;
+  /**
+   * Winter photos only: what it shows when it isn't the trail itself
+   * ("Lake Louise in winter", "Fundy National Park in winter").
+   */
+  caption?: string | null;
 }
 
 /** The trail's stored route drawn on the topo style; shown when it has no photo. */
@@ -39,6 +44,10 @@ export interface TrailRouteMap {
   thumb_url: string;
   /** ~1000 px, for phones; null for maps drawn before style 2. */
   medium_url?: string | null;
+  /** The winter-styled copy (navy, white route), when one was drawn: winter-listed trails only. */
+  winter_hero_url?: string | null;
+  winter_medium_url?: string | null;
+  winter_thumb_url?: string | null;
   width: number;
   height: number;
   /** Where the drawn line comes from (credited under the map). */

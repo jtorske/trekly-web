@@ -106,7 +106,8 @@ WINTER = CATALOG.parent / "trail_winter.json"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 WIKIPEDIA_API = "https://{lang}.wikipedia.org/w/api.php"
 OPENVERSE_API = "https://api.openverse.org/v1"
-USER_AGENT = "Trekly-photo-search/1.0 (jtorske27@gmail.com)"
+# PHOTO_SEARCH_USER_AGENT replaces it for a run (e.g. without the contact line).
+USER_AGENT = os.environ.get("PHOTO_SEARCH_USER_AGENT") or "Trekly-photo-search/1.0 (jtorske27@gmail.com)"
 PIXABAY_API = "https://pixabay.com/api/"
 PEXELS_API = "https://api.pexels.com/v1/search"
 # Stock APIs don't ask for contact details; a plain client name is enough.
@@ -212,6 +213,17 @@ NOT_WINTER = re.compile(
     r"paddl\w*|canoe\w*|kayak\w*|ete|automne|wildfire|smoke)\b"
 )
 SUMMER_MONTHS = {6, 7, 8, 9}
+# Months a winter photo is preferred from (camera or Commons date).
+WINTER_MONTHS = {12, 1, 2, 3}
+# Words searched with the place's name on Commons, and the first few on Openverse.
+WINTER_QUERY_WORDS = ("winter", "snow", "snowshoe", "ski", "frozen", "hiver", "neige")
+OPENVERSE_WINTER_WORDS = ("winter", "snow")
+# Landmarks on the route searched with winter words (fallback a: frozen Lake Louise).
+WINTER_LANDMARKS = 3
+# Park photos are allowed for these trails only (fallback b), and only when they name the park.
+# Winter subjects that aren't the place: buildings and pages whose description is a link.
+NOT_WINTER_SUBJECT = re.compile(r"\b(centre|center|visitor cent\w*|office|https?|www|facebook)\b", re.I)
+GENERIC_SKI = re.compile(r"\bski trails?\b", re.I)
 # Confidence levels a winter candidate may have: the trail or its immediate area.
 WINTER_CONFIDENCES = {"high", "medium"}
 
@@ -432,6 +444,19 @@ def commons_winter_categories(text, cache_dir, limit=3):
         if re.search(r"\b(winter|snow)\b", title) and words and all(w in title.split() for w in words):
             out.append(hit["title"])
     return out[:limit]
+
+
+def commons_place_category(text, cache_dir):
+    """The Commons category named exactly after the place ("Category:Tunnel Mountain"), or None."""
+    data = get_json(COMMONS_API, {
+        "action": "query", "format": "json", "formatversion": "2", "list": "search",
+        "srsearch": f'intitle:"{text}"', "srnamespace": "14", "srlimit": "10",
+    }, cache_dir)
+    want = fold(f"Category:{text}")
+    for hit in ((data or {}).get("query") or {}).get("search", []):
+        if fold(hit["title"]) == want:
+            return hit["title"]
+    return None
 
 
 def commons_category_files(category, cache_dir):
@@ -728,7 +753,47 @@ def taken_month(candidate):
     return MONTHS.get(match.group(2).lower()) if match else None
 
 
-def winter_rejection(candidate):
+def taken_on(candidate):
+    """The camera date as "2019-02" (or "2019" / None), for the review page."""
+    taken = candidate.get("taken") or ""
+    month = taken_month(candidate)
+    year = re.search(r"\b(19|20)\d{2}\b", taken)
+    if year and month:
+        return f"{year.group(0)}-{month:02d}"
+    return year.group(0) if year else None
+
+
+def winter_evidence(candidate):
+    """Why it reads as winter: the word that says so, and the month when known."""
+    text = SUMMER_SNOW.sub(" ", fold(candidate_text(candidate)))
+    word = WINTER_WORDS.search(text)
+    month = taken_month(candidate)
+    parts = [f'says "{word.group(0)}"' if word else None]
+    if month in WINTER_MONTHS:
+        parts.append("taken in winter")
+    elif month is None:
+        parts.append("no camera date")
+    return "; ".join(p for p in parts if p)
+
+
+def is_generic_winter(trail, activities):
+    """A ski or snowshoe network with no single place to photograph: a park
+    photo may stand in for it, captioned as the park (fallback b)."""
+    listed = set(activities) if isinstance(activities, (list, tuple, set)) else set()
+    return bool(GENERIC_SKI.search(trail["name"])) or (bool(listed) and listed <= {"xc_ski"})
+
+
+def winter_caption(candidate, trail, park):
+    """What a winter photo shows when it isn't the trail itself."""
+    if candidate["confidence"] == "park":
+        return f"{park} in winter" if park else None
+    named = re.match(r"Names (.+?)(, near the trail)?$", candidate.get("match") or "")
+    if named and fold(named.group(1)) != fold(trail["name"]):
+        return f"{named.group(1)} in winter"
+    return None
+
+
+def winter_rejection(candidate, allowed=""):
     """Why a candidate doesn't show the trail's area in snow, or None if it does
     (the --winter rules; the place itself is checked by confidence)."""
     text = fold(candidate_text(candidate))
@@ -737,6 +802,9 @@ def winter_rejection(candidate):
         return "taken in June to September"
     if NOT_WINTER.search(text):
         return "says summer or autumn"
+    if any(m.group(0).lower() not in allowed.lower()
+           for m in NOT_WINTER_SUBJECT.finditer(f"{candidate['title']} {candidate['description']}")):
+        return "a building or a link, not the place"
     if not WINTER_WORDS.search(SUMMER_SNOW.sub(" ", text)):
         return "doesn't say it shows snow or winter"
     return None
@@ -993,7 +1061,7 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
     places = [name for name, _ in nearby]
     region = region_terms(trail)
     park_terms = park_name_terms(trail)
-    if park_wide:
+    if park_wide or (winter and is_generic_winter(trail, winter)):
         # A stock or keyword hit may name just the park ("Jasper National Park").
         terms_region = region + park_terms
     else:
@@ -1006,7 +1074,7 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
     named_terms += [(name, frozenset(distinctive(name)), d <= STRONG_M, d) for name, d in nearby if distinctive(name)]
     terms = [t for _, t, *_ in named_terms]
     # Park-wide keyword hits may name only the park.
-    keyword_terms = terms + (park_terms if park_wide else [])
+    keyword_terms = terms + (park_terms if park_wide or (winter and is_generic_winter(trail, winter)) else [])
     allowed = f"{dest} {trail['name']} {' '.join(places)}"
     park_query = trail.get("park_name") if park_wide and trail.get("park_name") else None
 
@@ -1017,14 +1085,23 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
     commons_queries = [dest, re.sub(r"\s*/\s*", " ", trail["name"]), *places[:landmark_limit], park_query]
     for query in dict.fromkeys(q for q in commons_queries if q):
         found += [(c, True) for c in commons_candidates(commons_text_search(query, cache_dir), points[0])]
+    generic = bool(winter) and is_generic_winter(trail, winter)
+    park_label = trail.get("park_name")
     if winter:
-        own_queries = dict.fromkeys(q for q in [dest, re.sub(r"\s*/\s*", " ", trail["name"])] if q)
-        for query in own_queries:
-            for word in ("winter", "snow"):
+        # The trail, its destination and the nearest landmarks (frozen Lake
+        # Louise), each with every winter word; for a generic ski network, the park too.
+        own_queries = [dest, re.sub(r"\s*/\s*", " ", trail["name"]), *places[:WINTER_LANDMARKS]]
+        if generic and park_label:
+            own_queries.append(park_label)
+        for query in dict.fromkeys(q for q in own_queries if q):
+            for word in WINTER_QUERY_WORDS:
                 found += [(c, True) for c in commons_candidates(commons_winter_search(query, word, cache_dir), points[0])]
-            # A category such as "Lake Louise in winter" names the place; its
-            # members are checked like geotagged ones (by name and distance).
-            for category in commons_winter_categories(query, cache_dir):
+            # A category such as "Lake Louise in winter", or the place's own
+            # category, names the place; its members are checked like
+            # geotagged ones (by name and distance) and by the winter rules.
+            categories = commons_winter_categories(query, cache_dir)
+            own = commons_place_category(query, cache_dir)
+            for category in dict.fromkeys([*categories, *([own] if own else [])]):
                 found += [(c, False) for c in commons_candidates(commons_category_files(category, cache_dir), points[0])]
     if openverse is not None:
         park = " ".join(distinctive(trail.get("park_name") or trail["region"], REGION_FILLER)[:2])
@@ -1032,15 +1109,17 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
         if park_query:
             queries.append(park_query)
         if winter:
-            queries = [f"{q} winter" for q in queries[:2]]
+            base = queries[:2] + ([park_label] if generic and park_label else [])
+            queries = [f"{q} {w}" for q in base for w in OPENVERSE_WINTER_WORDS]
         for query in dict.fromkeys(queries):
             # Not held to the geotag rule: keyword hits are checked by name instead.
             found += [(c, False) for c in openverse_candidates(openverse_search(query, cache_dir, openverse))]
     for source in stock:
         queries = stock_queries(trail, dest, places)
         if winter:
-            # The trail, its destination and nearest landmarks only: a park-wide hit is dropped anyway.
-            queries = [f"{q} winter" for q in queries[:4]]
+            # The trail, its destination and nearest landmarks (and the park for a generic ski network).
+            base = queries[:4] + ([park_label] if generic and park_label else [])
+            queries = [f"{q} {w}" for q in dict.fromkeys(base) for w in ("winter", "snow")]
         for query in queries:
             found += [(c, False) for c in source.search(query, cache_dir)]
 
@@ -1063,7 +1142,7 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
         reason = rejection(candidate, from_text and not untagged_named, allowed, min_width, keyword_terms, terms_region,
                            PARK_RADIUS_M if park_wide else TEXT_MATCH_RADIUS_M)
         if not reason and winter:
-            reason = winter_rejection(candidate)
+            reason = winter_rejection(candidate, allowed)
             reason = reason and f"winter: {reason}"
         if reason:
             rejected[reason] = rejected.get(reason, 0) + 1
@@ -1077,13 +1156,26 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
             candidate["confidence"], candidate["match"] = stock_class
         else:
             candidate["confidence"], candidate["match"] = classify(candidate, named_terms, distance_from, park_terms)
+        if winter and candidate["confidence"] == "medium" and not candidate["match"].startswith("Names"):
+            # 1-3 km away and naming nothing on the trail: another place (Bow Falls for Tunnel Mountain).
+            candidate["confidence"] = "park"
         if winter and candidate["confidence"] not in WINTER_CONFIDENCES:
-            reason = "winter: shows the park, not this trail's area"
-            rejected[reason] = rejected.get(reason, 0) + 1
-            continue
+            # Fallback b: a generic ski network may show its park, if the photo names it.
+            if not (generic and park_terms and mentions(candidate_text(candidate), park_terms)):
+                reason = ("winter: park photo doesn't name the park" if generic
+                          else "winter: shows the park, not this trail's area")
+                rejected[reason] = rejected.get(reason, 0) + 1
+                continue
+            candidate["match"] = "Park: names the park"
+        if winter:
+            candidate["caption"] = winter_caption(candidate, trail, park_label)
+            candidate["taken_on"] = taken_on(candidate)
+            candidate["winter_evidence"] = winter_evidence(candidate)
         candidate["distance_from"] = distance_from
         # Naming the trail itself outranks naming a landmark on it.
         candidate["score"] = score(candidate, dest_words) + (2 if mentions(candidate_text(candidate), own_terms) else 0)
+        if winter and taken_month(candidate) in WINTER_MONTHS:
+            candidate["score"] += 1.5  # a December-March camera date
         kept.append(candidate)
 
     kept.sort(key=lambda c: (CONFIDENCE_ORDER[c["confidence"]], -c["score"]))
@@ -1120,6 +1212,7 @@ def search_one(trail, cache_dir, top, openverse, min_width, routes=None, links=N
         "counts": label_counts(picked),
         "park_wide": park_wide,
         "season": "winter" if winter else "summer",
+        "generic_winter": generic,
         "considered": len(found),
         "usable": len(kept),
         "rejected": rejected,
@@ -1257,7 +1350,8 @@ def main():
 
     def run(trail):
         context = {"routes": routes, "links": links, "exclude": excludes.get((trail["name"], trail["province_code"]), set()),
-                   "park_wide": args.park_wide, "stock": stock, "winter": args.winter}
+                   "park_wide": args.park_wide, "stock": stock,
+                   "winter": winter_trails[(trail["name"], trail["province_code"])] if args.winter else False}
         try:
             result = search_with_fallback(trail, cache_dir, args.top, state["openverse"], *widths, **context)
         except RateLimited as limit:

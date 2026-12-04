@@ -81,7 +81,13 @@ class TrailWinterPhoto(_PhotoRow, Base):
             "source = 'owner' or (license is not null and source_url is not null)",
             name="trail_winter_photos_credit_check",
         ),
+        CheckConstraint("caption is null or length(caption) between 1 and 120",
+                        name="trail_winter_photos_caption_check"),
     )
+
+    # What the photo shows when it isn't the trail itself ("Lake Louise in
+    # winter", "Fundy National Park in winter"); from the candidate (f8c3a1e6d2b4).
+    caption = Column(Text)
 
 
 PHOTO_MODELS = {"summer": TrailPhoto, "winter": TrailWinterPhoto}
@@ -143,4 +149,7 @@ class TrailRouteMap(Base):
     hero_height = Column(Integer, nullable=False)
     # The route and drawing settings it was made from; unchanged means no redraw.
     route_hash = Column(Text, nullable=False)
+    # A winter-styled copy (navy, white route) sits next to it as
+    # route-map-{hash}-winter-*.webp (migration f8c3a1e6d2b4).
+    has_winter = Column(Boolean, nullable=False, default=False, server_default="false")
     generated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

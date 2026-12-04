@@ -32,6 +32,12 @@ export interface PhotoCandidate {
   match?: string | null;
   /** Below the 1600px search minimum (found by the 1024px fallback). */
   low_res: boolean;
+  /** Winter candidates: what the photo shows when it isn't the trail ("Lake Louise in winter"); approving keeps it. */
+  caption?: string | null;
+  /** Winter candidates: the camera date, "2019-02" or "2019"; null when there's none. */
+  taken_on?: string | null;
+  /** Winter candidates: why it reads as winter ('says "frozen"; taken in winter'). */
+  winter_evidence?: string | null;
 }
 
 /**
