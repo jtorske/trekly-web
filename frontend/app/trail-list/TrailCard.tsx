@@ -15,6 +15,7 @@ import { tripLengthLabel } from "@/lib/tripLength";
 import { formatTrailDistance, formatTrailElevation, formatWholeDistance, type UnitSystem } from "@/lib/units";
 import styles from "./page.module.css";
 import { trailHref } from "@/lib/site";
+import { distanceSourceLink } from "@/lib/winterTrail";
 
 /** "Banff National Park, AB": the park links to Explore filtered to it. */
 function TrailPlace({ trail }: { trail: TrailSearchItem }) {
@@ -160,6 +161,7 @@ export default function TrailCard({
   const partialWinter = winterActivities.length > 0 && Boolean(trail.winter_route_ends);
   const distance = partialWinter ? null : formatTrailDistance(trail.distance_km, trail.route_type, units);
   const gain = partialWinter ? null : formatTrailElevation(trail.elevation_gain_m, units);
+  const distanceSource = partialWinter ? null : distanceSourceLink(trail);
   const meta = [
     trail.typical_duration_nights != null ? tripLengthLabel(trail.typical_duration_nights) : null,
     partialWinter ? "Shorter winter route" : null,
@@ -213,6 +215,13 @@ export default function TrailCard({
                   {item}
                 </span>
               ))}
+              {distanceSource && (
+                <span className={styles.metaItem}>
+                  <a href={distanceSource.href} target="_blank" rel="noopener noreferrer" className={styles.parkLink}>
+                    {distanceSource.label}
+                  </a>
+                </span>
+              )}
             </p>
             {(trail.has_watchable_campgrounds || winterActivities.length > 0 || offSeasonLabel) && (
               <p className={styles.cardChips}>

@@ -116,6 +116,8 @@ export interface TrailListItem extends TrailSummary {
   winter_only?: boolean;
   /** Only part of the trail is a winter route: where it ends (summer distance and gain don't apply). */
   winter_route_ends?: string | null;
+  /** The official winter page (cards link it when the park gives no usable distance). */
+  winter_source_url?: string | null;
   /** From an official source (backend app/trail_dogs.py); an expired rule reads "unknown". */
   dog_policy?: DogPolicy;
   /** The official page the dog rule comes from; null when it's unknown. */

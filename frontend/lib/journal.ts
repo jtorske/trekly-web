@@ -202,9 +202,10 @@ export function hikedInGroup(group: JournalGroup, hiked: { has: (id: string) => 
   return group.trails.filter((trail) => hiked.has(trail.id)).length;
 }
 
-/** How many catalogue trails the journal and the profile's Journal tab load
- * (the backend's TRAIL_CATALOG_LIMIT). */
-export const CATALOGUE_SIZE = 145;
+/** How many catalogue trails the journal and the profile's Journal tab load:
+ * the backend's TRAIL_CATALOG_LIMIT, which leaves headroom over the catalogue
+ * (GET /api/trails clamps a bigger limit to what exists). */
+export const CATALOGUE_SIZE = 250;
 
 /** A hike as the profile sees it: a visitor's copy has no date when the owner hides dates. */
 export type SummaryHike = {

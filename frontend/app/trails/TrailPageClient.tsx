@@ -32,7 +32,7 @@ import WeatherSection, { useTrailForecast } from "./WeatherSection";
 import WinterSection from "./WinterSection";
 import TrailRoute from "@/components/route/TrailRoute";
 import { useSeasonMode } from "@/lib/useSeasonMode";
-import { hideSummerStats } from "@/lib/winterTrail";
+import { distanceSourceLink, hideSummerStats } from "@/lib/winterTrail";
 import styles from "./page.module.css";
 
 const SEASON_LABELS: Record<SeasonalCondition["season"], string> = {
@@ -56,13 +56,23 @@ function formatClimateZone(zone: string): string {
 interface StatItem {
   label: string;
   value: string;
+  /** The value links here (an official page) instead of showing a number. */
+  href?: string;
 }
 
-function Stat({ label, value }: StatItem) {
+function Stat({ label, value, href }: StatItem) {
   return (
     <div className={styles.stat}>
       <dt className={styles.statLabel}>{label}</dt>
-      <dd className={styles.statValue}>{value}</dd>
+      <dd className={styles.statValue}>
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer">
+            {value}
+          </a>
+        ) : (
+          value
+        )}
+      </dd>
     </div>
   );
 }
@@ -135,7 +145,11 @@ function TrailView({
     stats.push({ label: "Winter route", value: "Shorter: see below" });
   } else {
     const distance = formatTrailDistance(trail.distance_km, trail.route_type, units);
+    const distanceSource = distanceSourceLink(trail);
     if (distance) stats.push({ label: "Distance", value: distance });
+    else if (distanceSource) {
+      stats.push({ label: "Distance", value: distanceSource.label.replace(/^Distance: /, ""), href: distanceSource.href });
+    }
     const gain = formatTrailElevation(trail.elevation_gain_m, units);
     if (gain) stats.push({ label: "Elevation gain", value: gain });
     const highPoint = formatTrailElevation(trail.max_elevation_m, units);

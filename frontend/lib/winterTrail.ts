@@ -147,3 +147,30 @@ export function winterKit(trail: Pick<TrailDetail, "winter_activities" | "avalan
   }
   return kit;
 }
+
+/** Who publishes an official page, for "Distance: see Alberta Parks". */
+export function publisherName(url: string): string {
+  let host = "";
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return "the park";
+  }
+  if (host.endsWith("albertaparks.ca")) return "Alberta Parks";
+  if (host.endsWith("parks.canada.ca") || host.endsWith("pc.gc.ca")) return "Parks Canada";
+  if (host.endsWith("bcparks.ca")) return "BC Parks";
+  if (host.endsWith("ontarioparks.ca")) return "Ontario Parks";
+  return "the park";
+}
+
+/**
+ * A trail the park lists without a distance Trekly can use (Elk Pass: "5.8 km"
+ * with no one way or return): point to the official page instead of guessing.
+ * Null when there's a distance, or no official page to send them to.
+ */
+export function distanceSourceLink(
+  trail: { distance_km?: number | string | null; winter_source_url?: string | null },
+): { label: string; href: string } | null {
+  if (trail.distance_km != null || !trail.winter_source_url) return null;
+  return { label: `Distance: see ${publisherName(trail.winter_source_url)}`, href: trail.winter_source_url };
+}

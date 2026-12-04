@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ATES_EXPLANATIONS,
+  distanceSourceLink,
+  publisherName,
   ATES_LABELS,
   AVALANCHE_DISCLAIMER,
   exposureOf,
@@ -101,4 +103,13 @@ test("the winter kit: always the basics, snowshoes and avalanche gear only when 
   assert.ok(!keys({ winter_activities: [], avalanche_exposure: "unknown" }).includes("avalanche"));
   const avalanche = winterKit({ avalanche_exposure: "complex" }).find((k) => k.key === "avalanche")!;
   assert.match(avalanche.label, /training/);
+});
+
+test("a trail without a usable distance links the official page instead", () => {
+  const elk = { distance_km: null, winter_source_url: "https://www.albertaparks.ca/parks/kananaskis/x/elk-pass-snowshoe/" };
+  assert.deepEqual(distanceSourceLink(elk), { label: "Distance: see Alberta Parks", href: elk.winter_source_url });
+  assert.equal(distanceSourceLink({ distance_km: null, winter_source_url: "https://parks.canada.ca/pn-np/x" })?.label, "Distance: see Parks Canada");
+  assert.equal(distanceSourceLink({ distance_km: 5.8, winter_source_url: elk.winter_source_url }), null);
+  assert.equal(distanceSourceLink({ distance_km: null, winter_source_url: null }), null);
+  assert.equal(publisherName("not a url"), "the park");
 });
