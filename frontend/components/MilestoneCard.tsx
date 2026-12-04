@@ -269,6 +269,7 @@ export function DetailCard({
             role={interactive ? "dialog" : "tooltip"}
             aria-label={interactive ? (dialogLabel ?? label) : undefined}
             className={styles.card}
+            data-palette="summer"
             data-earned={earned || undefined}
             style={{ left: 0, top: 0, visibility: "hidden" }}
             onPointerEnter={hoverIn}

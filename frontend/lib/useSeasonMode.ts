@@ -11,6 +11,7 @@ import {
   writeStoredMode,
   type SeasonInfo,
 } from "./seasonMode";
+import { writeSeasonCookie } from "./seasonTheme";
 import type { SeasonMode } from "./trailsApi";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -79,7 +80,11 @@ export function useSeasonMode(): {
     if (status !== "signedIn") return;
     const controller = new AbortController();
     getPreferences(controller.signal)
-      .then((prefs) => setSavedPref(prefs.season_mode ?? null))
+      .then((prefs) => {
+        setSavedPref(prefs.season_mode ?? null);
+        // Their account's choice, for the server's next render on this device.
+        writeSeasonCookie(prefs.season_mode ?? null);
+      })
       .catch(() => {
         // Unreadable: fall back to this browser's choice.
       });
@@ -97,6 +102,7 @@ export function useSeasonMode(): {
       const store = choiceToStore(chosen, season);
       // This browser always keeps it too, so the toggle answers at once.
       writeStoredMode(globalThis.localStorage, store);
+      writeSeasonCookie(store); // the server renders the theme from it next time
       window.dispatchEvent(new Event(LOCAL_EVENT));
       if (status === "signedIn") {
         setSavedPref(store);

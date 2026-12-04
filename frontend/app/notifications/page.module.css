@@ -21,7 +21,7 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 10%, transparent);
   border-radius: 1.25rem;
-  background: color-mix(in srgb, white 55%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 55%, var(--color-cream));
 }
 
 .skeleton {

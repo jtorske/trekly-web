@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
@@ -12,6 +13,7 @@ import {
   readSeen,
   safeLink,
   seenThrough,
+  WHATS_NEW_DOCK_ID,
   writeSeen,
   type Announcement,
 } from "@/lib/announcements";
@@ -34,6 +36,16 @@ function reserveToastSpace(card: HTMLElement | null) {
   };
 }
 
+const findDock = () => document.getElementById(WHATS_NEW_DOCK_ID);
+const noDock = () => null;
+const subscribeNone = () => () => {};
+/** Pages come and go under the root: watch for a dock appearing or leaving. */
+function subscribeDom(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 /**
  * What's new: the newest announcement, once, as a small corner card (never
  * a modal; nothing takes focus). It counts as seen as soon as it appears, on
@@ -54,6 +66,8 @@ export default function WhatsNewCard() {
   const decided = useRef(false);
   const titleId = useId();
   const bodyId = useId();
+  // A page's dock (Explore), followed across navigations; none: the corner.
+  const dock = useSyncExternalStore(card ? subscribeDom : subscribeNone, findDock, noDock);
 
   useEffect(() => {
     if (status === "loading" || !allowed || decided.current) return;
@@ -123,12 +137,14 @@ export default function WhatsNewCard() {
     setCard(null);
   };
 
-  return (
+  const docked = dock !== null;
+  const aside = (
     <aside
-      className={styles.card}
+      className={docked ? `${styles.card} ${styles.docked}` : styles.card}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
-      ref={reserveToastSpace}
+      // Docked, it's in the flow: toasts needn't make room for it.
+      ref={docked ? undefined : reserveToastSpace}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
@@ -185,4 +201,5 @@ export default function WhatsNewCard() {
       </div>
     </aside>
   );
+  return docked ? createPortal(aside, dock) : aside;
 }

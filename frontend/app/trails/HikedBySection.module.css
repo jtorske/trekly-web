@@ -62,7 +62,7 @@
 .note {
   border: 1px solid var(--hair);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 70%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 70%, var(--paper));
   padding: 0.9rem 1rem 1rem;
 }
 

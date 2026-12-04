@@ -248,7 +248,7 @@
   margin-left: 1.75rem;
   border: 1px solid var(--hair);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 78%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 78%, var(--color-cream));
   padding: 0.85rem 1rem;
 }
 
@@ -344,17 +344,17 @@
 
 .pill[data-status="alert"] {
   background: color-mix(in srgb, var(--color-tan) 35%, transparent);
-  color: #6b4613;
+  color: var(--tone-amber-text);
 }
 
 .pill[data-status="available"] {
   background: color-mix(in srgb, var(--color-olive) 18%, transparent);
-  color: #3c4a1c;
+  color: var(--tone-green-text);
 }
 
 .pill[data-status="full"] {
   background: color-mix(in srgb, var(--color-rust) 18%, transparent);
-  color: #8a4610;
+  color: var(--tone-rust-text-2);
 }
 
 .checkedAt {
@@ -365,7 +365,7 @@
   border-radius: 0.55rem;
   background: color-mix(in srgb, var(--color-tan) 26%, transparent);
   padding: 0.35rem 0.6rem;
-  color: #6b4613;
+  color: var(--tone-amber-text);
   font-size: 0.84rem;
   line-height: 1.4;
 }
@@ -448,7 +448,7 @@
   border-radius: 9999px;
   background: color-mix(in srgb, var(--color-rust) 14%, transparent);
   padding: 0.25rem 0.75rem;
-  color: #8a4610;
+  color: var(--tone-rust-text-2);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -462,12 +462,12 @@
 .mat {
   border: 1px solid color-mix(in srgb, var(--color-tan) 45%, transparent);
   border-radius: 1.5rem;
-  background-color: color-mix(in srgb, var(--color-tan) 22%, var(--color-cream));
+  background-color: var(--mat);
   background-image:
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--color-dark-olive) 3%, transparent) 0 1px, transparent 1px 6px),
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-dark-olive) 3%, transparent) 0 1px, transparent 1px 6px);
   padding: 1.5rem;
-  box-shadow: inset 0 0 0 6px color-mix(in srgb, white 25%, transparent);
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--surface) 25%, transparent);
 }
 
 .emptyGear {

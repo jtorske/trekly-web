@@ -10,6 +10,8 @@ import type { TrailSearchItem } from "@/lib/trailsApi";
 import styles from "./page.module.css";
 import { trailHref } from "@/lib/site";
 import { seasonPhoto } from "@/lib/trailPhoto";
+import { useThemeSeason } from "@/lib/useThemeSeason";
+import type { SeasonMode } from "@/lib/trailsApi";
 
 /**
  * OpenFreeMap: free OpenStreetMap vector tiles, no key or view limits, and
@@ -17,7 +19,30 @@ import { seasonPhoto } from "@/lib/trailPhoto";
  * tiles' own metadata. Everything (style, tiles, fonts, sprites) comes from
  * this one host, which next.config.ts allows in connect-src.
  */
-const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const STYLE_URLS: Record<SeasonMode, string> = {
+  summer: "https://tiles.openfreemap.org/styles/positron",
+  // The winter theme's navy page: OpenFreeMap's cool dark-blue style.
+  winter: "https://tiles.openfreemap.org/styles/fiord",
+};
+
+/** Marker colours that read on each style (difficulty colours are the same in both). */
+const MARKER_PAINT: Record<SeasonMode, { cluster: string; clusterText: string; ring: string }> = {
+  summer: { cluster: "#283618", clusterText: "#fefae0", ring: "#ffffff" },
+  winter: { cluster: "#eef3f8", clusterText: "#0f1d33", ring: "#0f1d33" },
+};
+
+/** Our own sources and layers, carried over when the theme swaps the base style. */
+const OWN_SOURCES = ["trails", "off-season", "focus"];
+const OWN_LAYERS = ["off-points", "clusters", "cluster-count", "points", "focus"];
+
+function paintMarkers(map: MapLibreMap, theme: SeasonMode) {
+  const paint = MARKER_PAINT[theme];
+  map.setPaintProperty("clusters", "circle-color", paint.cluster);
+  map.setPaintProperty("clusters", "circle-stroke-color", paint.clusterText);
+  map.setPaintProperty("cluster-count", "text-color", paint.clusterText);
+  map.setPaintProperty("points", "circle-stroke-color", paint.ring);
+  map.setPaintProperty("off-points", "circle-stroke-color", paint.ring);
+}
 /** Canada, for a first load with nothing to fit to yet. */
 const CANADA: LngLatBoundsLike = [
   [-141, 41.7],
@@ -199,18 +224,23 @@ export default function ExploreMap(props: ExploreMapProps) {
   const [failed, setFailed] = useState(false);
   // Read once, so the first fit knows whether a position was given.
   const initialViewRef = useRef<MapView | null>(null);
+  const theme = useThemeSeason();
+  // The theme the base style was last loaded for.
+  const styledFor = useRef<SeasonMode>(theme);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     const initial = latest.current.getInitialView();
     initialViewRef.current = initial;
+    // Straight from <html>: on the first render the hook still says summer (hydration).
+    styledFor.current = document.documentElement.dataset.season === "winter" ? "winter" : "summer";
     if (maplibregl.getWorkerUrl() !== WORKER_URL) maplibregl.setWorkerUrl(WORKER_URL);
     let map: MapLibreMap;
     try {
       map = new maplibregl.Map({
         container,
-        style: STYLE_URL,
+        style: STYLE_URLS[styledFor.current],
         ...(initial ? { center: [initial.lng, initial.lat], zoom: initial.zoom } : { bounds: CANADA }),
         attributionControl: { compact: false },
         dragRotate: false,
@@ -347,6 +377,7 @@ export default function ExploreMap(props: ExploreMapProps) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
+      paintMarkers(map, styledFor.current);
       setReady(true);
     });
 
@@ -382,6 +413,25 @@ export default function ExploreMap(props: ExploreMapProps) {
       mapRef.current = null;
     };
   }, []);
+
+  // The Summer/Winter theme changed: swap the base map, keeping our layers.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || styledFor.current === theme) return;
+    styledFor.current = theme;
+    map.setStyle(STYLE_URLS[theme], {
+      transformStyle: (previous, next) => {
+        if (!previous) return next;
+        const sources = { ...next.sources };
+        for (const id of OWN_SOURCES) if (previous.sources[id]) sources[id] = previous.sources[id];
+        const own = previous.layers.filter((layer) => OWN_LAYERS.includes(layer.id));
+        return { ...next, sources, layers: [...next.layers, ...own] };
+      },
+    });
+    map.once("style.load", () => {
+      if (styledFor.current === theme) paintMarkers(map, theme);
+    });
+  }, [theme, ready]);
 
   // New results: update the markers, and fit to them when it's a new search.
   const { trails, offSeasonIds, fitKey, fitToResults } = props;

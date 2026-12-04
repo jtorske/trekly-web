@@ -18,6 +18,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useFavouriteParks } from "@/lib/useFavouriteParks";
 import ui from "@/components/ui.module.css";
 import GuideLauncher from "@/components/guide/GuideLauncher";
+import { WHATS_NEW_DOCK_ID } from "@/lib/announcements";
 import AtesInfo from "@/components/AtesInfo";
 import { WINTER_ACTIVITY_ICONS } from "@/components/WinterBadge";
 import { Snowflake, Sun } from "lucide-react";
@@ -978,6 +979,8 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
                   </p>
                 )}
                 {!searching && <GuideLauncher className={styles.guideLauncher} />}
+                {/* The What's new card sits here, in the flow, rather than over the list. */}
+                <div id={WHATS_NEW_DOCK_ID} className={styles.whatsNewDock} />
 
                 {filtersOpen && (
                   <>

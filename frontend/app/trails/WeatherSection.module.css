@@ -42,7 +42,7 @@
   align-items: center;
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 70%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
   padding: 0.85rem 0.55rem 0.75rem;
   color: var(--color-dark-olive);
   text-align: center;

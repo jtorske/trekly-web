@@ -68,7 +68,7 @@
   padding: 0.5rem 0.25rem;
   border: 1.5px dashed color-mix(in srgb, var(--color-dark-olive) 30%, transparent);
   border-radius: 0.8rem;
-  background: color-mix(in srgb, white 55%, transparent);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
   color: var(--color-muted-text);
   font: inherit;
   cursor: pointer;
@@ -85,7 +85,7 @@
 .spot[data-state="picked"] {
   border-style: solid;
   border-color: var(--color-olive);
-  background: white;
+  background: var(--surface);
   color: var(--color-dark-olive);
 }
 
@@ -193,7 +193,7 @@
 
 .card[data-on] {
   border-color: var(--color-olive);
-  background: white;
+  background: var(--surface);
 }
 
 .card:focus-visible,

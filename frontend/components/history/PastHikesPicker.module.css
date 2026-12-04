@@ -216,7 +216,7 @@
 .group {
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 14%, transparent);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 45%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 45%, var(--color-cream));
 }
 
 .group[open] {
@@ -281,7 +281,7 @@
   padding: 0.05rem 0.5rem;
   border-radius: 9999px;
   background: var(--color-rust-fill);
-  color: white;
+  color: var(--on-accent);
   font-size: 0.75rem;
   font-weight: 600;
 }

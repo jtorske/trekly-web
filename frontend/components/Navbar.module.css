@@ -57,11 +57,12 @@
   transition: opacity 200ms ease;
 }
 
+/* Over the photo: fixed light text in both seasons (the photo doesn't change). */
 .hero {
-  --nav-text: var(--color-cream);
-  --nav-active: var(--color-tan);
-  --nav-hover-bg: color-mix(in srgb, var(--color-cream) 14%, transparent);
-  --nav-hair: color-mix(in srgb, var(--color-cream) 70%, transparent);
+  --nav-text: var(--summer-cream);
+  --nav-active: #dda15e;
+  --nav-hover-bg: color-mix(in srgb, var(--summer-cream) 14%, transparent);
+  --nav-hair: color-mix(in srgb, var(--summer-cream) 70%, transparent);
 }
 
 .hero::after {
@@ -138,12 +139,12 @@
   margin-left: 0.75rem;
   /* Darker than the brand rust so cream text clears 4.5:1 (~5.7:1). Same pill
      on paper and over the hero photo. */
-  background: color-mix(in srgb, var(--color-rust) 78%, black);
+  background: var(--color-rust-deep);
   color: var(--color-cream);
 }
 
 .signup:hover {
-  background: color-mix(in srgb, var(--color-rust) 68%, black);
+  background: var(--color-rust-deep-hover);
   color: var(--color-cream);
 }
 

@@ -149,12 +149,12 @@
 .signUp,
 .signUp:hover,
 .signUp:focus-visible {
-  background: color-mix(in srgb, var(--color-rust) 78%, black);
+  background: var(--color-rust-deep);
   color: var(--color-cream);
 }
 
 .signUp:hover {
-  background: color-mix(in srgb, var(--color-rust) 68%, black);
+  background: var(--color-rust-deep-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

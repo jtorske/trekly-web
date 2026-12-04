@@ -3,7 +3,7 @@
   --hair: color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
   /* >= 4.5:1 on the cream paper. */
   --soft-ink: color-mix(in srgb, var(--color-dark-olive) 82%, transparent);
-  --card-bg: color-mix(in srgb, white 72%, var(--color-cream));
+  --card-bg: color-mix(in srgb, var(--surface) 72%, var(--color-cream));
   --nav-h: 5.25rem;
   --scrollbar: color-mix(in srgb, var(--color-dark-olive) 25%, transparent);
 
@@ -467,7 +467,7 @@
   justify-content: center;
   border-radius: 9999px;
   background: color-mix(in srgb, var(--color-dark-olive) 75%, transparent);
-  color: white;
+  color: var(--color-cream);
 }
 
 .shareField {
@@ -723,7 +723,7 @@
   background: var(--color-rust);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 25%, transparent);
   padding: 0 1rem;
-  color: white;
+  color: var(--on-accent);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -1461,7 +1461,7 @@
   min-height: 2.5rem;
   border: 1px solid var(--hair);
   border-radius: 999px;
-  background: white;
+  background: var(--surface);
   padding: 0.45rem 0.9rem 0.45rem 2.2rem;
   color: var(--ink);
   font: inherit;
@@ -1676,7 +1676,7 @@
   resize: vertical;
   border: 1px solid var(--hair);
   border-radius: 1.25rem;
-  background: color-mix(in srgb, white 85%, transparent);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
   padding: 0.55rem 0.9rem;
   color: var(--ink);
   font: inherit;

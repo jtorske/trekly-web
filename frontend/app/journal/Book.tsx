@@ -131,7 +131,7 @@ export default function Book({
 
   return (
     <section className={styles.bookArea} aria-roledescription="book" aria-label={label}>
-      <div ref={stageRef} className={`${styles.stage} ${desktop ? styles.spread : styles.single}`}>
+      <div ref={stageRef} className={`${styles.stage} ${desktop ? styles.spread : styles.single}`} data-palette="summer">
         <div className={styles.pages} key={reduced ? fadeKey : undefined} data-fade={reduced || undefined}>
           {slots}
         </div>

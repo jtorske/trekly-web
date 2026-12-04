@@ -3,7 +3,7 @@
   --paper: var(--color-cream);
   --slate: #3d5866;
   --hair: color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
-  --cloth: color-mix(in srgb, var(--color-tan) 22%, var(--color-cream));
+  --cloth: var(--mat);
   /* The fixed navbar's height, as on the profile and Trail Journal. */
   --nav-h: 5.25rem;
   --side-w: 20rem;
@@ -139,7 +139,7 @@
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--color-dark-olive) 3%, transparent) 0 1px, transparent 1px 6px),
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-dark-olive) 3%, transparent) 0 1px, transparent 1px 6px);
   padding: 1.25rem 1.5rem 1.5rem;
-  box-shadow: inset 0 0 0 6px color-mix(in srgb, white 25%, transparent);
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--surface) 25%, transparent);
 }
 
 .showcaseHead {
@@ -189,7 +189,7 @@
 .listGroup {
   border: 1px solid var(--hair);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 55%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 55%, var(--paper));
   padding: 1rem 1.25rem;
 }
 
@@ -207,7 +207,7 @@
   flex-direction: column;
   border: 1px solid var(--hair);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 45%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 45%, var(--paper));
 }
 
 .moreHead {
@@ -273,7 +273,7 @@
   gap: 0.5rem;
   border: 1px solid var(--hair);
   border-radius: 0.85rem;
-  background: color-mix(in srgb, white 88%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 88%, var(--paper));
   padding: 0.4rem 0.75rem 0.4rem 0.4rem;
   color: var(--ink);
   pointer-events: none;

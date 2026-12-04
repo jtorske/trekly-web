@@ -10,10 +10,12 @@
 .page {
   --journal-paper: #fbf6e2;
   --journal-paper-edge: #efe6c8;
-  --journal-ink: var(--color-dark-olive);
-  --journal-muted: color-mix(in srgb, var(--color-dark-olive) 74%, transparent);
-  --journal-rule: color-mix(in srgb, var(--color-dark-olive) 16%, transparent);
-  --journal-accent: var(--color-rust-text);
+  /* The paper's inks stay summer's in the winter theme too: the book is a
+     cream object on the (navy) desk. Book.tsx marks it data-palette="summer". */
+  --journal-ink: var(--summer-ink);
+  --journal-muted: color-mix(in srgb, var(--summer-ink) 74%, transparent);
+  --journal-rule: color-mix(in srgb, var(--summer-ink) 16%, transparent);
+  --journal-accent: color-mix(in srgb, #bc6c25 70%, black);
   --journal-desk: transparent;
   --journal-desk-ink: var(--color-dark-olive);
   --journal-desk-muted: var(--color-muted-text);

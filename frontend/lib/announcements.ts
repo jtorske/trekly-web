@@ -71,6 +71,13 @@ export function seenThrough(list: Announcement[], id: string): string[] {
 }
 
 /**
+ * A page with a busy left column (Explore's list) renders an empty element
+ * with this id where the card may sit in the flow, instead of floating over
+ * the list in the corner.
+ */
+export const WHATS_NEW_DOCK_ID = "whats-new-dock";
+
+/**
  * Pages where the card stays out of the way: sign-in and set-up flows, a
  * shared trip plan (read by someone's emergency contact), and What's new
  * itself.

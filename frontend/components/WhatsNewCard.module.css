@@ -128,6 +128,26 @@
   }
 }
 
+/* In a page's dock (Explore's sidebar): part of the page, not floating. */
+.card.docked {
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+/* Docked, it's short at every width: the first sentence and "Read more",
+   so the list below it stays near the top. */
+.docked .wide {
+  display: none;
+}
+
+.docked .narrow {
+  display: inline;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .card {
     animation: rise 200ms ease-out;

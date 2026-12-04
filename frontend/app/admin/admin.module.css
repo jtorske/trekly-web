@@ -9,7 +9,7 @@
   --paper: var(--color-cream);
   --hair: color-mix(in srgb, var(--color-dark-olive) 12%, transparent);
   --hair-strong: color-mix(in srgb, var(--color-dark-olive) 26%, transparent);
-  --surface: color-mix(in srgb, white 72%, var(--paper));
+  --surface: color-mix(in srgb, var(--surface) 72%, var(--paper));
   --muted: var(--color-muted-text);
   --pill: color-mix(in srgb, var(--color-olive) 15%, transparent);
   --shadow: 0 1px 2px rgba(40, 54, 24, 0.06), 0 8px 24px -12px rgba(40, 54, 24, 0.18);
@@ -122,7 +122,7 @@
   border-radius: 999px;
   background: var(--color-rust-fill);
   padding: 0 0.45rem;
-  color: white;
+  color: var(--on-accent);
   font-size: 0.72rem;
   line-height: 1.4rem;
 }
@@ -255,7 +255,7 @@ a.tile:hover {
 
 .bar:hover .barFill,
 .bar:focus-visible .barFill {
-  background: color-mix(in srgb, var(--color-olive) 78%, white);
+  background: color-mix(in srgb, var(--color-olive) 78%, var(--surface));
 }
 
 .barTip {
@@ -267,7 +267,7 @@ a.tile:hover {
   transform: translateX(-50%);
   border: 1px solid var(--hair-strong);
   border-radius: 0.5rem;
-  background: white;
+  background: var(--surface);
   box-shadow: var(--shadow);
   padding: 0.3rem 0.55rem;
   font-size: 0.78rem;

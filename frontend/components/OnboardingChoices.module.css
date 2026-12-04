@@ -58,7 +58,7 @@
   gap: 0.85rem;
   border: 1.5px solid color-mix(in srgb, var(--color-dark-olive) 18%, transparent);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 70%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
   padding: 1rem 2.6rem 1rem 1rem;
   color: var(--color-dark-olive);
   transition:
@@ -83,7 +83,7 @@
 
 .card[data-checked] {
   border-color: var(--color-rust);
-  background: color-mix(in srgb, var(--color-tan) 16%, white);
+  background: color-mix(in srgb, var(--color-tan) 16%, var(--surface));
   box-shadow: 0 10px 24px -18px rgb(188 108 37 / 0.9);
 }
 
@@ -177,7 +177,7 @@
   gap: 0.5rem;
   border: 1.5px solid color-mix(in srgb, var(--color-dark-olive) 20%, transparent);
   border-radius: 9999px;
-  background: color-mix(in srgb, white 70%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
   padding: 0.55rem 1.1rem 0.55rem 0.7rem;
   color: var(--color-dark-olive);
   font-size: 1rem;
@@ -236,7 +236,7 @@
   min-height: 3rem;
   border: 1.5px solid color-mix(in srgb, var(--color-dark-olive) 22%, transparent);
   border-radius: 9999px;
-  background: white;
+  background: var(--surface);
   padding: 0.6rem 1rem 0.6rem 2.75rem;
   color: var(--color-dark-olive);
   font-size: 1rem;
@@ -283,7 +283,7 @@
   gap: 0.4rem;
   border: 1.5px solid color-mix(in srgb, var(--color-dark-olive) 22%, transparent);
   border-radius: 9999px;
-  background: white;
+  background: var(--surface);
   padding: 0.3rem 0.85rem;
   color: var(--color-dark-olive);
   font-size: 0.88rem;

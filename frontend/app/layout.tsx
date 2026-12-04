@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { preconnect } from "react-dom";
 import "./globals.css";
 import { fontVariables } from "./fonts";
@@ -15,6 +16,9 @@ import Toaster from "@/components/Toaster";
 import TopoBackground from "@/components/TopoBackground";
 import OnboardingGate from "@/components/OnboardingGate";
 import PageMemory from "@/components/PageMemory";
+import SeasonThemeSync from "@/components/SeasonThemeSync";
+import { SEASON_COOKIE, themeFor } from "@/lib/seasonTheme";
+import { getSeasonOnServer } from "@/lib/trailsServer";
 import { isIndexable, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 // Display/heading font (Fraunces): organic, editorial character that
@@ -46,7 +50,7 @@ export const metadata: Metadata = {
   verification: { google: GOOGLE_VERIFICATION },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -55,8 +59,13 @@ export default function RootLayout({
   // connection while the HTML is still arriving, not when the first <img>
   // is found (saves a DNS + TCP + TLS round trip on Explore's first photo).
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  // Summer or winter theme (globals.css), decided here so the first paint is
+  // already right: their saved choice, else the season (cached 5 min; after
+  // 2 s without an answer, summer, and the browser corrects it).
+  const [jar, season] = await Promise.all([cookies(), getSeasonOnServer(2000)]);
+  const theme = themeFor(jar.get(SEASON_COOKIE)?.value, season);
   return (
-    <html lang="en" className="h-full" style={fontVariables}>
+    <html lang="en" className="h-full" style={fontVariables} data-season={theme}>
       <body className="flex min-h-full flex-col overflow-x-hidden">
         <AuthProvider>
           <Navbar />
@@ -75,6 +84,7 @@ export default function RootLayout({
           <MilestoneWatcher />
           <VisitStreakWatcher />
           <PageMemory />
+          <SeasonThemeSync />
         </AuthProvider>
         {/* Vercel Web Analytics: page views, posted same-origin to /_vercel/insights. */}
         <Analytics />

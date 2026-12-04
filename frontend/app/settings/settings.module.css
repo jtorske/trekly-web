@@ -11,7 +11,7 @@
   --ink: var(--color-dark-olive);
   --paper: var(--color-cream);
   --hair: color-mix(in srgb, var(--color-dark-olive) 14%, transparent);
-  --panel: color-mix(in srgb, white 72%, var(--paper));
+  --panel: color-mix(in srgb, var(--surface) 72%, var(--paper));
   --pill: color-mix(in srgb, var(--color-olive) 15%, transparent);
   --ring: var(--color-olive);
 
@@ -458,7 +458,7 @@
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 999px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   content: "";
   transition: transform 150ms ease;

@@ -44,7 +44,7 @@
   right: 1rem;
   bottom: 0.9rem;
   left: 1rem;
-  color: var(--color-cream);
+  color: var(--summer-cream);
   font-family: var(--display);
   font-size: 1.25rem;
   font-style: italic;
@@ -109,7 +109,7 @@
   margin-top: 0.5rem;
   border: 1.5px solid color-mix(in srgb, var(--ink) 25%, transparent);
   border-radius: 9999px;
-  background: white;
+  background: #ffffff; /* Google's light button, both seasons */;
   color: #1f1f1f;
   font-size: 1rem;
   font-weight: 600;
@@ -258,6 +258,11 @@
     var(--color-dark-olive);
   padding: 6rem 1rem 3rem;
   color: var(--color-dark-olive);
+}
+
+/* Over the photo: cream in both seasons. (The inbox logo sits on the panel and follows the theme.) */
+.logo {
+  background-color: var(--summer-cream);
 }
 
 .inboxLogo {

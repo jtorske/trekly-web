@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 import StatusPage from "@/components/StatusPage";
+import { readSeasonCookie } from "@/lib/seasonTheme";
 import ui from "@/components/ui.module.css";
 import "./globals.css";
 
@@ -26,7 +27,14 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en" className="h-full">
+    // Their saved Summer/Winter choice, if any (the season itself needs the
+    // layout, which is what failed): summer otherwise.
+    <html
+      lang="en"
+      className="h-full"
+      data-season={(typeof document !== "undefined" && readSeasonCookie(document.cookie)) || "summer"}
+      suppressHydrationWarning
+    >
       <body className="flex min-h-full flex-col">
         <title>Something went wrong | Trekly</title>
         <StatusPage

@@ -114,7 +114,7 @@
   display: block;
   width: 84px;
   aspect-ratio: 40 / 29;
-  background-color: var(--color-cream);
+  background-color: var(--summer-cream); /* over the photo, both seasons */
   -webkit-mask: url("/TreklyLogoW.svg") center / contain no-repeat;
   mask: url("/TreklyLogoW.svg") center / contain no-repeat;
 }
@@ -414,7 +414,7 @@
   gap: 0.6rem;
   border: 1.5px solid color-mix(in srgb, var(--color-dark-olive) 18%, transparent);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 70%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
   padding: 0.5rem 0.75rem 0.5rem 0.5rem;
   transition:
     border-color 150ms ease,
@@ -427,7 +427,7 @@
 
 .province[data-checked] {
   border-color: var(--color-rust);
-  background: color-mix(in srgb, var(--color-tan) 18%, white);
+  background: color-mix(in srgb, var(--color-tan) 18%, var(--surface));
 }
 
 .province:has(.hiddenInput:focus-visible) {
@@ -539,7 +539,7 @@
   width: 1.35rem;
   height: 1.35rem;
   border-radius: 9999px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
   content: "";
   transition: transform 150ms ease;
@@ -625,7 +625,7 @@
   gap: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 14%, transparent);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 75%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 75%, var(--color-cream));
   padding: 0.5rem 0.75rem 0.5rem 0.5rem;
   animation: rise 500ms var(--ease) both;
 }

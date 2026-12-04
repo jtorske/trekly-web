@@ -55,7 +55,7 @@
 
 .removeButton {
   margin-right: auto;
-  color: #8a2f17;
+  color: var(--tone-error-text);
 }
 
 @media (max-width: 480px) {

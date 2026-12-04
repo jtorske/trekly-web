@@ -45,7 +45,7 @@
 
 .orderItem {
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 14%, transparent);
-  background: color-mix(in srgb, white 70%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
   cursor: grab;
 }
 

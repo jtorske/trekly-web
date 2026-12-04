@@ -17,7 +17,7 @@
 }
 
 .title svg {
-  color: #2f5a78;
+  color: var(--tone-blue-text-2);
 }
 
 .subtitle {
@@ -47,7 +47,7 @@
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
   background: color-mix(in srgb, #3b6b8f 14%, var(--color-cream));
-  color: #24465f;
+  color: var(--tone-blue-text);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -125,7 +125,7 @@
 .fact {
   padding: 0.6rem 0.75rem;
   border-radius: 0.6rem;
-  background: color-mix(in srgb, white 60%, transparent);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
 .fact dt {
@@ -160,7 +160,7 @@
   padding: 0.9rem 1rem;
   border-left: 4px solid #c48a2a;
   border-radius: 0.5rem;
-  background: #fff7e6;
+  background: var(--tone-amber-bg);
   line-height: 1.5;
 }
 
@@ -199,7 +199,7 @@
   gap: 0.1rem;
   padding: 0.55rem 0.75rem;
   border-radius: 0.6rem;
-  background: color-mix(in srgb, white 60%, transparent);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
 .kitLabel {

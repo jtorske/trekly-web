@@ -11,7 +11,7 @@
   inset: 0;
   z-index: 0;
   /* Shows only until the photo decodes; matches its dark tones. */
-  background: var(--color-dark-olive);
+  background: var(--summer-ink);
 }
 
 .backdrop {
@@ -70,7 +70,7 @@
   align-items: center;
   justify-content: center;
   padding: 5rem 2rem 10rem;
-  color: var(--color-cream);
+  color: var(--summer-cream);
   text-align: center;
   /* Lifts the copy off busy texture (rock, white water) the scrim leaves. */
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
@@ -86,7 +86,7 @@
   position: relative;
   z-index: 5;
   padding: 0 1.5rem 1.5rem;
-  color: color-mix(in srgb, var(--color-cream) 85%, transparent);
+  color: color-mix(in srgb, var(--summer-cream) 85%, transparent);
   font-size: 0.75rem;
   line-height: 1.6;
   text-align: center;
@@ -96,12 +96,12 @@
 .footer a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-cream) 45%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--summer-cream) 45%, transparent);
   text-underline-offset: 2px;
 }
 
 .footer a:hover {
-  color: var(--color-cream);
+  color: var(--summer-cream);
 }
 
 /* The photo on show: its place, author and licence (HeroCredit.tsx). Nothing
@@ -112,7 +112,7 @@
   bottom: 0.5rem;
   z-index: 6;
   margin: 0;
-  color: color-mix(in srgb, var(--color-cream) 70%, transparent);
+  color: color-mix(in srgb, var(--summer-cream) 70%, transparent);
   font-size: 0.6875rem;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
@@ -123,13 +123,13 @@
 }
 
 .credit a:hover {
-  color: var(--color-cream);
+  color: var(--summer-cream);
   text-decoration: underline;
 }
 
 /* Where the photo was taken: quieter than the credit itself. */
 .creditPlace {
-  color: color-mix(in srgb, var(--color-cream) 55%, transparent);
+  color: color-mix(in srgb, var(--summer-cream) 55%, transparent);
   font-style: italic;
 }
 
@@ -153,7 +153,7 @@
 .subtext {
   max-width: 42rem;
   margin: 0.5rem auto 0;
-  color: color-mix(in srgb, var(--color-cream) 80%, transparent);
+  color: color-mix(in srgb, var(--summer-cream) 80%, transparent);
   font-size: 1.125rem;
   line-height: 1.75;
 }
@@ -348,7 +348,7 @@
   position: relative;
   z-index: 1;
   margin: 1.1rem 0 0;
-  color: color-mix(in srgb, var(--color-cream) 85%, transparent);
+  color: color-mix(in srgb, var(--summer-cream) 85%, transparent);
   font-size: 0.95rem;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
@@ -357,14 +357,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: var(--color-cream);
+  color: var(--summer-cream);
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-cream) 50%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--summer-cream) 50%, transparent);
   text-underline-offset: 3px;
 }
 
 .demoLink:hover,
 .demoLink:focus-visible {
-  text-decoration-color: var(--color-cream);
+  text-decoration-color: var(--summer-cream);
 }

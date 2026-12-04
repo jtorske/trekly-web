@@ -24,7 +24,7 @@
 }
 
 .demo {
-  background: color-mix(in srgb, var(--color-tan) 22%, white);
+  background: color-mix(in srgb, var(--color-tan) 22%, var(--surface));
   color: var(--color-rust-text);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-rust) 45%, transparent);
 }

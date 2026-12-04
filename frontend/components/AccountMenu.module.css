@@ -22,7 +22,7 @@
 }
 
 .card {
-  --menu-bg: color-mix(in srgb, white 55%, var(--color-cream));
+  --menu-bg: color-mix(in srgb, var(--surface) 55%, var(--color-cream));
   --menu-text: var(--color-dark-olive);
   --menu-muted: var(--color-muted-text);
   --menu-pill: color-mix(in srgb, var(--color-olive) 15%, transparent);

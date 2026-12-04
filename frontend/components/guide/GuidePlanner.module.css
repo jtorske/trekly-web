@@ -188,7 +188,7 @@
   gap: 0.75rem;
   border: 1px solid var(--hair);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 55%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 55%, var(--color-cream));
   padding: 0.6rem;
 }
 

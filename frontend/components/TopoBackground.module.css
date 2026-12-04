@@ -17,10 +17,12 @@
 .contours {
   position: absolute;
   inset: 0;
-  /* The ink token at low opacity: lines read as texture, never as content.
-     Worst case (a line over the darkest grain) is ~14% ink, which muted page
-     text is checked against for 4.5:1. */
-  background-color: color-mix(in srgb, var(--color-dark-olive) 9%, transparent);
+  /* The ink at low opacity (--topo-ink, globals.css): lines read as texture,
+     never as content. Summer: 9% olive ink; winter: white at ~11% on navy,
+     the index contours (twice as wide in the SVG) read stronger. Worst case
+     (a line over the darkest grain) is checked against muted page text for
+     4.5:1. */
+  background-color: var(--topo-ink);
   -webkit-mask-image: var(--topo-map);
   mask-image: var(--topo-map);
   -webkit-mask-position: center;

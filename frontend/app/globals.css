@@ -42,16 +42,149 @@
   /* Filled rust buttons with cream text: ~4.9:1 at rest, ~6.1:1 on hover. */
   --color-rust-fill: color-mix(in srgb, var(--color-rust) 86%, black);
   --color-rust-fill-hover: color-mix(in srgb, var(--color-rust) 74%, black);
+  /* The header's Sign up pill (cream text ~5.7:1, also over the hero photo). */
+  --color-rust-deep: color-mix(in srgb, var(--color-rust) 78%, black);
+  --color-rust-deep-hover: color-mix(in srgb, var(--color-rust) 68%, black);
+  /* Hovered rust links. */
+  --color-rust-text-hover: color-mix(in srgb, var(--color-rust) 80%, black);
   /* Small secondary text on white and cream cards: >= 5.2:1 on either. */
   --color-muted-text: color-mix(in srgb, var(--color-dark-olive) 72%, transparent);
   --background: var(--color-cream);
   --foreground: var(--color-dark-olive);
+
+  /* Cards, inputs, menus and dialogs: white on paper in summer. */
+  --surface: #ffffff;
+  /* A step above a surface (a menu over a card, a hovered row). */
+  --surface-raised: #ffffff;
+  /* The gear flat-lay's cloth mat (gear page, trip plans). */
+  --mat: color-mix(in srgb, var(--color-tan) 22%, var(--color-cream));
+  /* Contour lines and paper grain (TopoBackground). */
+  --topo-ink: color-mix(in srgb, var(--color-dark-olive) 9%, transparent);
+
+  /* Text on orange (rust / rust-fill) pills and buttons. */
+  --on-accent: #ffffff;
+
+  /* Status text on light tints (difficulty, availability, warnings, the
+     winter badge). Dark here; light in winter. */
+  --tone-amber-text: #6b4613;
+  --tone-amber-bg: #fff7e6;
+  --tone-rust-text: #7a3f0d;
+  --tone-rust-text-2: #8a4610;
+  --tone-red-text: #7a2d12;
+  --tone-green-text: #3c4a1c;
+  --tone-blue-text: #24465f;
+  --tone-blue-text-2: #2f5a78;
+  /* Form errors: message text and the invalid field's border. */
+  --tone-error-text: #8a2f17;
+  --tone-error-border: #a8401f;
+
+  /* Never change with the season: text and scrims over photos, the brand
+     colours in social cards. Use these, not the palette, on top of images. */
+  --on-photo: #ffffff;
+  --summer-cream: #fefae0;
+  --summer-ink: #283618;
 
   /* Trekly typography system: Fraunces for display/headings (organic,
      editorial, pairs with the hand-drawn logo), DM Sans for UI/body
      (clean, readable, stays out of the way). */
   --display: var(--font-display), Georgia, serif;
   --sans: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+/*
+ * Winter: night-winter theme (data-season on <html>, set by the root layout
+ * and lib/seasonTheme). The palette tokens swap roles, so every pair keeps
+ * its contrast: paper becomes navy, ink becomes near-white, and dark fills
+ * with cream text become light fills with navy text. Checked for WCAG AA in
+ * lib/seasonTheme.test.ts (body text >= 4.5:1, UI >= 3:1, also over the
+ * strongest contour line).
+ */
+:root[data-season="winter"] {
+  color-scheme: dark;
+  --color-cream: #0f1d33; /* page background (deep navy) */
+  --color-dark-olive: #eef3f8; /* headings and body text */
+  --color-olive: #a9bdd3; /* secondary text and quiet fills */
+  --color-tan: #e3ad6e;
+  --color-rust: #f08a3c; /* Trekly orange, brightened for navy */
+  --color-rust-text: #f4a261;
+  /* Orange buttons carry navy text (the cream token): 6.8:1, 8.1:1 on hover. */
+  --color-rust-fill: #f08a3c;
+  --color-rust-fill-hover: #f5a05c;
+  --color-rust-deep: #f08a3c;
+  --color-rust-deep-hover: #f5a05c;
+  --color-rust-text-hover: #f8b984;
+  --surface: #17294a;
+  --surface-raised: #1e3459;
+  --mat: #1d3154; /* a cool slate cloth instead of tan on navy */
+  --topo-ink: rgb(255 255 255 / 0.11);
+  --on-accent: #0f1d33;
+  --tone-amber-text: #f8d699;
+  --tone-amber-bg: #33290f;
+  --tone-rust-text: #ffb98f;
+  --tone-rust-text-2: #ffb98f;
+  --tone-red-text: #f59a85;
+  --tone-green-text: #cfe6a8;
+  --tone-blue-text: #a8cdf0;
+  --tone-blue-text-2: #a8cdf0;
+  --tone-error-text: #f59a85;
+  --tone-error-border: #f08a6c;
+}
+
+/*
+ * Paper objects keep the summer palette in winter too (a milestone card, the
+ * journal's pages): add data-palette="summer" to the element. Derived tokens
+ * are repeated because a custom property is resolved where it's declared.
+ */
+[data-palette="summer"] {
+  color-scheme: light;
+  --color-cream: #fefae0;
+  --color-dark-olive: #283618;
+  --color-olive: #606c38;
+  --color-rust: #bc6c25;
+  --color-rust-text: color-mix(in srgb, #bc6c25 70%, black);
+  --color-rust-fill: color-mix(in srgb, #bc6c25 86%, black);
+  --color-rust-fill-hover: color-mix(in srgb, #bc6c25 74%, black);
+  --color-rust-deep: color-mix(in srgb, #bc6c25 78%, black);
+  --color-rust-deep-hover: color-mix(in srgb, #bc6c25 68%, black);
+  --color-rust-text-hover: color-mix(in srgb, #bc6c25 80%, black);
+  --color-muted-text: color-mix(in srgb, #283618 72%, transparent);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --on-accent: #ffffff;
+  --tone-amber-text: #6b4613;
+  --tone-amber-bg: #fff7e6;
+  --tone-rust-text: #7a3f0d;
+  --tone-rust-text-2: #8a4610;
+  --tone-red-text: #7a2d12;
+  --tone-green-text: #3c4a1c;
+  --tone-blue-text: #24465f;
+  --tone-blue-text-2: #2f5a78;
+  --tone-error-text: #8a2f17;
+  --tone-error-border: #a8401f;
+  /* The pages' local aliases (activity, profile, gear, …). */
+  --ink: #283618;
+  --paper: #fefae0;
+  --muted: color-mix(in srgb, #283618 72%, transparent);
+  --soft-ink: color-mix(in srgb, #283618 82%, transparent);
+  --hair: color-mix(in srgb, #283618 15%, transparent);
+  --hair-soft: color-mix(in srgb, #283618 9%, transparent);
+  color: var(--color-dark-olive);
+}
+
+/* The Summer/Winter toggle adds this for a moment (lib/seasonTheme.ts), so
+   the switch fades instead of snapping. Never under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  :root.season-fading,
+  :root.season-fading *,
+  :root.season-fading *::before,
+  :root.season-fading *::after {
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      color 0.35s ease,
+      fill 0.35s ease,
+      stroke 0.35s ease !important;
+  }
 }
 
 @theme inline {

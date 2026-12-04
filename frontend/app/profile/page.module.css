@@ -53,7 +53,7 @@
   gap: 0.75rem;
   border: 1px solid var(--hair);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 72%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 72%, var(--paper));
   padding: 0.5rem 0.75rem 0.5rem 0.5rem;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -152,7 +152,7 @@
   gap: 0.35rem;
   border: 1px solid var(--hair);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 72%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 72%, var(--paper));
   padding: 1rem;
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
@@ -194,7 +194,7 @@
   flex-direction: column;
   border: 1px solid var(--hair);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 72%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 72%, var(--paper));
   padding: 0.5rem;
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }

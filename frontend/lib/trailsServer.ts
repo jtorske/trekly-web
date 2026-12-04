@@ -14,13 +14,13 @@ const TIMEOUT_MS = 8000;
 
 export class TrailApiUnavailable extends Error {}
 
-async function getJson<T>(path: string, init: RequestInit = {}): Promise<T | null> {
+async function getJson<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T | null> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
       next: { revalidate: REVALIDATE_SECONDS },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new TrailApiUnavailable(path);
@@ -53,10 +53,14 @@ export async function searchExploreOnServer(request: TrailSearchRequest): Promis
   }
 }
 
-/** The current season (GET /api/season, backend app/season.py); null when the API can't say. */
-export async function getSeasonOnServer(): Promise<SeasonMode | null> {
+/**
+ * The current season (GET /api/season, backend app/season.py); null when the
+ * API can't say. The root layout passes a short timeout: every page waits
+ * for it, and a sleeping API shouldn't hold them all up.
+ */
+export async function getSeasonOnServer(timeoutMs = TIMEOUT_MS): Promise<SeasonMode | null> {
   try {
-    return (await getJson<SeasonInfo>("/api/season"))?.season ?? null;
+    return (await getJson<SeasonInfo>("/api/season", {}, timeoutMs))?.season ?? null;
   } catch {
     return null;
   }

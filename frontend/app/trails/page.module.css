@@ -109,7 +109,7 @@
   flex-wrap: wrap;
   border: 1px solid var(--hair);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 70%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 70%, var(--paper));
   padding: 0.75rem 0;
 }
 
@@ -198,7 +198,7 @@
 .season {
   border: 1px solid var(--hair);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 70%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 70%, var(--paper));
   padding: 1rem;
 }
 

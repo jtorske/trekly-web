@@ -40,7 +40,7 @@
   gap: 0.5rem;
   border: 1px solid var(--hair);
   border-radius: 9999px;
-  background: color-mix(in srgb, white 88%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 88%, var(--paper));
   padding: 0.4rem 0.4rem 0.4rem 1.25rem;
 }
 
@@ -152,7 +152,7 @@
   margin-top: 0.75rem;
   border: 1px solid var(--hair);
   border-radius: 1.1rem;
-  background: color-mix(in srgb, white 88%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 88%, var(--paper));
   padding: 1rem 1.25rem;
 }
 
@@ -226,7 +226,7 @@
   gap: 0.5rem;
   border: 1px solid var(--hair);
   border-radius: 0.75rem;
-  background: color-mix(in srgb, white 70%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 70%, var(--paper));
   padding: 0.5rem 0.85rem;
   color: var(--ink);
   font-size: 0.9rem;
@@ -259,7 +259,7 @@
   margin-top: 0.5rem;
   border: 1px solid var(--hair);
   border-radius: 0.75rem;
-  background: color-mix(in srgb, white 80%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 80%, var(--paper));
   padding: 0.5rem;
 }
 
@@ -348,9 +348,14 @@
   margin-top: 0.75rem;
 }
 
+/* Empty (no card) takes no room. */
+.whatsNewDock:not(:empty) {
+  margin-top: 0.75rem;
+}
+
 .geoMessage {
   margin-top: 0.5rem;
-  color: #7a3f0d;
+  color: var(--tone-rust-text);
   font-size: 0.85rem;
 }
 
@@ -512,7 +517,7 @@
 }
 
 .countAction:hover {
-  color: color-mix(in srgb, var(--color-rust) 80%, black);
+  color: var(--color-rust-text-hover);
 }
 
 .sort {
@@ -571,7 +576,7 @@
   gap: 0.75rem;
   border: 1px solid var(--hair);
   border-radius: 1rem;
-  background: color-mix(in srgb, white 70%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 70%, var(--paper));
   padding: 0.75rem;
   transition:
     border-color 150ms ease,
@@ -711,12 +716,12 @@
 
 .moderate {
   background: color-mix(in srgb, var(--color-tan) 28%, transparent);
-  color: #6b4613;
+  color: var(--tone-amber-text);
 }
 
 .difficult {
   background: color-mix(in srgb, var(--color-rust) 20%, transparent);
-  color: #7a3f0d;
+  color: var(--tone-rust-text);
 }
 
 .extreme {
@@ -834,7 +839,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: color-mix(in srgb, white 55%, transparent);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 
 .quickChips .chip[aria-pressed="true"] {
@@ -853,7 +858,7 @@
   padding: 0.2rem;
   border: 1px solid var(--hair);
   border-radius: 9999px;
-  background: color-mix(in srgb, white 55%, transparent);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 
 .seasonOption {
@@ -962,7 +967,7 @@
   align-items: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.94);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   padding: 0.45rem 0.9rem 0.45rem 0.7rem;
   color: var(--ink);
   font-size: 0.85rem;
@@ -1000,7 +1005,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   border-radius: 0.6rem;
-  background: rgba(255, 255, 255, 0.88);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   padding: 0.35rem 0.6rem;
   color: var(--ink);
   font-size: 0.75rem;
@@ -1036,7 +1041,7 @@
   width: 1.6rem;
   height: 1.6rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
   font-size: 1.1rem;
   line-height: 1;
 }

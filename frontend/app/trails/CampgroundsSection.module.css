@@ -59,7 +59,7 @@
   min-width: 0;
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 70%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
   padding: 0.8rem 1rem;
 }
 
@@ -88,7 +88,7 @@
   border-radius: 9999px;
   background: color-mix(in srgb, var(--color-tan) 26%, transparent);
   padding: 0.12rem 0.6rem;
-  color: #6b4613;
+  color: var(--tone-amber-text);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
@@ -225,7 +225,7 @@
   margin-bottom: 1.1rem;
   border: 1px solid color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, white 80%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 80%, var(--color-cream));
   padding: 0.9rem 1rem;
 }
 
@@ -256,7 +256,7 @@
 }
 
 .checkError {
-  color: #7a2d12;
+  color: var(--tone-red-text);
   font-weight: 600;
 }
 
@@ -299,7 +299,7 @@
 
 .night_full {
   background: color-mix(in srgb, var(--color-rust) 18%, transparent);
-  color: #7a3f0d;
+  color: var(--tone-rust-text);
   text-decoration: line-through;
 }
 
@@ -315,7 +315,7 @@
 
 .night_not_released {
   background: color-mix(in srgb, var(--color-tan) 22%, transparent);
-  color: #6b4613;
+  color: var(--tone-amber-text);
 }
 
 .summary {
@@ -329,11 +329,11 @@
 
 .summary_partial,
 .summary_not_released {
-  color: #6b4613;
+  color: var(--tone-amber-text);
 }
 
 .summary_full {
-  color: #7a3f0d;
+  color: var(--tone-rust-text);
 }
 
 .summary_closed,

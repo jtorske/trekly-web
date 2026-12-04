@@ -3,7 +3,7 @@
   --ink: var(--color-dark-olive);
   --hair: color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
   --soft-ink: color-mix(in srgb, var(--color-dark-olive) 82%, transparent);
-  --card-bg: color-mix(in srgb, white 72%, var(--color-cream));
+  --card-bg: color-mix(in srgb, var(--surface) 72%, var(--color-cream));
 }
 
 .tab {
@@ -37,7 +37,7 @@
   gap: 0.55rem;
   border: 1px solid var(--hair);
   border-radius: 9999px;
-  background: white;
+  background: var(--surface);
   padding: 0.35rem 0.9rem 0.35rem 0.4rem;
   color: var(--ink);
   font-size: 0.9rem;
@@ -76,7 +76,7 @@
   width: 1rem;
   height: 1rem;
   border-radius: 9999px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 25%, transparent);
 }
 

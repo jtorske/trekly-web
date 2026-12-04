@@ -73,7 +73,7 @@
   gap: 0.35rem;
   border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
   border-radius: 9999px;
-  background: color-mix(in srgb, white 70%, var(--paper));
+  background: color-mix(in srgb, var(--surface) 70%, var(--paper));
   padding: 0.25rem 0.75rem 0.25rem 0.5rem;
   color: var(--ink);
   font-size: 0.8rem;
@@ -85,7 +85,7 @@
 
 .chip:hover {
   border-color: var(--color-rust);
-  background: white;
+  background: var(--surface);
 }
 
 .chipIcon {
@@ -126,7 +126,7 @@
 
 .row:hover,
 .row:focus-within {
-  background: color-mix(in srgb, white 65%, transparent);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
 }
 
 .rowMain {

@@ -62,7 +62,7 @@
   border-radius: 0.55rem;
   background: color-mix(in srgb, var(--color-tan) 26%, transparent);
   padding: 0.35rem 0.6rem;
-  color: #6b4613;
+  color: var(--tone-amber-text);
   font-size: 0.82rem;
   line-height: 1.4;
 }

@@ -24,7 +24,7 @@
   gap: 1rem;
   border: 1px solid var(--hair);
   border-radius: 1.25rem;
-  background: color-mix(in srgb, white 75%, var(--color-cream));
+  background: color-mix(in srgb, var(--surface) 75%, var(--color-cream));
   padding: 2rem;
   box-shadow: 0 18px 40px -28px rgba(37, 57, 71, 0.5);
 }
@@ -83,7 +83,7 @@
   gap: 0.65rem;
   border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   border-radius: 9999px;
-  background: white;
+  background: #ffffff; /* Google's light button, both seasons */;
   padding: 0.55rem 1.15rem;
   color: #1f1f1f;
   font-size: 0.92rem;
