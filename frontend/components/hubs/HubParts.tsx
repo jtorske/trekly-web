@@ -9,7 +9,7 @@ import type { Collection } from "@/lib/hubs";
 import { trailHref } from "@/lib/site";
 import { formatElevation, formatWholeDistance } from "@/lib/units";
 import type { TrailListItem } from "@/lib/trailsApi";
-import { seasonPhoto } from "@/lib/trailPhoto";
+import { seasonPhoto, seasonRouteMap } from "@/lib/trailPhoto";
 import { type Crumb, trailImageAlt, trailSummaryLine } from "@/lib/trailSeo";
 import styles from "./hubs.module.css";
 
@@ -37,7 +37,9 @@ function thumb(trail: TrailListItem, winter: boolean): { src: string; alt: strin
   // In winter, the trail's approved snow photo when it has one.
   const photo = seasonPhoto(trail, winter);
   if (photo?.thumb_url) return { src: photo.thumb_url, alt: trailImageAlt(trail, "photo", photo.scope) };
-  if (trail.route_map?.thumb_url) return { src: trail.route_map.thumb_url, alt: trailImageAlt(trail, "map", null) };
+  // In winter, a winter-listed trail's map in its winter colours (or none).
+  const map = seasonRouteMap(trail, winter);
+  if (map?.thumb_url) return { src: map.thumb_url, alt: trailImageAlt(trail, "map", null) };
   return null;
 }
 
