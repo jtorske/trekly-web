@@ -18,6 +18,19 @@ function date(value: string | null | undefined): Date | undefined {
   return value ? new Date(value) : undefined;
 }
 
+/** When the newest announcement went out: /whats-new's last change. */
+async function newestAnnouncement(): Promise<Date | undefined> {
+  try {
+    const response = await fetch(`${API_BASE}/api/announcements`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(4000) });
+    if (!response.ok) return undefined;
+    const items = (await response.json()) as { published_at?: string | null }[];
+    const newest = items.map((a) => a.published_at ?? "").sort().at(-1);
+    return newest ? new Date(newest) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The anonymous visitor's view of a profile; null on any failure (then it's left out). */
 async function visitorProfile(username: string): Promise<PublicProfile | null> {
   try {
@@ -37,10 +50,11 @@ async function visitorProfile(username: string): Promise<PublicProfile | null> {
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // A failed API call leaves those entries out rather than failing the whole sitemap.
-  const [catalog, stamps, profiles] = await Promise.all([
+  const [catalog, stamps, profiles, announced] = await Promise.all([
     getCatalogOrNull(),
     getTrailStamps(),
     sitemapProfiles().catch(() => []),
+    newestAnnouncement(),
   ]);
   const trails = catalog?.trails ?? [];
   const newestTrail = lastModified(trails, stamps);
@@ -78,6 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.4,
     })),
+    { url: absoluteUrl("/whats-new"), lastModified: announced, changeFrequency: "monthly", priority: 0.3 },
     { url: absoluteUrl("/privacy"), lastModified: new Date(LEGAL_UPDATED.privacy), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/terms"), lastModified: new Date(LEGAL_UPDATED.terms), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/guidelines"), lastModified: new Date(LEGAL_UPDATED.guidelines), changeFrequency: "yearly", priority: 0.2 },

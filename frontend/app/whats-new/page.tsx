@@ -7,7 +7,7 @@ import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "What's new",
-  description: "New on Trekly: features and updates for planning hikes across Canada.",
+  description: "New on Trekly: the latest features and updates for finding, planning and tracking hikes across Canada, from winter trails to trip plans and alerts.",
   alternates: { canonical: "/whats-new" },
 };
 

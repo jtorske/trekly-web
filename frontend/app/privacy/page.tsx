@@ -5,7 +5,7 @@ import styles from "@/components/LegalPage.module.css";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   alternates: { canonical: "/privacy" },
-  description: "What Trekly collects, how it's used, and the choices you have.",
+  description: "Trekly's Privacy Policy: what we collect when you plan hikes, track trails and share trips, how it's used and stored, and the choices and controls you have.",
 };
 
 const CONTACT_EMAIL = "treklyusersupport@gmail.com";
