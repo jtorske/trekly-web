@@ -3,6 +3,7 @@
  * trail page's related trails): breadcrumbs, trail cards, link chips.
  * Plain HTML: no client JavaScript.
  */
+import Image from "next/image";
 import Link from "next/link";
 import type { Collection } from "@/lib/hubs";
 import { trailHref } from "@/lib/site";
@@ -45,8 +46,9 @@ export function TrailCard({ trail, note, showPlace = true }: { trail: TrailListI
   return (
     <Link href={trailHref(trail)} className={styles.card}>
       {image ? (
-        // eslint-disable-next-line @next/next/no-img-element -- small Supabase thumbnails, lazy, sized
-        <img src={image.src} alt={image.alt} width={84} height={84} loading="lazy" decoding="async" className={styles.thumb} />
+        // Resized to the card (84 px, 2x for sharp screens) and served as AVIF/WebP:
+        // Storage's 640 px thumbs are ~60 KB each, and a park page lists dozens.
+        <Image src={image.src} alt={image.alt} width={84} height={84} sizes="84px" className={styles.thumb} />
       ) : (
         <span aria-hidden="true" className={styles.thumb} />
       )}

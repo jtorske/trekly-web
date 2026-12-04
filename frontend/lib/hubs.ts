@@ -443,3 +443,30 @@ export function lastModified(trails: HubTrail[], stamps: Map<string, string | nu
   }
   return latest;
 }
+
+/**
+ * What a park page's map needs of each trail: its pin, name, terrain chip and
+ * popup thumbnail. The full list items (credits, routes, descriptions) would
+ * add ~5 KB a trail to the page's HTML for a map most visitors never open.
+ */
+export type MapTrail = Pick<TrailListItem, "id" | "slug" | "name" | "region" | "terrain" | "latitude" | "longitude"> & {
+  photo: { thumb_url: string } | null;
+  winter_photo: { thumb_url: string } | null;
+};
+
+export function mapTrails(trails: TrailListItem[]): MapTrail[] {
+  const thumb = (p: { thumb_url?: string | null } | null | undefined) => (p?.thumb_url ? { thumb_url: p.thumb_url } : null);
+  return trails
+    .filter((t) => t.latitude != null && t.longitude != null)
+    .map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      name: t.name,
+      region: t.region,
+      terrain: t.terrain,
+      latitude: t.latitude,
+      longitude: t.longitude,
+      photo: thumb(t.photo),
+      winter_photo: thumb(t.winter_photo),
+    }));
+}

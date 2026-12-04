@@ -11,7 +11,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { trailHref } from "@/lib/site";
 import { trailTitles } from "@/lib/trailOrder";
-import type { TrailListItem, TrailSearchItem } from "@/lib/trailsApi";
+import type { MapTrail } from "@/lib/hubs";
+import type { TrailSearchItem } from "@/lib/trailsApi";
 import styles from "./hubs.module.css";
 
 const ExploreMap = dynamic(() => import("@/app/trail-list/ExploreMap"), {
@@ -19,28 +20,12 @@ const ExploreMap = dynamic(() => import("@/app/trail-list/ExploreMap"), {
   loading: () => <p className={styles.sectionNote}>Loading the map…</p>,
 });
 
-export default function ParkMap({ trails, exploreHref }: { trails: TrailListItem[]; exploreHref: string }) {
+export default function ParkMap({ trails, exploreHref }: { trails: MapTrail[]; exploreHref: string }) {
   const router = useRouter();
   const [shown, setShown] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const mapTrails = useMemo(
-    () =>
-      trails
-        .filter((t) => t.latitude != null && t.longitude != null)
-        .map(
-          (t) =>
-            ({
-              has_watchable_campgrounds: false,
-              trail_permit: false,
-              booked_through: null,
-              ...t,
-              latitude: t.latitude ?? null,
-              longitude: t.longitude ?? null,
-              distance_away_km: null,
-            }) as TrailSearchItem,
-        ),
-    [trails],
-  );
+  // The map reads only these fields (pin, name, terrain, popup thumbnail).
+  const mapTrails = useMemo(() => trails as unknown as TrailSearchItem[], [trails]);
   const titles = useMemo(() => trailTitles(mapTrails), [mapTrails]);
   const byId = useMemo(() => new Map(mapTrails.map((t) => [t.id, t])), [mapTrails]);
 

@@ -17,6 +17,7 @@ import {
   TERRAIN_ORDER,
   trailCount,
   type Catalog,
+  mapTrails,
 } from "@/lib/hubs";
 import { provinceHref, provinceName } from "@/lib/places";
 import { absoluteUrl, SITE_NAME, trailHref } from "@/lib/site";
@@ -111,7 +112,7 @@ export default async function ParkPage({ params }: Props) {
           <h2 id="map" className={styles.sectionTitle}>
             Map of {park.name} trails
           </h2>
-          <ParkMap trails={park.trails} exploreHref={`/trail-list?park=${encodeURIComponent(park.name)}&view=map`} />
+          <ParkMap trails={mapTrails(park.trails)} exploreHref={`/trail-list?park=${encodeURIComponent(park.name)}&view=map`} />
         </section>
 
         {TERRAIN_ORDER.map((level) => {
