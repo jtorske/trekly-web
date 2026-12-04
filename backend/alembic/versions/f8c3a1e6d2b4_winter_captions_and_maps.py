@@ -10,7 +10,7 @@
   winter photo, instead of a summer photo.
 
 Revision ID: f8c3a1e6d2b4
-Revises: b7e2c4a9f1d3
+Revises: c3e9f2a7b5d1
 Create Date: 2026-12-03 23:30:00.000000
 
 """
@@ -20,7 +20,7 @@ from alembic import op
 
 
 revision: str = "f8c3a1e6d2b4"
-down_revision: Union[str, Sequence[str], None] = "b7e2c4a9f1d3"
+down_revision: Union[str, Sequence[str], None] = "c3e9f2a7b5d1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

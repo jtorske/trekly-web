@@ -4,6 +4,8 @@ import TrailPhoto from "@/components/TrailPhoto";
 import type { FeedPick } from "@/lib/activity";
 import styles from "./activity.module.css";
 import { trailHref } from "@/lib/site";
+import { seasonPhoto, seasonRouteMap } from "@/lib/trailPhoto";
+import { useSeasonMode } from "@/lib/useSeasonMode";
 
 /**
  * A "Trekly pick" between posts while the feed is quiet: a trail suggestion
@@ -12,11 +14,19 @@ import { trailHref } from "@/lib/site";
  */
 export default function PickCard({ pick }: { pick: FeedPick }) {
   const { trail } = pick;
+  // Winter mode: a winter-listed trail shows its winter photo or winter map, never its summer photo.
+  const winter = useSeasonMode().mode === "winter";
   return (
     <li className={styles.pickItem}>
       <Link href={trailHref(trail)} className={styles.pick}>
         <span className={styles.pickThumb}>
-          <TrailPhoto photo={trail.photo} routeMap={trail.route_map} name={trail.name} variant="thumb" mini />
+          <TrailPhoto
+            photo={seasonPhoto(trail, winter)}
+            routeMap={seasonRouteMap(trail, winter)}
+            name={trail.name}
+            variant="thumb"
+            mini
+          />
         </span>
         <span className={styles.pickText}>
           <span className={styles.pickEyebrow}>

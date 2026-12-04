@@ -25,6 +25,8 @@ import { useStreak } from "@/lib/useStreak";
 import { showsStreak, streakLabel } from "@/lib/visitStreak";
 import styles from "./activity.module.css";
 import { trailHref } from "@/lib/site";
+import { seasonPhoto, seasonRouteMap } from "@/lib/trailPhoto";
+import { useSeasonMode } from "@/lib/useSeasonMode";
 
 /**
  * The signed-in hiker at a glance: avatar, name, rank with its progress,
@@ -122,6 +124,8 @@ export function ProfileCard({
 
 /** Trails most logged or saved this week, with thumbnails; popular ones fill a quiet week. */
 export function TrendingTrails() {
+  // Winter mode: a winter-listed trail shows its winter photo or winter map, never its summer photo.
+  const winter = useSeasonMode().mode === "winter";
   const [trails, setTrails] = useState<TrendingTrail[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -154,7 +158,13 @@ export function TrendingTrails() {
             <li key={trail.id}>
               <Link href={trailHref(trail)} className={styles.trendingRow}>
                 <span className={styles.trendingThumb}>
-                  <TrailPhoto photo={trail.photo} routeMap={trail.route_map} name={trail.name} variant="thumb" mini />
+                  <TrailPhoto
+                    photo={seasonPhoto(trail, winter)}
+                    routeMap={seasonRouteMap(trail, winter)}
+                    name={trail.name}
+                    variant="thumb"
+                    mini
+                  />
                 </span>
                 <span className={styles.pickedText}>
                   <span className={styles.trendingName}>{trail.name}</span>
