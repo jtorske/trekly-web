@@ -541,3 +541,16 @@
 .dialogFooter > span {
   margin-right: auto;
 }
+
+/* Credit fields (CreditFields.tsx): the upload tab and the photo editor. */
+.creditFields {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.creditPreview {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}

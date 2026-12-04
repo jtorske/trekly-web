@@ -9,7 +9,7 @@ import styles from "./page.module.css";
 export default function HeroCredit({ photo }: { photo: LandingPhoto }) {
   const line = creditLine(photo);
   if (!line) return null;
-  const { place, author, authorHref, license, licenseHref } = line;
+  const { place, author, authorHref, site, siteHref, license, licenseHref } = line;
   return (
     <p className={styles.credit} data-hero-credit-for={photo.src}>
       {place && <span className={styles.creditPlace}>{place}</span>}
@@ -23,6 +23,18 @@ export default function HeroCredit({ photo }: { photo: LandingPhoto }) {
             </a>
           ) : (
             author
+          )}
+          {site && (
+            <>
+              {" on "}
+              {siteHref ? (
+                <a href={siteHref} target="_blank" rel="noopener noreferrer">
+                  {site}
+                </a>
+              ) : (
+                site
+              )}
+            </>
           )}
           {license && (
             <>

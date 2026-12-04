@@ -341,6 +341,62 @@ def test_an_upload_is_credited_to_the_admin_with_the_licence_they_pick(client, a
     assert wrong.status_code == 415
 
 
+PEXELS_PAGE = "https://www.pexels.com/photo/snowy-peaks-12345/"
+
+
+def test_an_upload_from_another_source_is_credited_to_its_author(client, auth_headers, setup, session_factory):
+    headers = {**auth_headers(ADMIN), "Content-Type": "image/jpeg"}
+    params = {"season": "winter", "credit": "external", "author": "  Jane Doe ", "license_name": "Pexels License",
+              "license_url": "https://www.pexels.com/license/", "source_url": PEXELS_PAGE, "title": "Moraine Lake"}
+    added = client.put(f"{BASE}/upload", params=params, headers=headers, content=jpeg(width=3000, height=2000))
+    assert added.status_code == 201, added.text
+    body = added.json()
+    assert (body["source"], body["author"], body["license"], body["license_url"], body["source_url"], body["title"]) == (
+        "external", "Jane Doe", "Pexels License", "https://www.pexels.com/license/", PEXELS_PAGE, "Moraine Lake")
+    assert ("landing_hero_add", ) == audit_actions(session_factory)[-1][:1]
+    # "Other" licences may have no link; the photo's page is required.
+    other = client.put(f"{BASE}/upload", params={**params, "license_name": "Free to use", "license_url": ""},
+                       headers=headers, content=jpeg(width=3000, height=2000))
+    assert other.status_code == 201 and other.json()["license_url"] is None
+    for broken, detail in (({"source_url": ""}, "link to the photo"), ({"author": " "}, "photographer"),
+                           ({"license_name": ""}, "licence"), ({"source_url": "javascript:alert(1)"}, "http")):
+        refused = client.put(f"{BASE}/upload", params={**params, **broken}, headers=headers,
+                             content=jpeg(width=3000, height=2000))
+        assert refused.status_code == 422 and detail in refused.json()["detail"], (broken, refused.text)
+    # Public read carries the source, so the landing page can say "on Pexels".
+    session = session_factory()
+    session.query(LandingHeroImage).update({"alt_text": "Peaks", "active": True})
+    session.commit()
+    session.close()
+    shown = client.get("/api/landing-hero").json()["winter"]["images"]
+    assert {image["source"] for image in shown} == {"external"}
+
+
+def test_credit_fields_can_be_edited_and_uploads_can_switch_source(client, auth_headers, setup, session_factory):
+    headers = auth_headers(ADMIN)
+    upload = client.put(f"{BASE}/upload?season=winter", headers={**headers, "Content-Type": "image/jpeg"},
+                        content=jpeg(width=3000, height=2000)).json()
+    url = f"{BASE}/images/{upload['id']}"
+    # Without a source page an upload can't become another source's photo.
+    assert client.patch(url, headers=headers, json={"source": "external", "author": "Jane Doe"}).status_code == 422
+    moved = client.patch(url, headers=headers, json={
+        "source": "external", "author": "Jane Doe", "license": "Unsplash License",
+        "license_url": "https://unsplash.com/license", "source_url": "https://unsplash.com/photos/abc"})
+    assert moved.status_code == 200, moved.text
+    assert (moved.json()["source"], moved.json()["author"]) == ("external", "Jane Doe")
+    assert audit_actions(session_factory)[-1][0] == "landing_hero_update"
+    back = client.patch(url, headers=headers, json={"source": "owner", "author": "Jordan Torske",
+                                                    "license": "All rights reserved", "license_url": None})
+    assert back.status_code == 200 and back.json()["source"] == "owner"
+
+    commons = add_row(session_factory)
+    fixed = client.patch(f"{BASE}/images/{commons}", headers=headers, json={"author": "Jack Borno"})
+    assert fixed.status_code == 200 and fixed.json()["author"] == "Jack Borno"
+    assert client.patch(f"{BASE}/images/{commons}", headers=headers, json={"source": "external"}).status_code == 422
+    assert client.patch(f"{BASE}/images/{commons}", headers=headers, json={"license_url": ""}).status_code == 422
+    assert client.patch(f"{BASE}/images/{commons}", headers=headers, json={"author": ""}).status_code == 422
+
+
 # ---------------------------------------------------------------- edit
 
 def test_a_photo_needs_alt_text_before_it_goes_live(client, auth_headers, setup, session_factory):

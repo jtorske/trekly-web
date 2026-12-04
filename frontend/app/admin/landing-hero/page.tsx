@@ -331,7 +331,7 @@ function LandingHeroAdmin() {
           }}
         />
       ) : (
-        images.length > 0 && <p className={styles.muted}>Select a photo to edit its alt text, location and focal point.</p>
+        images.length > 0 && <p className={styles.muted}>Select a photo to edit its alt text, location, credit and focal point.</p>
       )}
 
       {adding && (

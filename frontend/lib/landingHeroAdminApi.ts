@@ -1,8 +1,10 @@
 import { API_BASE, ApiError, apiFetch } from "./api";
+import type { OwnLicense } from "./heroCredit";
 import type { ApiHeroImage, ApiHeroSettings } from "./landingPhotos";
 import { getSupabaseClient } from "./supabaseClient";
 
 export { moveItem, tabImages } from "./landingHeroList";
+export { CREDIT_LICENSES, licenseOption, type CreditLicense, type OwnLicense } from "./heroCredit";
 
 /**
  * /admin/landing-hero's API (backend app/routers/landing_hero.py). The
@@ -13,7 +15,6 @@ export { moveItem, tabImages } from "./landingHeroList";
 
 export type HeroSeason = "winter" | "summer";
 export type ImageSeason = HeroSeason | "all";
-export type OwnLicense = "all-rights-reserved" | "cc-by-4.0" | "cc-by-sa-4.0" | "cc0";
 
 export const OWN_LICENSES: { value: OwnLicense; label: string }[] = [
   { value: "all-rights-reserved", label: "All rights reserved" },
@@ -22,9 +23,17 @@ export const OWN_LICENSES: { value: OwnLicense; label: string }[] = [
   { value: "cc0", label: "CC0 (public domain)" },
 ];
 
+/** A photo from another source, as the upload sends it. */
+export interface ExternalCredit {
+  author: string;
+  license_name: string;
+  license_url: string;
+  source_url: string;
+}
+
 export interface AdminHeroImage extends ApiHeroImage {
   season: ImageSeason;
-  source: "commons" | "openverse" | "owner";
+  source: "commons" | "openverse" | "owner" | "external";
   active: boolean;
   sort_order: number;
   created_at: string | null;
@@ -67,6 +76,12 @@ export interface ImageChanges {
   focal_y?: number;
   active?: boolean;
   season?: ImageSeason;
+  /** Uploads only: my own photo, or one from another source. */
+  source?: "owner" | "external";
+  author?: string;
+  license?: string;
+  license_url?: string | null;
+  source_url?: string | null;
 }
 
 const BASE = "/api/admin/landing-hero";
@@ -108,10 +123,22 @@ export const landingHeroAdminApi = {
   add: (body: { season: ImageSeason; origin: "queue" | "search"; candidate_id: string; trail_id?: string }) =>
     changed(apiFetch<AdminHeroImage>(`${BASE}/images`, { method: "POST", body, auth: true })),
 
-  async upload(file: File, season: ImageSeason, license: OwnLicense): Promise<AdminHeroImage> {
+  /** My own photo (credited to my profile name) under `license`, or someone else's under `external`. */
+  async upload(
+    file: File,
+    season: ImageSeason,
+    license: OwnLicense,
+    options: { title?: string; external?: ExternalCredit } = {},
+  ): Promise<AdminHeroImage> {
+    const params = new URLSearchParams({ season, license });
+    if (options.title?.trim()) params.set("title", options.title.trim());
+    if (options.external) {
+      params.set("credit", "external");
+      for (const [key, value] of Object.entries(options.external)) params.set(key, value.trim());
+    }
     let response: Response;
     try {
-      response = await fetch(`${API_BASE}${BASE}/upload?${new URLSearchParams({ season, license })}`, {
+      response = await fetch(`${API_BASE}${BASE}/upload?${params}`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${await token()}`, "Content-Type": file.type },
         body: file,

@@ -13,6 +13,8 @@ export interface LandingCredit {
   licenseHref?: string | null;
   /** The photo's source page. */
   href?: string | null;
+  /** For a photo from another source: the site it came from ("Pexels"), linked to href. */
+  site?: string | null;
 }
 
 export interface LandingPhoto {
@@ -110,6 +112,8 @@ export interface ApiHeroImage {
   license: string;
   license_url: string | null;
   source_url: string | null;
+  /** "commons", "openverse", "owner" or "external" (an upload from another source). */
+  source?: string;
   alt: string;
 }
 
@@ -161,8 +165,29 @@ export function photoFromApi(image: ApiHeroImage): LandingPhoto {
       license: image.license,
       licenseHref: httpUrl(image.license_url),
       href: httpUrl(image.source_url),
+      site: image.source === "external" ? sourceSite(image.source_url) : null,
     },
   };
+}
+
+const KNOWN_SITES: [string, string][] = [
+  ["pexels.com", "Pexels"],
+  ["unsplash.com", "Unsplash"],
+  ["pixabay.com", "Pixabay"],
+  ["flickr.com", "Flickr"],
+  ["wikimedia.org", "Wikimedia Commons"],
+  ["openverse.org", "Openverse"],
+  ["500px.com", "500px"],
+  ["instagram.com", "Instagram"],
+];
+
+/** The site a photo came from, by its page's host: "Pexels", else the bare host ("example.com"). */
+export function sourceSite(url: string | null | undefined): string | null {
+  const href = httpUrl(url);
+  if (!href) return null;
+  const host = new URL(href).hostname.toLowerCase().replace(/^www\./, "");
+  const known = KNOWN_SITES.find(([domain]) => host === domain || host.endsWith(`.${domain}`));
+  return known ? known[1] : host;
 }
 
 export function settingsFromApi(settings: ApiHeroSettings | null | undefined): HeroSettings {
@@ -196,23 +221,31 @@ export interface CreditLine {
   place: string | null;
   author: string | null;
   authorHref: string | null;
+  /** "on Pexels": photos from another source name the site, linked to the photo's page. */
+  site: string | null;
+  siteHref: string | null;
   license: string | null;
   licenseHref: string | null;
 }
 
 /**
  * What the line under the hero says for a photo: place, then "Photo:
- * author, licence", each linked when there's a safe link. Null for a photo
+ * author, licence" (or "Photo: author on Site, licence" for a photo from
+ * another source), each linked when there's a safe link. Null for a photo
  * with neither (Jordan's own built-in ones).
  */
 export function creditLine(photo: LandingPhoto): CreditLine | null {
   const place = photo.title?.trim() || null;
   const author = photo.credit?.author.trim() || null;
   if (!place && !author) return null;
+  const href = author ? httpUrl(photo.credit?.href) : null;
+  const site = author && href ? photo.credit?.site?.trim() || null : null;
   return {
     place,
     author,
-    authorHref: author ? httpUrl(photo.credit?.href) : null,
+    authorHref: site ? null : href,
+    site,
+    siteHref: site ? href : null,
     license: author ? photo.credit?.license?.trim() || null : null,
     licenseHref: author ? httpUrl(photo.credit?.licenseHref) : null,
   };

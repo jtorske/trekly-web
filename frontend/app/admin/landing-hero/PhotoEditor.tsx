@@ -8,6 +8,7 @@ import { PREVIEWS, readabilityWarnings } from "@/lib/heroContrast";
 import { focalPosition, photoFromApi } from "@/lib/landingPhotos";
 import { landingHeroAdminApi, type AdminHeroImage, type ImageSeason } from "@/lib/landingHeroAdminApi";
 import { toast } from "@/lib/toast";
+import CreditFields, { creditDraft, creditDraftProblem, draftLicenseName, type CreditDraft } from "./CreditFields";
 import HeroPreview from "./HeroPreview";
 import styles from "./page.module.css";
 
@@ -49,6 +50,20 @@ const SEASON_OPTIONS: { value: ImageSeason; label: string }[] = [
   { value: "all", label: "Both seasons" },
 ];
 
+const SOURCE_NAMES: Record<AdminHeroImage["source"], string> = {
+  commons: "Wikimedia Commons",
+  openverse: "Openverse",
+  owner: "My own photo",
+  external: "Photo from another source",
+};
+
+function sameDraft(a: CreditDraft, b: CreditDraft): boolean {
+  return (
+    a.author === b.author && draftLicenseName(a) === draftLicenseName(b) &&
+    a.licenseUrl.trim() === b.licenseUrl.trim() && a.sourceUrl.trim() === b.sourceUrl.trim()
+  );
+}
+
 /**
  * Edits one photo: alt text (required before it can go live), where it is,
  * which season, and its focal point (click the photo), with the hero
@@ -67,13 +82,29 @@ export default function PhotoEditor({
   const [title, setTitle] = useState(image.title ?? "");
   const [season, setSeason] = useState<ImageSeason>(image.season);
   const [focal, setFocal] = useState({ x: image.focal_x, y: image.focal_y });
+  const savedCredit = useMemo(() => creditDraft(image), [image]);
+  const [credit, setCredit] = useState<CreditDraft>(savedCredit);
+  const [source, setSource] = useState(image.source);
+  const upload = image.source === "owner" || image.source === "external";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pixels = usePixels(image.small_url);
 
   const draft = useMemo(
-    () => photoFromApi({ ...image, alt, title: title.trim() || null, focal_x: focal.x, focal_y: focal.y }),
-    [image, alt, title, focal],
+    () =>
+      photoFromApi({
+        ...image,
+        alt,
+        title: title.trim() || null,
+        focal_x: focal.x,
+        focal_y: focal.y,
+        source,
+        author: credit.author.trim(),
+        license: draftLicenseName(credit),
+        license_url: credit.licenseUrl.trim() || null,
+        source_url: credit.sourceUrl.trim() || null,
+      }),
+    [image, alt, title, focal, source, credit],
   );
   const warnings = useMemo(
     () =>
@@ -82,9 +113,16 @@ export default function PhotoEditor({
         : [],
     [pixels, focal],
   );
+  const creditDirty = source !== image.source || !sameDraft(credit, savedCredit);
   const dirty =
     alt !== image.alt || title !== (image.title ?? "") || season !== image.season ||
-    focal.x !== image.focal_x || focal.y !== image.focal_y;
+    focal.x !== image.focal_x || focal.y !== image.focal_y || creditDirty;
+  const creditIssue = creditDirty
+    ? creditDraftProblem(credit, {
+        needsSource: source !== "owner",
+        needsLicenseUrl: source === "commons" || source === "openverse",
+      })
+    : null;
   const altMissing = alt.trim().length === 0;
 
   const pickFocal = (event: MouseEvent<HTMLButtonElement>) => {
@@ -114,6 +152,15 @@ export default function PhotoEditor({
         season,
         focal_x: focal.x,
         focal_y: focal.y,
+        ...(creditDirty
+          ? {
+              ...(source !== image.source ? { source: source as "owner" | "external" } : {}),
+              author: credit.author.trim(),
+              license: draftLicenseName(credit),
+              license_url: credit.licenseUrl.trim() || null,
+              source_url: credit.sourceUrl.trim() || null,
+            }
+          : {}),
       });
       onSaved(saved);
       toast.success("Photo saved.");
@@ -159,6 +206,22 @@ export default function PhotoEditor({
           />
           <p className={ui.hint}>Shown quietly beside the credit.</p>
         </div>
+
+        <fieldset className={styles.seasonPick}>
+          <legend className={ui.label}>Credit</legend>
+          {upload ? (
+            <div className={ui.segmented}>
+              {(["owner", "external"] as const).map((value) => (
+                <button key={value} type="button" aria-pressed={source === value} onClick={() => setSource(value)}>
+                  {SOURCE_NAMES[value]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className={ui.hint}>From {SOURCE_NAMES[image.source]}.</p>
+          )}
+          <CreditFields draft={credit} onChange={setCredit} place={title.trim()} external={source === "external"} />
+        </fieldset>
 
         <fieldset className={styles.seasonPick}>
           <legend className={ui.label}>Show in</legend>
@@ -207,8 +270,9 @@ export default function PhotoEditor({
         )}
 
         {error && <p className={ui.error} role="alert">{error}</p>}
+        {creditIssue && <p className={ui.fieldError}>{creditIssue}</p>}
         <div className={ui.row}>
-          <button type="button" className={ui.primary} onClick={save} disabled={!dirty || saving}>
+          <button type="button" className={ui.primary} onClick={save} disabled={!dirty || saving || Boolean(creditIssue)}>
             {saving ? "Saving…" : "Save photo"}
           </button>
           {dirty && !saving && <span className={styles.muted}>Unsaved changes</span>}

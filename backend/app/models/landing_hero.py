@@ -2,7 +2,7 @@
 
 Rows are written only by the API after the admin check
 (app/routers/admin_landing_hero.py); clients may read active photos and the
-settings (migration b7e2c4a9f1d3). Files live in the public trail-photos
+settings (migrations b7e2c4a9f1d3, c3e9f2a7b5d1). Files live in the public trail-photos
 bucket under landing/.
 """
 
@@ -16,18 +16,20 @@ from app.database import Base
 HERO_SEASONS = ("winter", "summer")
 # 'all' photos show in both seasons.
 IMAGE_SEASONS = (*HERO_SEASONS, "all")
-IMAGE_SOURCES = ("commons", "openverse", "owner")
+# "external": an admin upload of someone else's photo (Pexels, Unsplash, ...).
+IMAGE_SOURCES = ("commons", "openverse", "owner", "external")
 
 
 class LandingHeroImage(Base):
     __tablename__ = "landing_hero_images"
     __table_args__ = (
         CheckConstraint("season in ('winter','summer','all')", name="landing_hero_images_season_check"),
-        CheckConstraint("source in ('commons','openverse','owner')", name="landing_hero_images_source_check"),
+        CheckConstraint("source in ('commons','openverse','owner','external')", name="landing_hero_images_source_check"),
         CheckConstraint("focal_x between 0 and 100", name="landing_hero_images_focal_x_check"),
         CheckConstraint("focal_y between 0 and 100", name="landing_hero_images_focal_y_check"),
         CheckConstraint(
-            "source = 'owner' or (license_url is not null and source_url is not null)",
+            "source = 'owner' or (source = 'external' and source_url is not null)"
+            " or (license_url is not null and source_url is not null)",
             name="landing_hero_images_credit_check",
         ),
         CheckConstraint("not active or length(trim(alt_text)) > 0", name="landing_hero_images_active_alt_check"),

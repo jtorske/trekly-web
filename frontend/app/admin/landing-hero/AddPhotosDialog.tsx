@@ -16,13 +16,23 @@ import {
   type OwnLicense,
   type QueueTrail,
 } from "@/lib/landingHeroAdminApi";
+import CreditFields, { creditDraftProblem, draftLicenseName, type CreditDraft } from "./CreditFields";
 import styles from "./page.module.css";
 
 type Source = "queue" | "search" | "upload";
+type UploadCredit = "own" | "external";
 type Picked = { origin: "queue" | "search"; candidate: HeroCandidate; trailId?: string };
 
 // The server needs 2000 px; keep a little more so its own resize decides.
 const UPLOAD_EDGE = 3200;
+
+const EMPTY_CREDIT: CreditDraft = {
+  author: "",
+  license: "pexels",
+  licenseName: "",
+  licenseUrl: "https://www.pexels.com/license/",
+  sourceUrl: "",
+};
 
 function CandidateTile({
   candidate,
@@ -93,6 +103,9 @@ export default function AddPhotosDialog({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Map<string, Picked>>(new Map());
   const [license, setLicense] = useState<OwnLicense>("all-rights-reserved");
+  const [uploadCredit, setUploadCredit] = useState<UploadCredit>("own");
+  const [credit, setCredit] = useState<CreditDraft>(EMPTY_CREDIT);
+  const [place, setPlace] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -148,9 +161,27 @@ export default function AddPhotosDialog({
     const failed: string[] = [];
     if (source === "upload") {
       if (!file) return;
+      const external = uploadCredit === "external";
+      const issue = external ? creditDraftProblem(credit, { needsSource: true, needsLicenseUrl: false }) : null;
+      if (issue) {
+        setProblems([issue]);
+        return;
+      }
       setBusy("Uploading…");
       try {
-        onAdded(await landingHeroAdminApi.upload(file, season, license));
+        onAdded(
+          await landingHeroAdminApi.upload(file, season, license, {
+            title: place,
+            external: external
+              ? {
+                  author: credit.author,
+                  license_name: draftLicenseName(credit),
+                  license_url: credit.licenseUrl,
+                  source_url: credit.sourceUrl,
+                }
+              : undefined,
+          }),
+        );
         onClose();
         return;
       } catch (e) {
@@ -312,15 +343,41 @@ export default function AddPhotosDialog({
             />
             <p className={ui.hint}>{preparing ? PREPARING_PHOTO : "Landscape, at least 2000 px wide. JPEG, PNG or HEIC."}</p>
           </div>
+          <fieldset className={styles.seasonPick}>
+            <legend className={ui.label}>Whose photo</legend>
+            <div className={ui.segmented}>
+              <button type="button" aria-pressed={uploadCredit === "own"} onClick={() => setUploadCredit("own")}>
+                My own photo
+              </button>
+              <button type="button" aria-pressed={uploadCredit === "external"} onClick={() => setUploadCredit("external")}>
+                Photo from another source
+              </button>
+            </div>
+          </fieldset>
           <div className={ui.field}>
-            <label className={ui.label} htmlFor="hero-license">Licence</label>
-            <select id="hero-license" className={ui.input} value={license} onChange={(e) => setLicense(e.target.value as OwnLicense)}>
-              {OWN_LICENSES.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-            <p className={ui.hint}>Credited to your profile name, e.g. &quot;Photo: Jordan Torske, All rights reserved&quot;.</p>
+            <label className={ui.label} htmlFor="hero-upload-place">Location</label>
+            <input
+              id="hero-upload-place"
+              className={ui.input}
+              maxLength={120}
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              placeholder="Emerald Lake, Yoho"
+            />
           </div>
+          {uploadCredit === "own" ? (
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor="hero-license">Licence</label>
+              <select id="hero-license" className={ui.input} value={license} onChange={(e) => setLicense(e.target.value as OwnLicense)}>
+                {OWN_LICENSES.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <p className={ui.hint}>Credited to your profile name, e.g. &quot;Photo: Jordan Torske, All rights reserved&quot;.</p>
+            </div>
+          ) : (
+            <CreditFields draft={credit} onChange={setCredit} place={place} external disabled={Boolean(busy)} />
+          )}
         </div>
       )}
 

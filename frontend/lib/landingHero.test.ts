@@ -10,10 +10,12 @@ import {
   focalPosition,
   heroSetFor,
   photoFromApi,
+  sourceSite,
   type ApiHeroImage,
   type ApiHeroSets,
 } from "./landingPhotos.ts";
 import { moveItem, tabImages } from "./landingHeroList.ts";
+import { CREDIT_LICENSES, licenseOption } from "./heroCredit.ts";
 import type { AdminHeroImage } from "./landingHeroAdminApi.ts";
 
 function image(id: string, overrides: Partial<ApiHeroImage> = {}): ApiHeroImage {
@@ -84,11 +86,13 @@ test("the credit line names place, author and licence, linking only http(s)", ()
     place: "Place a",
     author: "Author a",
     authorHref: "https://commons.wikimedia.org/wiki/File:a.jpg",
+    site: null,
+    siteHref: null,
     license: "CC BY-SA 4.0",
     licenseHref: "https://creativecommons.org/licenses/by-sa/4.0/",
   });
   const own = creditLine(photoFromApi(image("b", { title: null, license: "All rights reserved", license_url: null, source_url: "javascript:alert(1)" })));
-  assert.deepEqual(own, { place: null, author: "Author b", authorHref: null, license: "All rights reserved", licenseHref: null });
+  assert.deepEqual(own, { place: null, author: "Author b", authorHref: null, site: null, siteHref: null, license: "All rights reserved", licenseHref: null });
   assert.equal(creditLine(LANDING_PHOTOS[0]), null);
   assert.equal(creditLine(WINTER_LANDING_PHOTOS[1])?.author, "Jack Borno");
 });
@@ -156,4 +160,40 @@ test("moving a card", () => {
   const same = ["a", "b"];
   assert.equal(moveItem(same, 0, 5), same);
   assert.equal(moveItem(same, 1, 1), same);
+});
+
+test("a photo from another source reads \"Photo: author on Site\", the site linked to the photo's page", () => {
+  const page = "https://www.pexels.com/photo/snowy-peaks-12345/";
+  const line = creditLine(
+    photoFromApi(image("p", { source: "external", author: "Jane Doe", license: "Pexels License", license_url: "https://www.pexels.com/license/", source_url: page })),
+  );
+  assert.deepEqual(line, {
+    place: "Place p",
+    author: "Jane Doe",
+    authorHref: null,
+    site: "Pexels",
+    siteHref: page,
+    license: "Pexels License",
+    licenseHref: "https://www.pexels.com/license/",
+  });
+  // No safe link, no site.
+  const unsafe = creditLine(photoFromApi(image("q", { source: "external", source_url: "javascript:alert(1)" })));
+  assert.equal(unsafe?.site, null);
+});
+
+test("the site comes from the photo page's host", () => {
+  assert.equal(sourceSite("https://unsplash.com/photos/abc"), "Unsplash");
+  assert.equal(sourceSite("https://images.pexels.com/x.jpg"), "Pexels");
+  assert.equal(sourceSite("https://commons.wikimedia.org/wiki/File:X.jpg"), "Wikimedia Commons");
+  assert.equal(sourceSite("https://www.example.ca/gallery/1"), "example.ca");
+  assert.equal(sourceSite("ftp://example.ca"), null);
+  assert.equal(sourceSite(null), null);
+});
+
+test("a saved licence name maps back to its option, else Other", () => {
+  assert.equal(licenseOption("Pexels License"), "pexels");
+  assert.equal(licenseOption("unsplash license"), "unsplash");
+  assert.equal(licenseOption("CC0 1.0"), "cc0");
+  assert.equal(licenseOption("Pixabay Content License"), "other");
+  assert.ok(CREDIT_LICENSES.some((o) => o.value === "other"));
 });

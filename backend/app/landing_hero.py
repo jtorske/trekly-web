@@ -56,6 +56,7 @@ MIN_WIDTH = 2000
 # fetched as 1920 px thumbnails (trail_photos.fetch_urls), which is our full size.
 MIN_FETCHED_WIDTH = 1600
 MAX_PER_SEASON = 8
+MAX_URL = 500
 OWNER_LICENSES = {
     "all-rights-reserved": ("All rights reserved", None),
     "cc-by-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
@@ -145,6 +146,30 @@ def credit_from(candidate: dict) -> dict:
         "license_url": candidate["license_url"],
         "source_url": candidate["source_url"],
     }
+
+
+def credit_url(url: str | None) -> str | None:
+    """A trimmed http(s) link, or None when blank; ValueError for anything else."""
+    url = (url or "").strip()
+    if not url:
+        return None
+    if len(url) > MAX_URL or not re.match(r"^https?://[^\s/]+\.[^\s]*$", url, re.I):
+        raise ValueError("Links must start with http:// or https://.")
+    return url
+
+
+def credit_problem(source: str, author: str, license: str, license_url: str | None,
+                   source_url: str | None) -> str | None:
+    """Why a credit can't be saved, or None (the table's credit check, in words)."""
+    if not author.strip() or len(author) > 200:
+        return "Add the photographer's name (up to 200 characters)."
+    if not license.strip() or len(license) > 80:
+        return "Add the licence (up to 80 characters)."
+    if source != "owner" and not source_url:
+        return "Add the link to the photo's page, so the credit can point to it."
+    if source in ("commons", "openverse") and not license_url:
+        return "Add the licence link."
+    return None
 
 
 # ---------------------------------------------------------------- renditions

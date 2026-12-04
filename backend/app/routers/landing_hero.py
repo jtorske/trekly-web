@@ -8,7 +8,8 @@ change is written to admin_audit_log in the same transaction.
 
 Candidates are looked up on the server: winter-queue candidates by id from
 trail_photo_candidates, search results re-read from Commons / Openverse by
-id. A client never supplies an image URL, author or licence.
+id. A client never supplies an image URL, author or licence for those; only
+an upload from another source (and the admin's credit edits) name them.
 """
 
 import logging
@@ -75,12 +76,13 @@ class ImageOut(BaseModel):
     license: str
     license_url: str | None
     source_url: str | None
+    # 'external' credits read "Photo: <author> on <site of source_url>".
+    source: str
     alt: str
 
 
 class AdminImageOut(ImageOut):
     season: str
-    source: str
     active: bool
     sort_order: int
     created_at: datetime | None
@@ -107,12 +109,12 @@ def _image_fields(row: LandingHeroImage) -> dict:
         id=row.id, url=public_photo_url(row.full_path), medium_url=public_photo_url(row.medium_path),
         small_url=public_photo_url(row.small_path), width=row.width, height=row.height,
         focal_x=row.focal_x, focal_y=row.focal_y, title=row.title, author=row.author, license=row.license,
-        license_url=row.license_url, source_url=row.source_url, alt=row.alt_text,
+        license_url=row.license_url, source_url=row.source_url, source=row.source, alt=row.alt_text,
     )
 
 
 def _admin_image(row: LandingHeroImage) -> AdminImageOut:
-    return AdminImageOut(**_image_fields(row), season=row.season, source=row.source, active=row.active,
+    return AdminImageOut(**_image_fields(row), season=row.season, active=row.active,
                          sort_order=row.sort_order, created_at=row.created_at)
 
 
@@ -358,12 +360,33 @@ async def upload_image(
     request: Request,
     season: ImageSeason = Query(),
     license: Literal["all-rights-reserved", "cc-by-4.0", "cc-by-sa-4.0", "cc0"] = Query("all-rights-reserved"),
+    credit: Literal["own", "external"] = Query("own"),
+    author: str | None = Query(None, max_length=200),
+    license_name: str | None = Query(None, max_length=80),
+    license_url: str | None = Query(None, max_length=hero.MAX_URL),
+    source_url: str | None = Query(None, max_length=hero.MAX_URL),
+    title: str | None = Query(None, max_length=120),
     admin: CurrentUser = Depends(require_admin),
     storage: PhotoStorage = Depends(get_hero_storage),
     db: Session = Depends(get_db),
 ):
-    """Your own photo as the raw request body (JPEG, PNG or WebP), credited
-    to your profile's display name: all rights reserved, or a licence you pick."""
+    """A photo as the raw request body (JPEG, PNG or WebP).
+
+    credit=own (the default): your own photo, credited to your profile's
+    display name: all rights reserved, or a licence you pick.
+    credit=external: someone else's photo (Pexels, Unsplash, ...), credited
+    to author on the site of source_url, under license_name / license_url."""
+    if credit == "external":
+        try:
+            external = {"source": "external", "author": (author or "").strip(),
+                        "license": (license_name or "").strip(),
+                        "license_url": hero.credit_url(license_url), "source_url": hero.credit_url(source_url)}
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        issue = hero.credit_problem(**external)
+        if issue:
+            raise HTTPException(status_code=422, detail=issue)
+    place = (title or "").strip() or None
     content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
     if content_type not in UPLOAD_TYPES:
         raise HTTPException(status_code=415, detail="Use a JPEG, PNG or WebP image.")
@@ -374,18 +397,25 @@ async def upload_image(
             raise HTTPException(status_code=413, detail="That image is over 40 MB.")
 
     def work():
-        profile = db.get(Profile, admin.id)
-        name = (profile.display_name or profile.username) if profile else None
-        if not name:
-            raise HTTPException(status_code=400, detail="Add a display name to your profile first; it's the photo credit.")
+        if credit == "external":
+            row_credit = external
+        else:
+            profile = db.get(Profile, admin.id)
+            name = (profile.display_name or profile.username) if profile else None
+            if not name:
+                raise HTTPException(status_code=400,
+                                    detail="Add a display name to your profile first; it's the photo credit.")
+            label, url = hero.OWNER_LICENSES[license]
+            row_credit = {"source": "owner", "author": name[:200], "license": label, "license_url": url,
+                          "source_url": None}
         _check_room(db, season)
         try:
             renditions = hero.make_renditions(bytes(data), min_width=hero.MIN_WIDTH)
         except PhotoError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
-        label, url = hero.OWNER_LICENSES[license]
-        credit = {"source": "owner", "author": name[:200], "license": label, "license_url": url, "source_url": None}
-        return _admin_image(_store(db, storage, admin, season, renditions, credit, {"origin": "upload"}))
+        row_credit["title"] = place
+        return _admin_image(_store(db, storage, admin, season, renditions, row_credit,
+                                   {"origin": "upload", "credit": credit}))
 
     return await run_in_threadpool(work)
 
@@ -401,6 +431,16 @@ class UpdateIn(BaseModel):
     focal_y: float | None = Field(None, ge=0, le=100)
     active: bool | None = None
     season: ImageSeason | None = None
+    # The credit. source switches only between "owner" (my own photo) and
+    # "external" (another source), and only for uploads.
+    source: Literal["owner", "external"] | None = None
+    author: str | None = Field(None, max_length=200)
+    license: str | None = Field(None, max_length=80)
+    license_url: str | None = Field(None, max_length=hero.MAX_URL)
+    source_url: str | None = Field(None, max_length=hero.MAX_URL)
+
+
+CREDIT_FIELDS = ("source", "author", "license", "license_url", "source_url")
 
 
 @admin_router.patch("/images/{image_id}", response_model=AdminImageOut)
@@ -412,6 +452,22 @@ def update_image(image_id: UUID, body: UpdateIn, admin: CurrentUser = Depends(re
         changes["alt_text"] = (changes["alt_text"] or "").strip()
     if "title" in changes:
         changes["title"] = (changes["title"] or "").strip() or None
+    for key in ("author", "license"):
+        if key in changes:
+            changes[key] = (changes[key] or "").strip()
+    try:
+        for key in ("license_url", "source_url"):
+            if key in changes:
+                changes[key] = hero.credit_url(changes[key])
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    if changes.get("source") not in (None, row.source) and row.source not in ("owner", "external"):
+        raise HTTPException(status_code=422, detail="Only uploaded photos can switch between your own and another source.")
+    if any(key in changes for key in CREDIT_FIELDS):
+        credit = {key: changes.get(key, getattr(row, key)) for key in CREDIT_FIELDS}
+        issue = hero.credit_problem(**credit)
+        if issue:
+            raise HTTPException(status_code=422, detail=issue)
     alt = changes.get("alt_text", row.alt_text)
     if changes.get("active", row.active) and not alt.strip():
         raise HTTPException(status_code=422, detail="Add alt text before turning this photo on.")
