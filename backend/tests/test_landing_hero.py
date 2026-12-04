@@ -410,3 +410,11 @@ def test_rotation_settings(client, auth_headers, setup, session_factory):
     assert session.get(LandingHeroSettings, "winter").updated_by == ADMIN
     session.close()
     assert audit_actions(session_factory)[0][0] == "landing_hero_settings"
+
+
+def test_credit_cleanup_shares_the_photo_search_junk_rule():
+    # app.photo_credit's rule: greetings, notices and signatures aren't names.
+    assert hero.clean_author("Thank you for visiting my page from Canada") is None
+    assert hero.clean_author("Wheateater ( talk ) ( Uploads )") is None
+    assert hero.clean_author("All rights reserved") is None
+    assert hero.clean_author("Dave Smith from Calgary") == "Dave Smith from Calgary"

@@ -22,6 +22,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Callable
 
+from app.photo_credit import is_junk_credit
 from app.trail_photos import (
     MEDIUM_WIDTH,
     THUMB_WIDTH,
@@ -86,12 +87,13 @@ def clean_author(raw: str | None) -> str | None:
 
     The search's rules (no unknown / anonymous, no email addresses) plus the
     junk Commons Artist fields carry: markup, "User:" prefixes, "(talk)",
-    "Photo by", and long free text."""
+    "Photo by", and the photo search's own junk rule (greetings, notices,
+    signatures: app.photo_credit)."""
     name = strip_html(raw or "")
     name = re.sub(r"\((talk|discuss|contribs)\)", "", name, flags=re.I)
     name = re.sub(r"^(photo(graph)?\s*(by|:)\s*|by\s+|user:\s*)", "", name.strip(), flags=re.I)
     name = re.sub(r"\s+", " ", name).strip(" ,.;-·")
-    if not name or JUNK_AUTHOR.match(name) or EMAIL.search(name) or len(name) > 120:
+    if not name or JUNK_AUTHOR.match(name) or EMAIL.search(name) or is_junk_credit(name):
         return None
     return name
 
