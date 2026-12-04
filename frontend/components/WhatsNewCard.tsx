@@ -16,6 +16,7 @@ import {
   type Announcement,
 } from "@/lib/announcements";
 import { getAnnouncements, getUnseenAnnouncement, markAnnouncementSeen } from "@/lib/announcementsApi";
+import { whenIdle } from "@/lib/whenIdle";
 import ui from "./ui.module.css";
 import styles from "./WhatsNewCard.module.css";
 
@@ -39,6 +40,10 @@ function reserveToastSpace(card: HTMLElement | null) {
  * the account when signed in (so it holds on every device) and in this
  * browser when not; ✕, Escape or "Try it" puts it away. Past ones are on
  * /whats-new.
+ *
+ * Nothing happens until the page has loaded and gone idle: the fetch, the
+ * card and its heading font (Fraunces upright, which nothing above the fold
+ * on / uses) all stay out of the first paint and the LCP window.
  */
 export default function WhatsNewCard() {
   const { status } = useAuth();
@@ -76,19 +81,22 @@ export default function WhatsNewCard() {
       return unseen;
     };
 
-    choose()
-      .then((unseen) => {
-        settled = true;
-        if (!unseen || controller.signal.aborted) return;
-        // Signed in, this browser remembers it too.
-        writeSeen(globalThis.localStorage, [unseen.id]);
-        setCard(unseen);
-      })
-      .catch(() => {
-        // API unreachable: no card this time; it can show on a later visit.
-        settled = true;
-      });
+    const cancelIdle = whenIdle(() => {
+      choose()
+        .then((unseen) => {
+          settled = true;
+          if (!unseen || controller.signal.aborted) return;
+          // Signed in, this browser remembers it too.
+          writeSeen(globalThis.localStorage, [unseen.id]);
+          setCard(unseen);
+        })
+        .catch(() => {
+          // API unreachable: no card this time; it can show on a later visit.
+          settled = true;
+        });
+    });
     return () => {
+      cancelIdle();
       // Interrupted before deciding (sign-in finishing, a set-up page, strict
       // mode's re-run): let the next run decide instead.
       if (!settled) {
