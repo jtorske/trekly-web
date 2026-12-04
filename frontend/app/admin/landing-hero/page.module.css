@@ -32,6 +32,21 @@
   }
 }
 
+.seasonTabs {
+  justify-self: start;
+}
+
+/* ui.segmented styles aria-pressed; these are tabs (aria-selected). */
+.seasonTabs button[aria-selected="true"] {
+  background: var(--color-dark-olive);
+  color: var(--color-cream);
+}
+
+.seasonTabs button[aria-selected="true"] .muted {
+  color: inherit;
+  opacity: 0.75;
+}
+
 /* ------------------------------------------------------------ rotation cards */
 
 .cards {
@@ -169,6 +184,10 @@
 
 .number {
   width: 5.5rem;
+}
+
+.unit {
+  align-items: center;
 }
 
 /* ------------------------------------------------------------ editor */
@@ -397,6 +416,16 @@
 }
 
 /* ------------------------------------------------------------ add photos */
+
+.sources {
+  flex-wrap: wrap;
+}
+
+.sources button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
 
 .pickerBody {
   display: grid;

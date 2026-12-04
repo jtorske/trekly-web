@@ -211,7 +211,7 @@ export default function AddPhotosDialog({
       size="lg"
       busy={Boolean(busy)}
     >
-      <div className={ui.segmented} role="group" aria-label="Where from">
+      <div className={`${ui.segmented} ${styles.sources}`} role="group" aria-label="Where from">
         <button type="button" aria-pressed={source === "queue"} onClick={() => setSource("queue")}>
           <Snowflake size={14} aria-hidden="true" /> Winter candidates
         </button>

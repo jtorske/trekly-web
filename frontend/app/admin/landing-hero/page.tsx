@@ -62,21 +62,24 @@ function SettingsForm({ state, season, onSaved }: { state: AdminHeroState; seaso
   return (
     <div className={`${admin.card} ${styles.settings}`}>
       <h2 className={admin.cardTitle}>Rotation</h2>
-      <label className={styles.switchRow}>
-        <input type="checkbox" role="switch" checked={rotate} onChange={(e) => setRotate(e.target.checked)} />
-        Rotate photos <span className={styles.muted}>(off: one photo per visit)</span>
-      </label>
+      <div>
+        <label className={styles.switchRow}>
+          <input type="checkbox" role="switch" checked={rotate} onChange={(e) => setRotate(e.target.checked)} />
+          Rotate photos
+        </label>
+        <p className={ui.hint}>Off: one photo per visit, no crossfade.</p>
+      </div>
       <div className={styles.settingsRow}>
         <div className={ui.field}>
           <label className={ui.label} htmlFor="hero-interval">Each photo shows for</label>
-          <span className={ui.inline}>
+          <span className={`${ui.inline} ${styles.unit}`}>
             <input id="hero-interval" className={`${ui.input} ${styles.number}`} type="number" min={3} max={30} step={0.5}
               value={seconds} onChange={(e) => setSeconds(e.target.value)} disabled={!rotate} /> seconds
           </span>
         </div>
         <div className={ui.field}>
           <label className={ui.label} htmlFor="hero-fade">Crossfade</label>
-          <span className={ui.inline}>
+          <span className={`${ui.inline} ${styles.unit}`}>
             <input id="hero-fade" className={`${ui.input} ${styles.number}`} type="number" min={0.2} max={3} step={0.1}
               value={fade} onChange={(e) => setFade(e.target.value)} disabled={!rotate} /> seconds
           </span>
@@ -249,12 +252,13 @@ function LandingHeroAdmin() {
   return (
     <div className={styles.layout}>
       <p className={styles.intro}>
-        Pick the photos that rotate behind the <Link href="/">landing page</Link> headline. Winter&apos;s set shows from
+        Pick the photos that rotate behind the <Link href="/">landing page</Link>{" "}
+        headline. Winter&apos;s set shows from
         Nov 15 to Apr 15, summer&apos;s the rest of the year; &quot;both seasons&quot; photos show in each. An empty set
         falls back to the built-in photos. Changes appear on the live page on the next visit.
       </p>
 
-      <div className={ui.segmented} role="tablist" aria-label="Season">
+      <div className={`${ui.segmented} ${styles.seasonTabs}`} role="tablist" aria-label="Season">
         {SEASONS.map((option) => {
           const count = tabImages(state.images, option.value).length;
           return (
