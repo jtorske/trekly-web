@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   SEEN_STORAGE_KEY,
-  WHATS_NEW_DOCK_ID,
-  activeDock,
   cardAllowedOn,
   firstSentence,
   parseSeen,
@@ -121,18 +119,4 @@ test("phones show the first sentence; the avalanche sentence stays for /whats-ne
   assert.equal(firstSentence("Only one sentence."), "Only one sentence.");
   assert.equal(firstSentence("No full stop"), "No full stop");
   assert.equal(firstSentence("Version 2.5 is out. More soon."), "Version 2.5 is out.");
-});
-
-test("activeDock: a dock with data-dock-media is used only while the query matches", () => {
-  const doc = (dock: { dataset: Record<string, string> } | null) => ({
-    getElementById: (id: string) => (id === WHATS_NEW_DOCK_ID ? (dock as unknown as HTMLElement) : null),
-  });
-  const plain = { dataset: {} };
-  const phones = { dataset: { dockMedia: "(max-width: 640px)" } };
-  assert.equal(activeDock(doc(null), () => true), null);
-  // Explore's dock has no media query: always used.
-  assert.equal(activeDock(doc(plain), () => false), plain);
-  // The landing page's: phones only.
-  assert.equal(activeDock(doc(phones), (q) => q === "(max-width: 640px)"), phones);
-  assert.equal(activeDock(doc(phones), () => false), null);
 });

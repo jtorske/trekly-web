@@ -226,10 +226,9 @@ export default async function LandingPage() {
       </div>
 
       <div className={styles.below}>
-        {/* Phones: What's new sits here, in the flow, instead of floating over
-            the bottom of the one-screen hero (the place chips). The media
-            query matches the card's own full-width phone layout. */}
-        <div id={WHATS_NEW_DOCK_ID} data-dock-media="(max-width: 640px)" className={styles.whatsNewDock} />
+        {/* What's new sits here, in the flow, at every width, instead of
+            floating over the bottom of the hero (the place chips). */}
+        <div id={WHATS_NEW_DOCK_ID} className={styles.whatsNewDock} />
 
         <Suspense fallback={<PopularTrailsFallback />}>
           <PopularTrails winter={winter} />

@@ -486,7 +486,13 @@
   min-width: 0;
 }
 
-/* What's new on phones (WhatsNewCard docks here); empty, it takes no grid gap. */
+/* What's new (WhatsNewCard docks here); empty, it takes no grid gap. Card
+   width on wide screens, not the whole column. */
+.whatsNewDock {
+  width: 100%;
+  max-width: 34rem;
+}
+
 .whatsNewDock:empty {
   display: none;
 }
