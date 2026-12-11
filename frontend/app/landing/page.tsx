@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
+import { preload } from "react-dom";
 import Link from "next/link";
 import { ArrowRight, Compass, Map as MapIcon, Mountain, Snowflake, Tent } from "lucide-react";
 import { FooterNotice } from "@/components/SiteFooter";
+import { WHATS_NEW_DOCK_ID } from "@/lib/announcements";
 import { LANDING_PHOTO_COOKIE, heroSetFor, pickLandingPhoto } from "@/lib/landingPhotos";
 import { getHeroSets } from "@/lib/landingHeroServer";
 import { getSeasonOnServer } from "@/lib/trailsServer";
@@ -125,7 +127,20 @@ const SITE_JSON_LD = {
   ],
 };
 
+/**
+ * The italic display face of the headline (the page's LCP element) and the
+ * section titles, preloaded on / only. The site-wide Fraunces in app/fonts.ts
+ * isn't preloaded (a534747: elsewhere it would compete with a page's main
+ * photo), so here the file was only found once the CSS had loaded and the
+ * first paint waited on it. next/font can't scope a preload to one route (its
+ * fonts share one CSS chunk, so a preloaded file is preloaded everywhere):
+ * this is the same WOFF2 (Fraunces-italic-latin), served from public/fonts
+ * with its @font-face in page.module.css. Bump the -v1 if the file changes.
+ */
+const HEADLINE_FONT = "/fonts/fraunces-italic-latin-v1.woff2";
+
 export default async function LandingPage() {
+  preload(HEADLINE_FONT, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   // Picked per request (reading the cookie makes the page dynamic), so the
   // first paint already shows this visit's photo: no client-side swap. The
   // carousel then rotates through the rest of the pool from there.
@@ -211,6 +226,11 @@ export default async function LandingPage() {
       </div>
 
       <div className={styles.below}>
+        {/* Phones: What's new sits here, in the flow, instead of floating over
+            the bottom of the one-screen hero (the place chips). The media
+            query matches the card's own full-width phone layout. */}
+        <div id={WHATS_NEW_DOCK_ID} data-dock-media="(max-width: 640px)" className={styles.whatsNewDock} />
+
         <Suspense fallback={<PopularTrailsFallback />}>
           <PopularTrails winter={winter} />
         </Suspense>

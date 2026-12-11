@@ -1,3 +1,17 @@
+/* The italic display face for the headline and section titles: the same
+   WOFF2 as the site-wide Fraunces italic (Latin), served from public/fonts so
+   page.tsx can preload it on / alone. Licence: public/fonts/Fraunces-OFL.txt.
+   Other characters fall through to var(--display). */
+@font-face {
+  font-family: "Trekly Headline";
+  src: url("/fonts/fraunces-italic-latin-v1.woff2") format("woff2");
+  font-weight: 500 600;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /*
  * The landing page: a photo hero (one screen tall, the text at the bottom on
  * phones), then popular trails, "Why Trekly", a closing call
@@ -149,7 +163,7 @@
 
 .headline {
   margin: 0;
-  font-family: var(--display);
+  font-family: "Trekly Headline", var(--display);
   font-size: 3rem;
   font-weight: 600;
   font-style: italic;
@@ -472,6 +486,11 @@
   min-width: 0;
 }
 
+/* What's new on phones (WhatsNewCard docks here); empty, it takes no grid gap. */
+.whatsNewDock:empty {
+  display: none;
+}
+
 .bandPlaceholder {
   min-height: 20rem;
 }
@@ -485,7 +504,7 @@
 
 .bandTitle {
   margin: 0 0 1rem;
-  font-family: var(--display);
+  font-family: "Trekly Headline", var(--display);
   font-size: 1.75rem;
   font-weight: 600;
   font-style: italic;
@@ -568,7 +587,7 @@
 
 .ctaTitle {
   margin: 0;
-  font-family: var(--display);
+  font-family: "Trekly Headline", var(--display);
   font-size: 1.75rem;
   font-weight: 600;
   font-style: italic;

@@ -111,6 +111,12 @@ const nextConfig: NextConfig = {
           ...(process.env.VERCEL_ENV === "production" ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
         ],
       },
+      // Versioned font files (the landing headline's preloaded face): the
+      // name changes with the file, so they can be cached for good.
+      {
+        source: "/fonts/:file*.woff2",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // Personal, signed-in, auth and share pages: crawlable (robots.txt
       // doesn't block them) but never indexed.
       ...NOINDEX_PATHS.map((path) => ({

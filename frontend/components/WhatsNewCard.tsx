@@ -7,13 +7,13 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import {
+  activeDock,
   cardAllowedOn,
   firstSentence,
   pickUnseen,
   readSeen,
   safeLink,
   seenThrough,
-  WHATS_NEW_DOCK_ID,
   writeSeen,
   type Announcement,
 } from "@/lib/announcements";
@@ -36,14 +36,19 @@ function reserveToastSpace(card: HTMLElement | null) {
   };
 }
 
-const findDock = () => document.getElementById(WHATS_NEW_DOCK_ID);
+const findDock = () => activeDock(document, (query) => window.matchMedia(query).matches);
 const noDock = () => null;
 const subscribeNone = () => () => {};
-/** Pages come and go under the root: watch for a dock appearing or leaving. */
+/** Pages come and go under the root: watch for a dock appearing or leaving,
+ *  and for the width crossing a dock's data-dock-media. */
 function subscribeDom(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
   observer.observe(document.body, { childList: true, subtree: true });
-  return () => observer.disconnect();
+  window.addEventListener("resize", onChange);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", onChange);
+  };
 }
 
 /**

@@ -78,6 +78,18 @@ export function seenThrough(list: Announcement[], id: string): string[] {
 export const WHATS_NEW_DOCK_ID = "whats-new-dock";
 
 /**
+ * The page's dock, if it has one and it applies at this width: a dock with
+ * data-dock-media (the landing page's, phones only) is used only while that
+ * media query matches; elsewhere the card floats in the corner as usual.
+ */
+export function activeDock(doc: Pick<Document, "getElementById">, matches: (query: string) => boolean): HTMLElement | null {
+  const dock = doc.getElementById(WHATS_NEW_DOCK_ID);
+  if (!dock) return null;
+  const media = dock.dataset.dockMedia;
+  return !media || matches(media) ? dock : null;
+}
+
+/**
  * Pages where the card stays out of the way: sign-in and set-up flows, a
  * shared trip plan (read by someone's emergency contact), and What's new
  * itself.
