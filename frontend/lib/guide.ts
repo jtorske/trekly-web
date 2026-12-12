@@ -161,7 +161,7 @@ export function nextStep(answers: PlannerAnswers, context: PlannerContext): Step
     const choices: Choice[] = [
       { value: "short", label: "A few hours", hint: "Under 3 h" },
       { value: "half_day", label: "Half day", hint: "3 to 5 h" },
-      { value: "full_day", label: "Full day", hint: "5 h or more" },
+      { value: "full_day", label: "Full day", hint: "A long day for you" },
     ];
     if (!winter) choices.push({ value: "overnight", label: "Overnight" });
     choices.push({ value: "any", label: "Surprise me" });
