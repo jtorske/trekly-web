@@ -31,7 +31,7 @@ if not BASE.startswith(("http://127.0.0.1", "http://localhost")):
     sys.exit("Refusing to run: this script only targets a local Supabase stack.")
 
 env_file = Path(__file__).resolve().parents[2] / "supabase" / "e2e-test-users.env"
-users = dict(line.split("=", 1) for line in env_file.read_text().splitlines() if "=" in line and not line.startswith("#"))
+users = dict(line.split("=", 1) for line in env_file.read_text(encoding="utf-8").splitlines() if "=" in line and not line.startswith("#"))
 PASSWORD = users["E2E_PASSWORD"].strip()
 
 

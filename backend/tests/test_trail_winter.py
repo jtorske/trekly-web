@@ -80,7 +80,7 @@ def test_rejects_plain_http_sources():
 
 def test_duplicate_entries_are_rejected(tmp_path):
     path = tmp_path / "w.json"
-    path.write_text(json.dumps({"meta": {}, "trails": [winter_entry(), winter_entry()]}))
+    path.write_text(json.dumps({"meta": {}, "trails": [winter_entry(), winter_entry()]}), encoding="utf-8")
     with pytest.raises(WinterDataError, match="twice"):
         load_winter.__wrapped__(path)
 
