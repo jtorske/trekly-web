@@ -331,17 +331,19 @@ def ladder(request: GuideRequest) -> list[tuple[GuideRequest, tuple | None]]:
     return levels
 
 
-def _relax_note(change: tuple, had: int, limit: int = 3) -> str:
-    """had: picks before this change. A bigger pool than the 3 cards shown says "Few", not a count."""
-    kind, old, new = change
+def _relax_note(kind: str, old: str, added: list, had: int, limit: int = 3) -> str:
+    """One note per relaxed setting. had: picks before it; a bigger pool than the 3 cards says "Few"."""
     if kind == "length":
-        added = f"{LENGTH_NAMES[new]} ones" if new else ("day hikes" if old == "overnight" else "other lengths")
         name = LENGTH_NAMES[old]
-        if had and limit > 3:
-            return f"Few {name} trips fit, so I added {added}."
-        if had:
-            return f"Only {had} {name} {'trip' if had == 1 else 'trips'} fit, so I added {added}."
-        return f"No {name} trips fit, so I added {added}."
+        if None in added:
+            what = "day hikes" if old == "overnight" else "other lengths"
+        else:
+            what = " and ".join(LENGTH_NAMES[a] for a in added) + " ones"
+        if not had:
+            return f"No {name} trips fit, so I added {what}."
+        if limit > 3:
+            return f"Few {name} trips fit, so I added {what}."
+        return f"Only {had} {name} {'trip' if had == 1 else 'trips'} fit, so I added {what}."
     lead = ("Few fit" if limit > 3 else f"Only {had} fit") if had else "Nothing fit"
     return f"{lead} \"{DIFFICULTY_NAMES[old]}\", so I added trails at your usual level."
 
@@ -361,27 +363,34 @@ def alternatives(request: GuideRequest) -> list[dict]:
 
 
 def _climb_ladder(ctx: ToolContext, request: GuideRequest, place: Place, keep) -> tuple[list, list[str]]:
-    results, said, exclude = [], [], set(request.exclude_ids)
-    for level, (variant, change) in enumerate(ladder(request)):
+    results, exclude = [], set(request.exclude_ids)
+    widen = None
+    # Per relaxed setting: (picks before it, what it added, the farthest place step used).
+    relaxed: dict[str, dict] = {}
+    for variant, change in ladder(request):
         found, used, first = _search_steps(
             ctx, replace(variant, exclude_ids=frozenset(exclude), limit=request.limit - len(results)), place, keep)
         if found:
             if change is None:
                 widen = _widen_note(place, first, used, len(found))
-                if widen:
-                    said.append(widen)
             else:
-                note = _relax_note(change, len(results), request.limit)
-                if used:
-                    label = place.steps[used].label
-                    label = label.split(" of ")[0] if place.source in ("location", "city") else label
-                    if not any(label in s for s in said):
-                        note += f" They're {label}."
-                said.append(note)
+                kind, old, new = change
+                entry = relaxed.setdefault(kind, {"had": len(results), "old": old, "added": [], "used": 0})
+                entry["added"].append(new)
+                entry["used"] = max(entry["used"], used)
         results += found
         exclude |= {r.trail.id for r in found}
         if len(results) >= request.limit:
             break
+    said = [widen] if widen else []
+    for kind, entry in relaxed.items():
+        note = _relax_note(kind, entry["old"], entry["added"], entry["had"], request.limit)
+        if entry["used"]:
+            label = place.steps[entry["used"]].label
+            label = label.split(" of ")[0] if place.source in ("location", "city") else label
+            if not any(label in s for s in said):
+                note += f" They're {label}."
+        said.append(note)
     return results, said
 
 

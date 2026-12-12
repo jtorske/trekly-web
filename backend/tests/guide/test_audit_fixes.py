@@ -270,3 +270,21 @@ def test_the_committed_audit_numbers_are_current():
     data = json.loads((ROOT.parent / "docs" / "guide-audit-data.json").read_text(encoding="utf-8"))
     assert data["planner"]["failures"] == {}
     assert data["planner"]["useful_rate"] >= 92.0
+
+
+def test_two_length_bands_relaxed_make_one_note():
+    # Found live on a phone: two notes that contradicted each other.
+    from app.guide.tools import _relax_note
+
+    assert _relax_note("length", "full_day", ["half_day", "short"], 0) == \
+        "No full-day trips fit, so I added half-day and short ones."
+    assert _relax_note("length", "full_day", ["short"], 1) == "Only 1 full-day trip fit, so I added short ones."
+    assert _relax_note("length", "half_day", [None], 2) == "Only 2 half-day trips fit, so I added other lengths."
+    assert _relax_note("difficulty", "easier", ["similar"], 0) == \
+        'Nothing fit "take it easy", so I added trails at your usual level.'
+
+
+def test_one_note_per_relaxed_setting(cat):
+    for c in list(combos())[::13]:
+        run = run_combo(c, cat["facts"], cat["profiles"])
+        assert sum("trip" in n and "so I added" in n for n in run.notes) <= 1, run.notes
