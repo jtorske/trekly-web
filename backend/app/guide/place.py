@@ -19,6 +19,8 @@ from app.guide.estimate import TrailFacts
 
 # Straight-line km. Roads add a lot in the mountains, so the steps are generous.
 NEAR_STEPS_KM = (150, 300, 600)
+# Past 600 km the note says "farther away"; still nearest first before all of Canada.
+FAR_STEPS_KM = (1200, 2500)
 
 PROVINCE_NAMES = {
     "AB": "Alberta", "BC": "BC", "MB": "Manitoba", "NB": "New Brunswick", "NL": "Newfoundland and Labrador",

@@ -58,8 +58,21 @@ def max_nights(profile: HikerProfile) -> int:
     return STATED_MAX_NIGHTS.get(profile.preferences.experience_level, STATED_MAX_NIGHTS[None])
 
 
+def closed(trail: TrailFacts, on_date: date):
+    """The seasonal road or area closure in force that day (catalog_data/trail_closures.json), or None."""
+    from app.trail_closures import closure_on
+
+    return closure_on(trail.name, trail.province_code, on_date)
+
+
+def day_label(day: date) -> str:
+    return f"{day:%b} {day.day}"
+
+
 def blocker(profile: HikerProfile, trail: TrailFacts, on_date: date) -> str | None:
     """Why "Am I ready?" would say Not yet, or None."""
+    if closed(trail, on_date):
+        return "closed"
     winter = is_winter(on_date)
     if winter and not trail.winter_activities:
         return "season"

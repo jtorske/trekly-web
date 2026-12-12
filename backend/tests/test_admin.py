@@ -214,6 +214,8 @@ def test_overview_counts_expired_dog_rules(client, admin):
     assert client.get("/api/admin/overview", headers=admin).json()["dog_rules_expired"] == 0
     app.dependency_overrides[get_today] = lambda: date(2027, 1, 1)
     assert client.get("/api/admin/overview", headers=admin).json()["dog_rules_expired"] == 7
+    # Cavell Road and Maligne Canyon's 2026-season closures run to 2026-12-31 too.
+    assert client.get("/api/admin/overview", headers=admin).json()["closures_expired"] == 2
     del app.dependency_overrides[get_today]
 
 

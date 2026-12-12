@@ -49,6 +49,25 @@ export interface PlannerAnswers {
   avalanche?: "avoid" | "allow";
 }
 
+/** Answers after a one-tap alternative. "date" clears the date and what hangs on the season (asked again);
+ * the rest change one answer and search straight away. */
+export function applyAlternative(
+  answers: PlannerAnswers,
+  alternative: { action: string; value?: string },
+): PlannerAnswers {
+  const next = { ...answers };
+  if (alternative.action === "date") {
+    delete next.when;
+    delete next.activity;
+    delete next.avalanche;
+  } else if (alternative.action === "activity" && alternative.value) {
+    next.activity = alternative.value as GuideActivity;
+  } else if (alternative.action === "dog") {
+    next.dog = "no";
+  }
+  return next;
+}
+
 export interface PlannerContext {
   /** Trekly knows nothing about their hiking (signed out, or no history and no level). */
   askExperience: boolean;

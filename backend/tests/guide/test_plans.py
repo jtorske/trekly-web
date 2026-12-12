@@ -60,7 +60,11 @@ def check_plan_rules(plan, profile, catalogue_ids):
                 assert (step.trail.per_day_km or 0) <= level.km + 1e-9
             assert step.planned_date < plan.target_date
         level = level.after(step.trail)
-    assert plan.steps[-1].kind == "goal" and plan.steps[-1].planned_date == plan.target_date
+    if plan.feasible:
+        assert plan.steps[-1].kind == "goal" and plan.steps[-1].planned_date == plan.target_date
+    else:
+        # Too soon, closed or off season: the goal day stays off the calendar and the notes say why.
+        assert not any(s.kind == "goal" for s in plan.steps) and plan.notes
 
 
 EVAL_PERSONAS = [p for p in PERSONAS if p.name in (

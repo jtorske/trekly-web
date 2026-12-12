@@ -36,6 +36,7 @@ from app.models.activity import ActivityPost
 from app.models.admin import AUTH_USERS, AdminAuditLog
 from app.models.availability import AvailabilityAlert, JobLock
 from app.routers.availability import get_today
+from app.trail_closures import expired_closures
 from app.trail_dogs import expired_rules
 from app.models.backcountry import BackcountrySite
 from app.models.hike_log import HikeLog
@@ -216,6 +217,9 @@ class OverviewOut(BaseModel):
     # Trekly Guide dog rules past their expires_on (catalog_data/trail_dogs.json):
     # they now show as "Check dog rules" until someone re-checks the source.
     dog_rules_expired: int = 0
+    # Road and area closures past their expires_on (catalog_data/trail_closures.json):
+    # the Guide says "check access" for those trails until someone re-checks the source.
+    closures_expired: int = 0
     poller: PollerOut | None
 
 
@@ -521,6 +525,7 @@ def overview(db: Session = Depends(get_db), today: date = Depends(get_today)):
         ) or 0,
         poller=poller,
         dog_rules_expired=len(expired_rules(today)),
+        closures_expired=len(expired_closures(today)),
     )
 
 

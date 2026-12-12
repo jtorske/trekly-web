@@ -30,10 +30,10 @@ from app.guide.estimate import (
     this_weekend,
 )
 from app.guide.intent import WISH_LABELS
-from app.guide.place import CITIES, NEAR_STEPS_KM, Point, near_label, province_name, within
+from app.guide.place import CITIES, FAR_STEPS_KM, NEAR_STEPS_KM, Point, near_label, province_name, within
 from app.guide.profile import HikerProfile
 from app.guide.readiness import LABELS, readiness
-from app.guide.recommend import AVALANCHE_LABELS, GuideRequest, dog_note, recommend
+from app.guide.recommend import AVALANCHE_LABELS, GuideRequest, dog_note, measured, recommend
 from app.preferences import REGION_SLUGS
 from app.provinces import PROVINCE_CODES
 
@@ -226,17 +226,15 @@ def resolve_place(ctx: ToolContext, *, province: str | None, regions: list[str] 
 
         labels = [r.label for r in REGIONS if r.slug in regions] or [province_name(province) or province]
         label = "in " + " and ".join(labels)
-        return Place([PlaceStep(facts, province, tuple(regions), label)], label, "asked")
+        return Place([PlaceStep(facts, province, tuple(regions), label),
+                      PlaceStep(facts, None, (), "from elsewhere in Canada")], label, "asked")
     if near_city:
         name, lat, lon = next(c for c in CITIES if c[0] == near_city)
-        point = Point(lat, lon)
-        return Place([PlaceStep(within(point, facts, km), None, (), f"within {km} km of {name}")
-                      for km in NEAR_STEPS_KM], f"near {name}", "city", display=f"near {name}")
+        return Place(_near_steps(Point(lat, lon), facts, name), f"near {name}", "city", display=f"near {name}")
     if ctx.near is not None:
         where = near_label(ctx.near)
-        steps = [PlaceStep(within(ctx.near, facts, km), None, (), f"within {km} km of {where[5:]}")
-                 for km in NEAR_STEPS_KM]
-        return Place(steps, "near the hiker (location not shared)", "location", display=where)
+        return Place(_near_steps(ctx.near, facts, where[5:]), "near the hiker (location not shared)", "location",
+                     display=where)
     home = ctx.profile.home_province if ctx.profile.home_province != "outside" else None
     if home and province_name(home):
         name = province_name(home)
@@ -246,6 +244,14 @@ def resolve_place(ctx: ToolContext, *, province: str | None, regions: list[str] 
     if near_me:
         return None
     return Place([PlaceStep(facts, None, (), "anywhere in Canada")], "anywhere in Canada", "anywhere")
+
+
+def _near_steps(point: Point, facts: list, name: str) -> list[PlaceStep]:
+    """Nearest first: 150, 300, 600 km, then farther out, then all of Canada."""
+    steps = [PlaceStep(within(point, facts, km), None, (), f"within {km} km of {name}") for km in NEAR_STEPS_KM]
+    steps += [PlaceStep(within(point, facts, km), None, (), f"within {km:,} km") for km in FAR_STEPS_KM]
+    steps.append(PlaceStep(facts, None, (), "from farther away in Canada"))
+    return steps
 
 
 def _wish_filter(wishes: list[str]):
@@ -268,22 +274,19 @@ def _when_words(on_date: date, today: date) -> str:
     return f"on {on_date:%a}, {on_date:%b} {on_date.day}"
 
 
-def _search_steps(ctx: ToolContext, request: GuideRequest, place: Place, keep) -> tuple[list, list[str], int, int]:
-    """Results from the nearest place step out until the limit fits.
+def _search_steps(ctx: ToolContext, request: GuideRequest, place: Place, keep) -> tuple[list, int, int]:
+    """Results from the nearest place step out until request.limit fit.
 
-    (results, the first step's engine notes, last step that added results, how many the first step found)
+    (results, the last step that added any, how many the first step found)
     """
     results, exclude = [], set(request.exclude_ids)
-    notes: list[str] = []
     used = first = 0
     for i, step in enumerate(place.steps):
-        pool = [t for t in step.trails if keep(t)]
+        pool = [t for t in step.trails if keep(t) and t.id not in exclude]
         found = recommend(ctx.profile, replace(request, province=step.province, regions=step.regions,
                                                exclude_ids=frozenset(exclude), limit=request.limit - len(results)),
                           pool).results if pool else []
         if i == 0:
-            notes = recommend(ctx.profile, replace(request, province=step.province, regions=step.regions),
-                              pool).notes if pool else []
             first = len(found)
         results += found
         exclude |= {r.trail.id for r in found}
@@ -291,7 +294,7 @@ def _search_steps(ctx: ToolContext, request: GuideRequest, place: Place, keep) -
             used = i
         if len(results) >= request.limit:
             break
-    return results, notes, used, first
+    return results, used, first
 
 
 def _widen_note(place: Place, first_count: int, used: int, total: int = 3) -> str | None:
@@ -305,33 +308,127 @@ def _widen_note(place: Place, first_count: int, used: int, total: int = 3) -> st
     return f"Nothing fit {first}, so {'this is' if total == 1 else 'these are'} {last}."
 
 
-def find_trails(ctx: ToolContext, request: GuideRequest, place: Place, wishes: list[str]) -> tuple[list, dict]:
-    """The search behind search_trails and plan_big_day: place widening and wishes.
+# The relaxation ladder: after the place has widened all the way, length
+# loosens one band at a time, then difficulty one step. Safety filters
+# (season, dog bans, avalanche, closures, the 130% cap, readiness blockers)
+# live in recommend() and never relax.
+LENGTH_LOOSER = {"full_day": ("half_day", "short", None), "half_day": ("short", None), "short": (None,),
+                 "overnight": (None,)}
+LENGTH_NAMES = {"full_day": "full-day", "half_day": "half-day", "short": "short", "overnight": "overnight"}
+DIFFICULTY_LOOSER = {"easier": "similar", "push": "similar"}
+DIFFICULTY_NAMES = {"easier": "take it easy", "push": "push me", "similar": "like usual"}
+ACTIVITY_NAMES = {"winter_hike": "winter hiking", "snowshoe": "snowshoeing", "xc_ski": "cross-country skiing"}
 
-    Safety filters live in recommend() and are never relaxed here; only the
-    place widens (nearest first) and an unmatched wish is dropped, each with
-    a note saying so.
+
+def ladder(request: GuideRequest) -> list[tuple[GuideRequest, tuple | None]]:
+    levels: list[tuple[GuideRequest, tuple | None]] = [(request, None)]
+    for looser in LENGTH_LOOSER.get(request.length, ()):
+        levels.append((replace(request, length=looser), ("length", request.length, looser)))
+    if request.difficulty in DIFFICULTY_LOOSER:
+        loosest = levels[-1][0]
+        levels.append((replace(loosest, difficulty=DIFFICULTY_LOOSER[request.difficulty]),
+                       ("difficulty", request.difficulty, DIFFICULTY_LOOSER[request.difficulty])))
+    return levels
+
+
+def _relax_note(change: tuple, had: int, limit: int = 3) -> str:
+    """had: picks before this change. A bigger pool than the 3 cards shown says "Few", not a count."""
+    kind, old, new = change
+    if kind == "length":
+        added = f"{LENGTH_NAMES[new]} ones" if new else ("day hikes" if old == "overnight" else "other lengths")
+        name = LENGTH_NAMES[old]
+        if had and limit > 3:
+            return f"Few {name} trips fit, so I added {added}."
+        if had:
+            return f"Only {had} {name} {'trip' if had == 1 else 'trips'} fit, so I added {added}."
+        return f"No {name} trips fit, so I added {added}."
+    lead = ("Few fit" if limit > 3 else f"Only {had} fit") if had else "Nothing fit"
+    return f"{lead} \"{DIFFICULTY_NAMES[old]}\", so I added trails at your usual level."
+
+
+def alternatives(request: GuideRequest) -> list[dict]:
+    """One-tap ways out of an empty result: another date, another activity, the full list."""
+    out = [{"action": "date", "label": "Pick another date"}]
+    if request.dog:
+        out.append({"action": "dog", "value": "no", "label": "Without the dog"})
+    if request.winter:
+        other = next(a for a in ("snowshoe", "winter_hike", "xc_ski") if a != request.wanted_activity)
+        out.append({"action": "activity", "value": other, "label": f"Try {ACTIVITY_NAMES[other]}"})
+        out.append({"action": "link", "href": "/trail-list?season=winter", "label": "See all winter trails"})
+    else:
+        out.append({"action": "link", "href": "/trail-list", "label": "See all trails"})
+    return out[:3]
+
+
+def _climb_ladder(ctx: ToolContext, request: GuideRequest, place: Place, keep) -> tuple[list, list[str]]:
+    results, said, exclude = [], [], set(request.exclude_ids)
+    for level, (variant, change) in enumerate(ladder(request)):
+        found, used, first = _search_steps(
+            ctx, replace(variant, exclude_ids=frozenset(exclude), limit=request.limit - len(results)), place, keep)
+        if found:
+            if change is None:
+                widen = _widen_note(place, first, used, len(found))
+                if widen:
+                    said.append(widen)
+            else:
+                note = _relax_note(change, len(results), request.limit)
+                if used:
+                    label = place.steps[used].label
+                    label = label.split(" of ")[0] if place.source in ("location", "city") else label
+                    if not any(label in s for s in said):
+                        note += f" They're {label}."
+                said.append(note)
+        results += found
+        exclude |= {r.trail.id for r in found}
+        if len(results) >= request.limit:
+            break
+    return results, said
+
+
+def find_trails(ctx: ToolContext, request: GuideRequest, place: Place, wishes: list[str]) -> tuple[list, dict]:
+    """The one search behind the planner, search_trails and plan_big_day.
+
+    Widen the place (nearest first), then loosen length one band, then
+    difficulty one step, saying what changed. An unmatched wish is dropped
+    with a note. Never relaxed: everything in recommend()'s safety filters.
+    Nothing at all: the engine's reason from the widest search, plus
+    one-tap alternatives.
     """
     keep = _wish_filter(wishes)
-    results, notes, used, first_count = _search_steps(ctx, request, place, keep)
-    said: list[str] = []
+    results, said = _climb_ladder(ctx, request, place, keep)
     labels = " and ".join(WISH_LABELS[w] for w in wishes)
     if wishes and not results:
-        results, notes, used, first_count = _search_steps(ctx, request, place, lambda t: True)
+        results, said = _climb_ladder(ctx, request, place, lambda t: True)
         if results:
-            said.append(f"No {labels} fit, so here are other picks.")
+            said.insert(0, f"No {labels} fit, so here are other picks.")
     elif wishes:
         scenery = [w for w in wishes if w in SCENERY]
         if scenery:
             said.append(f"{' and '.join(WISH_LABELS[w] for w in scenery).capitalize()} matched from trail descriptions.")
         if "quiet" in wishes:
             said.append("Quiet means less popular, as Trekly has no crowd counts.")
-        if len(results) < min(request.limit, 3):
-            said.append("That's all that fits right now.")
-    widen = _widen_note(place, first_count, used, len(results))
-    if widen:
-        said.insert(0, widen)
-    return results, {"notes": notes, "said": said, "used_label": place.steps[used].label if results else None}
+    # Trails with a measured climb first (stable: otherwise nearest and best first).
+    results.sort(key=lambda r: not measured(r.trail, request))
+    notes: list[str] = []
+    alts: list[dict] = []
+    if not results:
+        # Why, from the widest search at the original answers: the safety filter that empties it.
+        notes = recommend(ctx.profile, replace(request, province=None, regions=()),
+                          [t for t in ctx.facts if keep(t)]).notes or ["No trails in the catalogue fit yet."]
+        alts = alternatives(request)
+    elif len(results) < min(request.limit, 3):
+        said.append("That's everything that fits, even after widening the search.")
+    return results, {"notes": notes, "said": said, "alternatives": alts}
+
+
+def planner_search(ctx: ToolContext, request: GuideRequest) -> tuple[list, dict]:
+    """The planner's search (POST /api/guide/recommend): its province or regions,
+    else the rounded location, else all of Canada (the "Anywhere" answer)."""
+    if request.province or request.regions or ctx.near is not None:
+        place = resolve_place(ctx, province=request.province, regions=request.regions, near_me=False, near_city=None)
+    else:
+        place = Place([PlaceStep(ctx.facts, None, (), "anywhere in Canada")], "anywhere in Canada", "anywhere")
+    return find_trails(ctx, request, place, [])
 
 
 def _assumption(request: GuideRequest, place: Place, today: date, said: list[str]) -> str:
@@ -381,6 +478,7 @@ def search_trails(ctx: ToolContext, args: SearchTrailsArgs) -> ToolOutput:
         }))
         ctx.shown_ids.add(r.trail.id)
     meta["first"] = results[0].trail.name if results else None
+    meta["alternatives"] = found["alternatives"]
     return ToolOutput(
         data={"date": on_date.isoformat(), "winter": request.winter, "place": place.model_label, "results": trails,
               "notes": found["notes"] + [s for s in found["said"] if "km" not in s],

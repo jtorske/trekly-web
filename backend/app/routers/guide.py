@@ -28,7 +28,7 @@ from app.guide.profile import HikerProfile, StatedPreferences, build_profile, ge
 from app.guide.readiness import LABELS, readiness
 from app.guide.place import round_point
 from app.guide.recommend import GuideRequest, RecommendResult, recommend
-from app.guide.tools import ToolContext, find_trails, resolve_place
+from app.guide.tools import ToolContext, planner_search
 from app.models.preferences import ProfilePreferences
 from app.models.trail import Trail
 from app.preferences import REGION_SLUGS
@@ -212,6 +212,8 @@ class RecommendOut(BaseModel):
     results: list[RecommendationOut]
     matching: int
     notes: list[str]
+    # Nothing fit even after relaxing: one-tap ways out (date | activity | dog | link).
+    alternatives: list[dict] = []
     # Whose numbers the picks are based on.
     basis: Literal["history", "stated"]
 
@@ -247,15 +249,12 @@ def recommend_trails(
     catalogue = load_catalogue(db)
     facts = facts_of(catalogue, today)
     point = round_point(body.near.lat, body.near.lon) if body.near else None
-    if point is not None and not body.province and not body.regions:
-        # Nearest first, widening 150 -> 300 -> 600 km; safety filters stay in recommend().
-        ctx = ToolContext(profile=profile, facts=facts, rows=catalogue, today=today, near=point)
-        place = resolve_place(ctx, province=None, regions=(), near_me=True, near_city=None)
-        results, found = find_trails(ctx, request, place, [])
-        notes = found["said"] + (found["notes"] if not results else [])
-        result = RecommendResult(results=results, matching=len(results), notes=notes)
-    else:
-        result = recommend(profile, request, facts)
+    # One search for every planner path: nearest first, then length, then difficulty, each change
+    # named in the notes; safety filters never relax (app/guide/tools.find_trails).
+    ctx = ToolContext(profile=profile, facts=facts, rows=catalogue, today=today, near=point)
+    results, found = planner_search(ctx, request)
+    result = RecommendResult(results=results, matching=len(results), notes=found["said"] + found["notes"])
+    alternatives = found["alternatives"]
     return RecommendOut(
         date=on_date,
         winter=request.winter,
@@ -276,6 +275,7 @@ def recommend_trails(
         ],
         matching=result.matching,
         notes=result.notes,
+        alternatives=alternatives,
         basis=profile.experience.basis,
     )
 

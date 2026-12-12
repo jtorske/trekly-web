@@ -39,7 +39,7 @@ from app.guide.estimate import (
 from app.guide.profile import HikerProfile
 from app.guide.recommend import GuideRequest, recommend
 from app.guide.rules import (
-    CEILING, NOT_YET, OVERNIGHT_JUMP, READY, SERIOUS_AVALANCHE, STRETCH, gentle_verdict, is_gentle,
+    CEILING, above_ceiling, NOT_YET, OVERNIGHT_JUMP, READY, SERIOUS_AVALANCHE, STRETCH, gentle_verdict, is_gentle,
 )
 
 ORDER = {READY: 0, STRETCH: 1, NOT_YET: 2}
@@ -152,7 +152,15 @@ def _gentle_checks(profile: HikerProfile, trail: TrailFacts) -> list[Reason]:
 
 
 def _season_checks(profile: HikerProfile, trail: TrailFacts, on_date: date) -> list[Reason]:
+    from app.guide.rules import closed, day_label
+    from app.trail_closures import access_note
+
     out: list[Reason] = []
+    shut = closed(trail, on_date)
+    if shut:
+        out.append(Reason("closure", NOT_YET, f"Closed on {day_label(on_date)}: {shut.reason}"))
+    elif (note := access_note(trail.name, trail.province_code, on_date)):
+        out.append(Reason("closure", "info", note))
     if is_winter(on_date):
         if not trail.winter_activities:
             out.append(Reason("season", NOT_YET, "It isn't an official winter route: snow and avalanche terrain "
@@ -234,6 +242,12 @@ def readiness(profile: HikerProfile, trail: TrailFacts, on_date: date,
     winter = is_winter(on_date)
     gentle = is_gentle(profile)
     reasons = _gentle_checks(profile, trail) if gentle else _history_checks(profile, trail, winter)
+    if gentle and above_ceiling(profile, trail) and not (winter and trail.winter_route_ends):
+        # Same 130% cap the planner uses, so the card never says Ready to a trail the planner hides.
+        exp = profile.experience
+        reasons.append(Reason("distance", STRETCH,
+                              f"It's well past a typical day for your experience (about {_km(exp.max_distance_km)} "
+                              f"and {round(exp.max_gain_m)} m of climbing): treat it as a stretch."))
     if trail.id in profile.hiked_trail_ids:
         reasons.insert(0, Reason("history", "info", "You've hiked this one before."))
     reasons += _season_checks(profile, trail, on_date)

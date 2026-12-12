@@ -42,3 +42,38 @@ jobs:
       - name: Attach the eval table
         if: always()
         run: cat guide-evals.md >> "$GITHUB_STEP_SUMMARY" || true
+
+  # The full Guide matrix (backend/tests/guide/matrix.py, docs/guide-audit.md):
+  # every planner combination, readiness, trip, goal and chat check against the
+  # committed catalogue. Deterministic, no AI, no network. Fails on any safety
+  # failure, any unexplained empty or short result, or a useful rate under the floor.
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt "pytest>=8.3" "httpx>=0.28"
+      - name: Run the Guide matrix
+        env:
+          DATABASE_URL: "sqlite://"
+        run: python scripts/guide_audit.py --check --out guide-audit-data.json
+      - name: Attach the matrix summary
+        if: always()
+        run: |
+          python - >> "$GITHUB_STEP_SUMMARY" <<'PY' || true
+          import json
+          d = json.load(open("guide-audit-data.json"))
+          p = d["planner"]
+          print(f"### Guide matrix\n\n{p['ran']} planner combos: pass {p['pass_rate']}%, useful {p['useful_rate']}%, "
+                f"empty {p['empty']}, under 3 {p['under_3']}\n")
+          for name in ("readiness", "trip", "goal", "chat"):
+              print(f"- {name}: " + (", ".join(f"{k} {v['count']}" for k, v in d[name].items()) or "no failures"))
+          PY

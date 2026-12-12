@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCENERY_OPTIONS, answerLabel, isoDate, nextStep, saturdayOf, toRequest, type PlannerAnswers } from "./guide.ts";
+import { SCENERY_OPTIONS, answerLabel, applyAlternative, isoDate, nextStep, saturdayOf, toRequest, type PlannerAnswers } from "./guide.ts";
 import { readFileSync } from "node:fs";
 
 const SUMMER_TUESDAY = new Date(2027, 6, 6);
@@ -107,4 +107,16 @@ test("toRequest sends a rounded location only for 'near', never a province with 
   assert.deepEqual(request.near, { lat: 51, lon: -114.1 });
   assert.equal(request.province, null);
   assert.equal(toRequest({ ...answers, where: "AB" }, SUMMER_TUESDAY, [], { lat: 51, lon: -114 }).near, undefined);
+});
+
+test("applyAlternative: another date re-asks the date and the season questions, keeping the rest", () => {
+  const answers = {
+    when: "2027-01-16", activity: "xc_ski", length: "short", difficulty: "easier", where: "AB", dog: "yes", avalanche: "avoid",
+  } as const;
+  assert.deepEqual(applyAlternative(answers, { action: "date" }), {
+    length: "short", difficulty: "easier", where: "AB", dog: "yes",
+  });
+  assert.equal(applyAlternative(answers, { action: "activity", value: "snowshoe" }).activity, "snowshoe");
+  assert.equal(applyAlternative(answers, { action: "dog", value: "no" }).dog, "no");
+  assert.deepEqual(applyAlternative(answers, { action: "link" }), answers);
 });

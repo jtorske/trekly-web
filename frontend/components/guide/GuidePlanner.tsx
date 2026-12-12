@@ -11,6 +11,7 @@ import TrailPhoto from "@/components/TrailPhoto";
 import ui from "@/components/ui.module.css";
 import {
   answerLabel,
+  applyAlternative,
   isoDate,
   nextStep,
   provinceLabel,
@@ -20,7 +21,13 @@ import {
   type PlannerContext,
   type Step,
 } from "@/lib/guide";
-import { getGuideProfile, recommendTrails, type Recommendation, type RecommendResponse } from "@/lib/guideApi";
+import {
+  getGuideProfile,
+  recommendTrails,
+  type GuideAlternative,
+  type Recommendation,
+  type RecommendResponse,
+} from "@/lib/guideApi";
 import { trailHref } from "@/lib/site";
 import { TERRAIN_LABELS } from "@/lib/terrain";
 import { tripLengthLabel } from "@/lib/tripLength";
@@ -325,6 +332,26 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
     if (!nextStep(next, context)) search(next);
   };
 
+  /** A one-tap way out of an empty result: change that answer and search again (or re-ask the date). */
+  const tryAlternative = (alternative: GuideAlternative) => {
+    if (!context || alternative.action === "link") return;
+    const next = applyAlternative(answers, alternative);
+    const kept = new Set(Object.keys(next));
+    setHistory((items) =>
+      items
+        .filter((item) => kept.has(item.step.key))
+        .map((item) =>
+          item.step.key in next ? { ...item, value: next[item.step.key as keyof PlannerAnswers] as string } : item,
+        ),
+    );
+    setAnswers(next);
+    setPicks([]);
+    setShown([]);
+    setMore("idle");
+    if (nextStep(next, context)) setPhase({ kind: "asking" });
+    else search(next);
+  };
+
   const back = () => {
     const last = history[history.length - 1];
     if (!last) return;
@@ -442,6 +469,27 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
                   </span>
                 )}
               </GuideSays>
+              {picks.length === 0 && (done.alternatives ?? []).length > 0 && (
+                <div className={styles.chips} role="group" aria-label="Try something else">
+                  {(done.alternatives ?? []).map((alternative) =>
+                    alternative.action === "link" ? (
+                      // A full load: Explore reads ?season= when it mounts.
+                      <a key={alternative.label} href={alternative.href} className={styles.chip}>
+                        {alternative.label}
+                      </a>
+                    ) : (
+                      <button
+                        key={alternative.label}
+                        type="button"
+                        className={styles.chip}
+                        onClick={() => tryAlternative(alternative)}
+                      >
+                        {alternative.label}
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
               {picks.length > 0 && (
                 <ul className={styles.cards} aria-label="Recommended trails">
                   {picks.map((pick) => (

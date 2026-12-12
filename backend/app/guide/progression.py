@@ -150,7 +150,7 @@ def _season_fits(profile: HikerProfile, trail: TrailFacts, day: date) -> bool:
         return False
     if request.avalanche_filter_applies(trail) and trail.avalanche_exposure not in AVOID_KEEPS:
         return False
-    return blocker(profile, trail, day) not in ("season", "avalanche")
+    return blocker(profile, trail, day) not in ("season", "avalanche", "closed")
 
 
 def _pick(
@@ -201,8 +201,8 @@ def _pick_from(profile, catalogue, goal, day, level, target_km, target_gain, tar
                nights, recovery) -> TrailFacts | None:
     best, best_score = None, None
     for trail in catalogue:
-        if trail.id == goal.id or trail.distance_km is None:
-            continue
+        if trail.id == goal.id or trail.distance_km is None or trail.elevation_gain_m is None:
+            continue  # a training step needs real numbers to ramp on
         if not nights[0] <= trail.nights <= nights[1]:
             continue
         if used.get(trail.id, 0) >= MAX_REPEATS or not within_ramp(trail, level):
@@ -365,9 +365,16 @@ def build_goal_plan(
     done: Iterable[TrailFacts] = (),
 ) -> GoalPlan:
     catalogue = list(catalogue)
+    done = list(done)
     hikes_per_week = max(1, min(3, hikes_per_week))
     first = first_saturday(today)
     level = start_level(profile, done)
+    exp = profile.experience
+    if goal.distance_km is None:
+        # A ski network or area with no single length: nothing to ramp towards.
+        return GoalPlan(goal=goal, target_date=target_date, steps=[], feasible=False, weeks_needed=0,
+                        earliest_date=target_date, start_km=exp.max_distance_km, start_gain_m=exp.max_gain_m,
+                        notes=[NO_DISTANCE_NOTE], easier_goal=None)
     multi_day = goal.nights >= 1
     extra_weeks = 2 if multi_day else 0
 
@@ -425,13 +432,25 @@ def build_goal_plan(
         slots = [d for d in saturdays(last_sat - timedelta(weeks=extra_weeks - 1), extra_weeks)
                  if first <= d < target_date]
         steps += _multi_day_steps(profile, goal, catalogue, level_after, slots, used)
-    steps.append(PlanStep(0, target_date, goal, "goal", round(_km(goal), 1), _gain(goal),
-                          PACK_NOTE if multi_day else None))
+    blocked = goal_day_problem(profile, goal, target_date)
+    if blocked:
+        feasible = False
+    # The goal day goes on the plan only when it's safe and open (a plan already
+    # under way keeps its goal day, with the notes saying why it's at risk).
+    if (feasible and not blocked) or done:
+        steps.append(PlanStep(0, target_date, goal, "goal", round(_km(goal), 1), _gain(goal),
+                              PACK_NOTE if multi_day else None))
     plan_start = min((s.planned_date for s in steps), default=target_date)
     steps = _assign(sorted(steps, key=lambda s: (s.planned_date, s.kind != "easy")), plan_start)
 
     easier = None
-    if not feasible:
+    if blocked:
+        notes.append(blocked)
+        reopen = next_open_day(profile, goal, target_date)
+        if reopen:
+            notes.append(f"The next open date for it is {reopen:%B} {reopen.day}, {reopen.year}.")
+        easier = _easier_goal(profile, goal, catalogue, level_after, target_date)
+    elif not feasible:
         if not reachable:
             notes.append("Trekly doesn't have enough trails between where you are and this goal to build a safe ramp.")
         else:
@@ -440,10 +459,40 @@ def build_goal_plan(
         easier = _easier_goal(profile, goal, catalogue, level_after, target_date)
     elif build_weeks == 0:
         notes.append("You've already done days this big, so this plan keeps you sharp until the goal.")
-    exp = profile.experience
+    if goal.elevation_gain_m is None:
+        notes.append(UNMEASURED_GOAL_NOTE)
     return GoalPlan(goal=goal, target_date=target_date, steps=steps, feasible=feasible, weeks_needed=needed,
                     earliest_date=earliest, start_km=exp.max_distance_km, start_gain_m=exp.max_gain_m,
                     notes=notes, easier_goal=easier)
+
+
+NO_DISTANCE_NOTE = ("Trekly doesn't have one distance for this trail (it's a network of routes), so it can't build a "
+                    "safe ramp to it. Pick a single route as your goal instead.")
+UNMEASURED_GOAL_NOTE = "Its climb isn't measured yet, so this plan builds up on distance only."
+
+
+def goal_day_problem(profile: HikerProfile, goal: TrailFacts, day: date) -> str | None:
+    """Why the goal itself can't happen that day (closed, off season, serious avalanche terrain), or None."""
+    from app.guide.rules import closed, day_label
+
+    shut = closed(goal, day)
+    if shut:
+        return f"{goal.name} is closed on {day_label(day)}: {shut.reason}"
+    why = blocker(profile, goal, day)
+    if why == "season":
+        return f"{goal.name} isn't an official winter route, so {day_label(day)} is out of season for it."
+    if why == "avalanche":
+        return (f"{goal.name} crosses serious avalanche terrain at that time of year, so Trekly won't plan it for "
+                f"{day_label(day)}.")
+    return None
+
+
+def next_open_day(profile: HikerProfile, goal: TrailFacts, after: date, weeks: int = 52) -> date | None:
+    for week in range(1, weeks + 1):
+        day = after + timedelta(weeks=week)
+        if goal_day_problem(profile, goal, day) is None:
+            return day
+    return None
 
 
 def replan(

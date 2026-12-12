@@ -55,7 +55,7 @@ from app.guide.estimate import (
     scenery_of,
 )
 from app.guide.profile import HikerProfile
-from app.guide.rules import CEILING, above_ceiling, blocker, max_nights
+from app.guide.rules import CEILING, above_ceiling, blocker, closed, max_nights
 from app.preferences import _DIFFICULTY_FIT, PARK_BY_REGION
 
 WEIGHTS = {
@@ -95,6 +95,29 @@ LENGTH_HOURS = {
     "half_day": (2.5, 5.5),
     "full_day": (5.0, 11.0),
 }
+
+# "Full day" is relative to the hiker: from FULL_DAY_SHARE of their biggest
+# day's time (at their pace), never under FULL_DAY_MIN_HOURS and never over
+# the absolute 5 h start. A newer hiker's full day is shorter than an
+# expert's; the 130% cap still bounds the top.
+FULL_DAY_SHARE = 0.75
+FULL_DAY_MIN_HOURS = 2.5
+
+
+def biggest_day_hours(profile: HikerProfile) -> float | None:
+    exp = profile.experience
+    base = naismith_hours(exp.max_distance_km, exp.max_gain_m)
+    return None if base is None else base * profile.pace.factor
+
+
+def length_hours(profile: HikerProfile, length: str) -> tuple[float, float]:
+    low, high = LENGTH_HOURS[length]
+    if length == "full_day":
+        biggest = biggest_day_hours(profile)
+        if biggest is not None:
+            low = min(low, max(FULL_DAY_MIN_HOURS, round(biggest * FULL_DAY_SHARE, 1)))
+    return low, high
+
 
 # What "avoid avalanche terrain" keeps: an official rating of none or Simple.
 # 'unknown' never; Challenging and Complex never in any case (rules.blocker).
@@ -306,7 +329,7 @@ def _length_ok(profile: HikerProfile, request: GuideRequest, trail: TrailFacts) 
     hours = est_hours(profile, trail)
     if hours is None:
         return False
-    low, high = LENGTH_HOURS[request.length]
+    low, high = length_hours(profile, request.length)
     return low <= hours <= high
 
 
@@ -335,6 +358,8 @@ def _filters(profile: HikerProfile, request: GuideRequest):
          f"No official {activity} routes fit here. Try another activity or area."
          if request.winter else
          "Winter activities only run Dec-Mar. Pick hiking, or a winter date."),
+        ("open", lambda t: closed(t, request.on_date) is None,
+         "The trails that fit are closed that day (seasonal road or area closures). Try another date or area."),
         ("avalanche", lambda t: not request.avalanche_filter_applies(t) or t.avalanche_exposure in AVOID_KEEPS,
          "No trails here have an official Simple or no-avalanche-terrain rating. Turning off "
          "\"avoid avalanche terrain\" adds trails that aren't rated yet; check avalanche.ca before you go."),
@@ -349,6 +374,15 @@ def _filters(profile: HikerProfile, request: GuideRequest):
 
 
 # ---- reasons --------------------------------------------------------------
+
+UNMEASURED_CLIMB = "Climb not measured yet, so the time is from distance alone."
+
+
+def measured(trail: TrailFacts, request: GuideRequest) -> bool:
+    """Distance and climb known (a winter route that ends early has its own numbers)."""
+    if request.winter and not trail.winter_measures_known():
+        return True
+    return trail.distance_km is not None and trail.elevation_gain_m is not None
 
 def _km(value: float) -> str:
     return f"{value:.1f}".rstrip("0").rstrip(".") + " km"
@@ -448,7 +482,9 @@ def recommend(profile: HikerProfile, request: GuideRequest, trails: Iterable[Tra
         scored.append((total(parts), parts, trail))
     # Bringing a dog: trails with an official on-leash rule before ones without a rule on file.
     dog_first = (lambda t: 0 if t.dog_policy == "on_leash" else 1) if request.dog else (lambda t: 0)
-    scored.sort(key=lambda item: (dog_first(item[2]), -item[0], item[2].popularity_rank or 1000, item[2].name))
+    # Trails with a measured climb before ones without (their time is a rough guess).
+    scored.sort(key=lambda item: (dog_first(item[2]), not measured(item[2], request), -item[0],
+                                  item[2].popularity_rank or 1000, item[2].name))
 
     results: list[Recommendation] = []
     per_park: dict[str, int] = {}
@@ -458,12 +494,16 @@ def recommend(profile: HikerProfile, request: GuideRequest, trails: Iterable[Tra
             continue
         per_park[park] = per_park.get(park, 0) + 1
         reasons = tuple(r for r in (_comparison(profile, trail, request), _second_reason(profile, trail, request, parts)) if r)
+        if not measured(trail, request):
+            # Keep an avalanche line (it carries the avalanche.ca link) and add the label.
+            keep = [r for r in reasons if AVALANCHE_CANADA_URL in r] or list(reasons[:1])
+            reasons = (*keep[:2], UNMEASURED_CLIMB)
         distance_ratio, gain_ratio = ratios(profile, trail, request.difficulty)
         results.append(Recommendation(
             trail=trail,
             score=score,
             components=parts,
-            reasons=reasons[:2],
+            reasons=reasons[:3] if UNMEASURED_CLIMB in reasons else reasons[:2],
             est_hours=None if request.winter and not trail.winter_measures_known() else est_hours(profile, trail),
             dog_note=dog_note(trail) if request.dog else None,
             distance_ratio=distance_ratio,

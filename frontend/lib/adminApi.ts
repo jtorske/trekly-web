@@ -153,6 +153,8 @@ export interface Overview {
   moderation_queue: number;
   /** Trekly Guide dog rules past their expiry date: re-check the official source. */
   dog_rules_expired: number;
+  /** Trail road/area closures past their expiry date: re-check the official source. */
+  closures_expired?: number;
   poller: { last_started_at: string | null; last_finished_at: string | null; last_result: string | null; running: boolean } | null;
 }
 

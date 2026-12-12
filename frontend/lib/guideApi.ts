@@ -47,8 +47,16 @@ export interface RecommendResponse {
   results: Recommendation[];
   matching: number;
   notes: string[];
+  /** Nothing fit even after relaxing: one-tap ways out. */
+  alternatives?: GuideAlternative[];
   basis: "history" | "stated";
 }
+
+export type GuideAlternative =
+  | { action: "date"; label: string }
+  | { action: "activity"; value: GuideActivity; label: string }
+  | { action: "dog"; value: "no"; label: string }
+  | { action: "link"; href: string; label: string };
 
 export interface ReadinessReason {
   kind: string;

@@ -1,0 +1,110 @@
+{
+  "meta": {
+    "about": "Seasonal road and area closures that stop hikers reaching a trail. Every entry cites its official source and the date it was checked. 'seasonal' entries repeat each year (closed_from..closed_to, month-day, may wrap the new year); 'dated' entries cover set dates (from..to). An entry counts only for days on or before expires_on: after that the Guide says 'check access' instead of guessing. Read by app/trail_closures.py.",
+    "checked_on": "2026-12-12"
+  },
+  "closures": [
+    {
+      "name": "Ptarmigan Cirque",
+      "province_code": "AB",
+      "kind": "seasonal",
+      "closed_from": "12-01",
+      "closed_to": "06-14",
+      "reason": "Highwood Pass (Highway 40) is closed to vehicles from Dec 1 to Jun 14.",
+      "source_url": "https://albertaparks.ca/parks/kananaskis/kananaskis-country/advisories-public-safety/annual-road-closures",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Sentinel Pass via Larch Valley",
+      "province_code": "AB",
+      "kind": "seasonal",
+      "closed_from": "10-13",
+      "closed_to": "05-31",
+      "reason": "Moraine Lake Road is closed to vehicles from mid-October to May. From Jun 1 to Oct 12 it's open to Parks Canada shuttles only.",
+      "open_note": "Moraine Lake Road is shuttle only: book a Parks Canada shuttle (no personal vehicles).",
+      "source_url": "https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Consolation Lakes",
+      "province_code": "AB",
+      "kind": "seasonal",
+      "closed_from": "10-13",
+      "closed_to": "05-31",
+      "reason": "Moraine Lake Road is closed to vehicles from mid-October to May. From Jun 1 to Oct 12 it's open to Parks Canada shuttles only.",
+      "open_note": "Moraine Lake Road is shuttle only: book a Parks Canada shuttle (no personal vehicles).",
+      "source_url": "https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Eiffel Lake",
+      "province_code": "AB",
+      "kind": "seasonal",
+      "closed_from": "10-13",
+      "closed_to": "05-31",
+      "reason": "Moraine Lake Road is closed to vehicles from mid-October to May. From Jun 1 to Oct 12 it's open to Parks Canada shuttles only.",
+      "open_note": "Moraine Lake Road is shuttle only: book a Parks Canada shuttle (no personal vehicles).",
+      "source_url": "https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Iceline Trail",
+      "province_code": "BC",
+      "kind": "seasonal",
+      "closed_from": "10-15",
+      "closed_to": "06-14",
+      "reason": "Yoho Valley Road is closed from mid-October to mid-June (exact dates depend on the weather).",
+      "source_url": "https://parks.canada.ca/pn-np/bc/yoho/visit/heures-hours",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Path of the Glacier and Cavell Meadows",
+      "province_code": "AB",
+      "kind": "dated",
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "reason": "Cavell Road is closed for the 2026 season while Parks Canada assesses and repairs it.",
+      "source_url": "https://www.parks.canada.ca/pn-np/ab/jasper/visit/ouvert-fermee-open-closed",
+      "checked_on": "2026-12-12",
+      "expires_on": "2026-12-31"
+    },
+    {
+      "name": "Path of the Glacier and Cavell Meadows",
+      "province_code": "AB",
+      "kind": "seasonal",
+      "closed_from": "11-01",
+      "closed_to": "05-15",
+      "reason": "Closed to all access from Nov 1 to May 15 to protect the Tonquin caribou herd (Cavell Road, Astoria and Portal Creek).",
+      "source_url": "https://www.parks.canada.ca/pn-np/ab/jasper/visit/routes-roads",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Tonquin Valley",
+      "province_code": "AB",
+      "kind": "seasonal",
+      "closed_from": "11-01",
+      "closed_to": "05-15",
+      "reason": "Closed to all access from Nov 1 to May 15 to protect the Tonquin caribou herd (Cavell Road, Astoria and Portal Creek).",
+      "source_url": "https://www.parks.canada.ca/pn-np/ab/jasper/visit/routes-roads",
+      "checked_on": "2026-12-12",
+      "expires_on": "2027-12-31"
+    },
+    {
+      "name": "Maligne Canyon",
+      "province_code": "AB",
+      "kind": "dated",
+      "from": "2026-01-01",
+      "to": "2026-12-31",
+      "reason": "Maligne Canyon is closed for the 2026 season while Parks Canada plans the repairs needed to reopen it.",
+      "source_url": "https://www.parks.canada.ca/pn-np/ab/jasper/visit/ouvert-fermee-open-closed",
+      "checked_on": "2026-12-12",
+      "expires_on": "2026-12-31"
+    }
+  ]
+}

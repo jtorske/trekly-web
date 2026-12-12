@@ -202,6 +202,13 @@ function OverviewBody() {
       note: "Re-check them (catalog_data/trail_dogs.json)",
     });
   }
+  if ((overview.closures_expired ?? 0) > 0) {
+    tiles.push({
+      label: "Trail closures expired",
+      value: overview.closures_expired ?? 0,
+      note: "Re-check them (catalog_data/trail_closures.json)",
+    });
+  }
   return (
     <>
       <div className={styles.tiles}>

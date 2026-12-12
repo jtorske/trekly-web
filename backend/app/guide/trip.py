@@ -232,6 +232,14 @@ def build_trip_plan(
     warning = None
     turnaround_kind = None
     notes: list[str] = []
+    from app.guide.rules import closed, day_label
+    from app.trail_closures import access_note as closure_access_note
+
+    shut = closed(trail, on_date)
+    if shut:
+        notes.append(f"Closed on {day_label(on_date)}: {shut.reason} Pick another date or trail.")
+    elif (road := closure_access_note(trail.name, trail.province_code, on_date)):
+        notes.append(road)
     if (access_note := trailhead_note(route_entry)):
         notes.append(access_note)
     if lat is not None:

@@ -164,7 +164,14 @@ def quick_replies(outputs: list[tuple[str, ToolOutput]], intent: Intent, turns: 
             options += ["Find something similar", f"Conditions on {trail}", "Something easier", "Next weekend"]
         elif meta.get("tool") in ("search_trails", "plan_big_day"):
             weekend_chip = "Next weekend" if meta.get("date") == this_weekend(ctx.today) else "This weekend"
-            if meta.get("tool") == "plan_big_day":
+            if meta.get("alternatives"):
+                # Nothing fit even after relaxing: the same one-tap ways out as the planner.
+                for alt in meta["alternatives"]:
+                    if alt["action"] == "date":
+                        options.append(weekend_chip)
+                    elif alt["action"] in ("activity", "dog"):
+                        options.append(alt["label"])
+            elif meta.get("tool") == "plan_big_day":
                 options += ["Something easier", weekend_chip, "Show me more"]
                 options += [w for w in ("With a view", "With a lake") if w.split()[-1] not in str(intent.wishes)]
             else:
