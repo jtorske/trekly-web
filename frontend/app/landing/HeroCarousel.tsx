@@ -9,6 +9,13 @@ import HeroPicture from "./HeroPicture";
 import RememberPhoto from "./RememberPhoto";
 import styles from "./page.module.css";
 
+/**
+ * Where each photo's slow zoom (1.00 to 1.06 over its turn, .slideShown in
+ * page.module.css) is anchored: the photo drifts away from this point, so
+ * the direction changes from one photo to the next.
+ */
+const DRIFT_ORIGINS = ["30% 40%", "70% 60%", "65% 30%", "35% 70%", "50% 35%", "40% 55%", "75% 45%", "25% 50%"];
+
 /** Runs `callback` once the browser is idle after the page has loaded. */
 function whenIdle(callback: () => void): () => void {
   let idle: number | undefined;
@@ -55,6 +62,8 @@ export default function HeroCarousel({
   const shownRef = useRef(start);
   const heroRef = useRef<HTMLDivElement>(null);
   const { intervalMs, fadeMs, rotate } = settings;
+  // The drift lasts the photo's whole time on screen: fading in, shown, fading out.
+  const driftMs = intervalMs + 2 * fadeMs;
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -142,7 +151,11 @@ export default function HeroCarousel({
                 first={isStart}
                 position={photo.position}
                 className={`${styles.backdrop} ${styles.art} ${styles.slide} ${state}`}
-                style={{ transitionDuration: `${fadeMs}ms` }}
+                style={{
+                  transitionDuration: `${fadeMs}ms`,
+                  animationDuration: `${driftMs}ms`,
+                  transformOrigin: DRIFT_ORIGINS[index % DRIFT_ORIGINS.length],
+                }}
                 data-hero-slide={slideState}
                 onLoad={onLoad}
               />
@@ -167,6 +180,8 @@ export default function HeroCarousel({
               style={{
                 ...(photo.position ? { objectPosition: photo.position } : {}),
                 transitionDuration: `${fadeMs}ms`,
+                animationDuration: `${driftMs}ms`,
+                transformOrigin: DRIFT_ORIGINS[index % DRIFT_ORIGINS.length],
               }}
               data-hero-slide={slideState}
               onLoad={onLoad}

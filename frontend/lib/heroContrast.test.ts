@@ -96,7 +96,7 @@ test("the scrim is dark behind the text and faint over the open photo", () => {
   // Between the navbar and the band, and between the band and the foot: the wash only.
   assert.ok(Math.abs(scrimAlpha(0.2, DESKTOP.scrim) - SCRIM.base) < 1e-3);
   assert.ok(Math.abs(scrimAlpha(0.8, DESKTOP.scrim) - SCRIM.base) < 1e-3);
-  assert.match(scrimGradient(PHONE.scrim), /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.597\) 0\.0%/);
+  assert.match(scrimGradient(PHONE.scrim), /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.620\) 0\.0%/);
 });
 
 test("object-fit cover: the focal point picks which part of a wide photo a phone sees", () => {

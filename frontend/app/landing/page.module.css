@@ -20,10 +20,11 @@
  *
  * The scrim (WCAG AA, modelled by lib/heroContrast.ts and checked by its test
  * against every built-in photo; the admin page warns about any other) is
- * dark only where text sits, so the photo stays bright:
- * - base: a faint wash over the whole photo;
- * - top: behind the navbar's logo and links;
- * - band: behind the headline, search and map link, feathered top and bottom;
+ * dark only where text sits, so the rest of the photo stays untouched:
+ * - base: none (kept as a variable for the model);
+ * - top: a soft fade behind the navbar, gone ~120 px down;
+ * - band: a radial shade behind the headline, search and map link, full
+ *   strength across the text and fading to nothing around it;
  * - foot: behind Privacy · Terms and the credit.
  * The search bar is solid white, so the photo can't affect it. Keep these
  * numbers in step with SCRIM in lib/heroContrast.ts (the test reads them).
@@ -36,12 +37,14 @@
 }
 
 .hero {
-  --scrim-base: 0.04;
-  --scrim-top: 0.58;
-  --scrim-top-solid: 2.5rem;
-  --scrim-top-height: 8rem;
-  --scrim-band: 0.54;
+  --scrim-base: 0;
+  --scrim-top: 0.62;
+  --scrim-top-solid: 2rem;
+  --scrim-top-height: 7.5rem;
+  --scrim-band: 0.56;
   --scrim-feather: 6rem;
+  /* How far the radial shade reaches past the text block on each side. */
+  --scrim-spread: 12rem;
   --scrim-foot: 0.58;
   --scrim-foot-solid: 2.5rem;
   --scrim-foot-height: 7rem;
@@ -60,6 +63,8 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+  /* The slow zoom must not spill past the hero. */
+  overflow: hidden;
   /* Shows only until the photo decodes; matches its dark tones. */
   background: var(--summer-ink);
 }
@@ -89,9 +94,32 @@
   opacity: 1;
 }
 
+/* "Ken Burns": each photo zooms 1.00 to 1.06 over its time on screen
+   (HeroCarousel sets the duration, and a different transform-origin per
+   photo so the drift changes direction). Same animation while shown and
+   leaving, so it carries on through the crossfade. */
+.slideShown,
+.slideLeaving {
+  animation-name: heroDrift;
+  animation-duration: 9s;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes heroDrift {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.06);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .slide {
     transition: none;
+    animation: none;
   }
 }
 
@@ -151,32 +179,30 @@
   align-items: center;
 }
 
-/* The dark band: full width, its top and bottom feathered so it reads as
-   shade, not a stripe. */
+/* The shade: an ellipse round the text block, at full strength over the
+   text itself and easing to nothing --scrim-feather above and below and
+   --scrim-spread to the sides. Its inner 60% covers the whole block as long
+   as the feather is at least 2/3 of half the block's height, and its fade
+   then ends where the model's does: so lib/heroContrast.ts, which models
+   the vertical profile through the centre (a full band over the block, the
+   eased fade beyond), never claims more shade than there is. */
 .lead::before {
   position: absolute;
   top: calc(-1 * var(--scrim-feather));
   bottom: calc(-1 * var(--scrim-feather));
-  left: -50vw;
-  right: -50vw;
+  left: calc(-1 * var(--scrim-spread));
+  right: calc(-1 * var(--scrim-spread));
   z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    transparent 0,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.07)) calc(var(--scrim-feather) * 0.1),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.24)) calc(var(--scrim-feather) * 0.25),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.45)) calc(var(--scrim-feather) * 0.4),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.66)) calc(var(--scrim-feather) * 0.55),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.84)) calc(var(--scrim-feather) * 0.7),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.95)) calc(var(--scrim-feather) * 0.85),
-    rgb(0 0 0 / var(--scrim-band)) var(--scrim-feather),
-    rgb(0 0 0 / var(--scrim-band)) calc(100% - var(--scrim-feather)),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.95)) calc(100% - var(--scrim-feather) * 0.85),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.84)) calc(100% - var(--scrim-feather) * 0.7),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.66)) calc(100% - var(--scrim-feather) * 0.55),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.45)) calc(100% - var(--scrim-feather) * 0.4),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.24)) calc(100% - var(--scrim-feather) * 0.25),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.07)) calc(100% - var(--scrim-feather) * 0.1),
+  background: radial-gradient(
+    closest-side,
+    rgb(0 0 0 / var(--scrim-band)) 0,
+    rgb(0 0 0 / var(--scrim-band)) 60%,
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.95)) 66%,
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.84)) 72%,
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.66)) 78%,
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.45)) 84%,
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.24)) 90%,
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.07)) 96%,
     transparent 100%
   );
   content: "";
@@ -186,12 +212,58 @@
 .headline {
   margin: 0;
   font-family: "Trekly Headline", var(--display);
-  font-size: 4.5rem;
+  font-size: 5.25rem;
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.05;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  /* A tight shadow for the letter edges and a wide soft one, so the words
+     hold up over bright snow without a heavier scrim. */
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 2px 18px rgb(0 0 0 / 0.35);
   text-wrap: balance;
+}
+
+/* The seasonal word ("winter" / "next"), underlined with the logo's trail. */
+.seasonWord {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.squiggle {
+  position: absolute;
+  top: 100%;
+  left: -2%;
+  width: 104%;
+  height: auto;
+  /* The viewBox's aspect (104 x 13), so the stroke isn't stretched. */
+  aspect-ratio: 8;
+  margin-top: -0.04em;
+  overflow: visible;
+  fill: none;
+  /* The brand tan, as on the active navbar link over the photo. */
+  stroke: var(--color-tan);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4));
+  animation: drawSquiggle 1.2s cubic-bezier(0.5, 0, 0.3, 1) 0.4s forwards;
+}
+
+@keyframes drawSquiggle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squiggle {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
 }
 
 /* The search bar: white in both seasons, the icon inside on the left, a
@@ -215,12 +287,16 @@
   align-items: center;
   border-radius: 9999px;
   background: #ffffff;
-  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.35);
+  /* Floats over the photo: a soft wide shadow plus a tight one under it. */
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.12),
+    0 18px 48px -12px rgb(0 0 0 / 0.5);
 }
 
 .searchForm:focus-within {
   box-shadow:
-    0 8px 24px -8px rgb(0 0 0 / 0.35),
+    0 2px 6px rgb(0 0 0 / 0.12),
+    0 18px 48px -12px rgb(0 0 0 / 0.5),
     0 0 0 3px rgb(255 255 255 / 0.55);
 }
 
@@ -289,7 +365,7 @@
   max-height: min(22rem, 60svh);
   overflow-y: auto;
   margin: 0;
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   background: #ffffff;
   padding: 0.5rem;
   box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.45);
@@ -401,6 +477,12 @@
   text-align: right;
 }
 
+@media (max-width: 1099px) {
+  .headline {
+    font-size: 4.25rem;
+  }
+}
+
 @media (max-width: 899px) {
   .headline {
     font-size: 3.5rem;
@@ -411,7 +493,8 @@
   /* Phones: the text a little higher (the keyboard takes the lower half), a
      two-line headline at most, a shorter bar, and the foot on two lines. */
   .hero {
-    --scrim-feather: 3rem;
+    --scrim-feather: 5rem;
+    --scrim-spread: 6rem;
     --scrim-foot-solid: 3.5rem;
     --scrim-foot-height: 8rem;
   }
@@ -472,5 +555,157 @@
 @media (max-aspect-ratio: 4/5) {
   .art {
     object-position: var(--hero-position-portrait, center);
+  }
+}
+
+/* Below the photo: the one section, "Trending this week" / "Popular winter
+   trails" (TrendingTrails.tsx). Photo-led cards: the photo fills the card,
+   the name and facts sit on a dark fade at its foot. A grid from 640 px, a
+   sideways row on phones. */
+.trending {
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  /* Tall enough at the foot that the photo can scroll fully under the bar
+     (which then turns paper) instead of stopping with the photo's foot
+     line behind the logo. */
+  padding: 3.5rem 1.5rem 6.5rem;
+}
+
+.trendingPlaceholder {
+  min-height: 40rem;
+}
+
+.trendingTitle {
+  margin: 0 0 1.5rem;
+  color: var(--color-dark-olive);
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.trendingRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trendingCard {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem;
+  /* Under a card without a picture: dark olive, so the cream text still reads. */
+  background: var(--summer-ink);
+  color: var(--summer-cream);
+  isolation: isolate;
+}
+
+.trendingPhoto {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+
+.trendingCard:hover .trendingPhoto {
+  transform: scale(1.04);
+}
+
+.trendingCard:focus-visible {
+  outline: 3px solid var(--color-rust);
+  outline-offset: 3px;
+}
+
+/* The fade is dark (0.72+) wherever text sits, so cream passes AA over any photo. */
+.trendingBody {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 4.5rem 1.25rem 1.125rem;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.78) 0,
+    rgb(0 0 0 / 0.72) 55%,
+    rgb(0 0 0 / 0.4) 75%,
+    transparent 100%
+  );
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.trendingName {
+  font-family: var(--display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.trendingFacts {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  opacity: 0.92;
+}
+
+@media (max-width: 1023px) {
+  .trendingRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .trending {
+    padding: 2.5rem 0 3rem;
+  }
+
+  .trendingTitle {
+    padding: 0 1rem;
+    font-size: 1.625rem;
+  }
+
+  /* A sideways row, a peek of the next card showing. */
+  .trendingRow {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 0 1rem 0.5rem;
+    scroll-padding-inline: 1rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .trendingRow::-webkit-scrollbar {
+    display: none;
+  }
+
+  .trendingRow li {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+
+  .trendingCard {
+    aspect-ratio: 4 / 5;
+  }
+
+  .trendingPlaceholder {
+    min-height: 32rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trendingPhoto {
+    transition: none;
   }
 }

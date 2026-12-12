@@ -92,3 +92,15 @@ export async function sitemapProfiles(): Promise<SitemapProfile[]> {
 export async function catalogTrails(): Promise<TrailListItem[]> {
   return (await getJson<TrailListItem[]>("/api/trails?limit=10000")) ?? [];
 }
+
+/**
+ * The landing page's row: trails most logged or saved this week in `season`,
+ * topped up with the most popular (GET /api/activity/trending). Throws
+ * TrailApiUnavailable when the API is down.
+ */
+export async function trendingTrails(season: SeasonMode, limit = 6): Promise<TrailListItem[]> {
+  const data = await getJson<{ trails: { trail: TrailListItem }[] }>(
+    `/api/activity/trending?limit=${limit}&season=${season}`,
+  );
+  return data?.trails.map((t) => t.trail) ?? [];
+}

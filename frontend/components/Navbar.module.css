@@ -248,10 +248,16 @@
   }
 }
 
-/* The landing page (Navbar.tsx): no gradient of its own (the page's scrim
-   covers the bar, modelled in lib/heroContrast.ts), two plain text links. */
+/* The landing page over its photo (Navbar.tsx): no gradient of its own (the
+   page's scrim covers the bar, modelled in lib/heroContrast.ts). Signed out,
+   two plain text links; signed in, the usual links, bell and avatar. */
 .landing::after {
   display: none;
+}
+
+.landing .link,
+.landing .landingLink {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
 }
 
 .landingLinks {
@@ -262,10 +268,9 @@
 
 .landingLink {
   border-radius: 0.25rem;
-  color: var(--summer-cream);
+  color: var(--nav-text);
   font-size: 0.9375rem;
   font-weight: 600;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   text-underline-offset: 4px;
 }
 
@@ -274,31 +279,13 @@
 }
 
 .landingLink:focus-visible {
-  outline: 2px solid var(--summer-cream);
+  outline: 2px solid var(--nav-text);
   outline-offset: 4px;
 }
 
-.landingDesktop {
-  display: inline-flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.landingPhone {
-  display: none;
-}
-
 @media (max-width: 899px) {
-  .landing {
-    padding: 0.08rem 1.5rem 0.08rem 1rem;
-  }
-
-  .landingDesktop {
-    display: none;
-  }
-
-  .landingPhone {
-    display: inline-flex;
+  .landingLinks {
+    padding-right: 0.5rem;
   }
 }
 

@@ -6,10 +6,12 @@
  *
  * The scrim has four layers (app/landing/page.module.css, .hero variables),
  * each fading out on the same eased curve (EASE) so it reads as shade:
- * - base: a faint black wash over the whole photo;
+ * - base: a black wash over the whole photo (none since 2026-12-12);
  * - top: behind the navbar's logo and links (the bar draws nothing itself on /);
- * - band: full width, behind the headline, search bar and map link, its top
- *   and bottom feathered;
+ * - band: behind the headline, search bar and map link. On the page it's a
+ *   radial shade round that block; its profile through the centre (where the
+ *   text is) is at least this model's: full strength over the block, then
+ *   the eased fade over `feather`;
  * - foot: behind Privacy · Terms and the photo credit.
  * The search bar is solid white, so the photo can't affect it (its
  * placeholder is checked against white in the test).
@@ -36,15 +38,15 @@ export type Scrim = [number, number][];
 
 /** The scrim's strengths: keep in step with the .hero variables in app/landing/page.module.css. */
 export const SCRIM = {
-  base: 0.04,
-  top: 0.58,
+  base: 0,
+  top: 0.62,
   /** rem: full strength from the top edge this far, then the eased fade to topHeight. */
-  topSolid: 2.5,
-  topHeight: 8,
-  band: 0.54,
-  /** rem: the band's feathered edge (3rem under 640 px). */
+  topSolid: 2,
+  topHeight: 7.5,
+  band: 0.56,
+  /** rem: the band's feathered edge (5rem under 640 px). */
   feather: 6,
-  phoneFeather: 3,
+  phoneFeather: 5,
   foot: 0.58,
   footSolid: 2.5,
   footHeight: 7,
@@ -147,20 +149,20 @@ interface Boxes {
   credit: TextBox;
 }
 
-/** Where each text sits on the page (measured in headless Chrome, 2026-12-12). */
+/** Where each text sits on the page (measured in headless Chrome, 2026-12-12, after the larger headline). */
 const BOXES: Record<Preview["name"], Boxes> = {
   desktop: {
-    band: { left: 0, top: 0.354, right: 1, bottom: 0.592 },
-    headline: { left: 0.262, top: 0.347, right: 0.738, bottom: 0.444 },
-    nav: { left: 0.9, top: 0.034, right: 0.983, bottom: 0.057 },
-    map: { left: 0.453, top: 0.568, right: 0.547, bottom: 0.591 },
+    band: { left: 0, top: 0.347, right: 1, bottom: 0.599 },
+    headline: { left: 0.222, top: 0.339, right: 0.778, bottom: 0.453 },
+    nav: { left: 0.9, top: 0.033, right: 0.983, bottom: 0.058 },
+    map: { left: 0.453, top: 0.575, right: 0.547, bottom: 0.598 },
     legal: { left: 0.017, top: 0.963, right: 0.074, bottom: 0.981 },
     credit: { left: 0.75, top: 0.963, right: 0.983, bottom: 0.981 },
   },
   phone: {
     band: { left: 0, top: 0.327, right: 1, bottom: 0.587 },
     headline: { left: 0.13, top: 0.324, right: 0.87, bottom: 0.445 },
-    nav: { left: 0.63, top: 0.024, right: 0.938, bottom: 0.047 },
+    nav: { left: 0.63, top: 0.023, right: 0.949, bottom: 0.049 },
     map: { left: 0.327, top: 0.562, right: 0.673, bottom: 0.585 },
     legal: { left: 0.041, top: 0.961, right: 0.253, bottom: 0.98 },
     // Room for a credit on two lines.

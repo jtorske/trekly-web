@@ -27,6 +27,7 @@ export default function Navbar() {
   // Query string when the mobile menu opened, for highlighting profile tabs.
   const [menuSearch, setMenuSearch] = useState("");
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const { status, user } = useAuth();
   const { profile } = useProfile();
   const pathname = usePathname();
@@ -44,8 +45,11 @@ export default function Navbar() {
       // The landing photo itself (the cards below it are on paper), else <main>.
       const hero = document.querySelector("[data-landing-hero]") ?? document.querySelector("main");
       setIsScrolled(window.scrollY > 0);
+      // Past the photo once its bottom edge has gone under the bar's: the
+      // landing page has a section on paper below it.
+      const barBottom = navRef.current?.getBoundingClientRect().bottom ?? 0;
       setIsPastHero(
-        hero ? hero.getBoundingClientRect().bottom <= 0 : window.scrollY > window.innerHeight,
+        hero ? hero.getBoundingClientRect().bottom <= barBottom : window.scrollY > window.innerHeight,
       );
     };
 
@@ -100,12 +104,18 @@ export default function Navbar() {
   // Sign-up and the /welcome setup flow are full-page screens with their own header.
   if (isFullPage(pathname)) return null;
 
-  // The landing page: the logo, Explore and Log in (or the bell and avatar),
-  // at every width, straight on the photo (the page's own scrim darkens
-  // behind them). Phones get the avatar with its unread badge, as elsewhere.
-  if (hasHero) {
+  // The landing page, signed out: the logo, Explore and Log in at every
+  // width, straight on the photo (the page's own scrim darkens behind them),
+  // then the usual paper bar once the photo has scrolled away. Signed in, the
+  // landing page gets the same bar as every other page (below).
+  if (hasHero && status !== "signedIn") {
     return (
-      <nav className={`${styles.navbar} ${styles.hero} ${styles.landing}`}>
+      <nav
+        ref={navRef}
+        className={`${styles.navbar} ${
+          overHero ? `${styles.hero} ${styles.landing}` : isScrolled ? styles.scrolled : ""
+        }`}
+      >
         <Link href="/" aria-label="Trekly home" className={styles.logoLink}>
           <span className={styles.logo} />
         </Link>
@@ -113,31 +123,7 @@ export default function Navbar() {
           <Link href="/trail-list" className={styles.landingLink}>
             Explore
           </Link>
-          {status === "signedIn" ? (
-            <>
-              <span className={styles.landingDesktop}>
-                <NotificationBell unread={unread} />
-                <AccountMenu identity={identity} triggerClassName={styles.avatarLink} />
-              </span>
-              <button
-                ref={menuTriggerRef}
-                type="button"
-                className={`${styles.landingPhone} ${styles.menuAvatar} ${styles.avatarLink}`}
-                aria-label={`Open menu${displayName ? ` for ${displayName}` : ""}${unreadBadge ? `, ${unread} unread notifications` : ""}`}
-                aria-haspopup="dialog"
-                aria-expanded={isMenuOpen}
-                aria-controls={isMenuOpen ? "mobile-navigation" : undefined}
-                onClick={openMenu}
-              >
-                <Avatar path={identity.avatarPath} name={displayName} email={email} size={34} />
-                {unreadBadge && (
-                  <span className={`${bellStyles.badge} ${bellStyles.avatarBadge}`} aria-hidden="true">
-                    {unreadBadge}
-                  </span>
-                )}
-              </button>
-            </>
-          ) : status === "loading" ? (
+          {status === "loading" ? (
             <span className={styles.avatarPlaceholder} aria-hidden="true" />
           ) : (
             <Link href="/login" className={styles.landingLink}>
@@ -145,25 +131,15 @@ export default function Navbar() {
             </Link>
           )}
         </div>
-        {isMenuOpen && status === "signedIn" && (
-          <MobileMenu
-            identity={identity}
-            pathname={pathname}
-            search={menuSearch}
-            returnTo={returnTo}
-            returnFocusTo={menuTriggerRef}
-            unread={unread}
-            onClose={closeMenu}
-          />
-        )}
       </nav>
     );
   }
 
   return (
     <nav
+      ref={navRef}
       className={`${styles.navbar} ${
-        overHero ? styles.hero : isScrolled ? styles.scrolled : ""
+        overHero ? `${styles.hero} ${styles.landing}` : isScrolled ? styles.scrolled : ""
       }`}
     >
       <Link href="/" aria-label="Trekly home" className={styles.logoLink}>
