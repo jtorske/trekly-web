@@ -40,6 +40,7 @@ from app.schemas.trail import (
     TrailFacetsOut,
     TrailheadOut,
     TrailPickItemOut,
+    TrailNetworkOut,
     TrailRouteOut,
     TrailSearchIn,
     TrailSearchItemOut,
@@ -49,7 +50,7 @@ from app.schemas.trail import (
 )
 from app.trail_campgrounds import MAPPING_PATH, load_mapping
 from app.route_lines import gpx as route_gpx
-from app.trail_routes import access_note, route_for, validated_route
+from app.trail_routes import access_note, route_for, validated_network, validated_route
 from app.trail_winter import HAS_WINTER_ACTIVITY, SIMPLE_TERRAIN, WINTER_ONLY, winter_activity_is
 
 router = APIRouter(prefix="/api/trails", tags=["trails"])
@@ -388,6 +389,21 @@ def get_trail_route(trail_id: UUID, db: Session = Depends(get_db)):
     if entry is None:
         return TrailRouteOut()
     route = validated_route(entry)
+    network = validated_network(entry) if route is None else None
+    if network is not None:
+        # A ski trail network: its layout and note, never a route (no GPX or chart).
+        return TrailRouteOut(
+            trailhead=network.get("trailhead"),
+            sources=entry.get("sources") or {},
+            route_source=network["source"],
+            checked_on=network.get("checked_on"),
+            network=TrailNetworkOut(
+                label=network["label"], trails=network["features"], length_km=network.get("length_km"),
+                lodge=(network.get("context") or {}).get("lodge"),
+                note=network["note"], report_url=network.get("report_url"),
+                report_label=network.get("report_label"),
+            ),
+        )
     if route is None:
         # No validated line: no map, chart or GPX; the measures' sources stay.
         return TrailRouteOut(sources=entry.get("sources") or {})

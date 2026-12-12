@@ -1,0 +1,64 @@
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.status {
+  padding: 1.5rem;
+}
+
+.legend {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-cream) 92%, transparent);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.35);
+  color: var(--color-dark-olive);
+  font-size: 0.85rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1.6rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  outline: 2px solid #fefae0;
+}
+
+.note {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 2.4rem;
+  left: 0.75rem;
+  z-index: 1;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-cream) 92%, transparent);
+  color: var(--color-dark-olive);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.note a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}

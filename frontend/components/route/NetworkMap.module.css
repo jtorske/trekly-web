@@ -1,0 +1,39 @@
+.frame {
+  position: absolute;
+  inset: 0;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+}
+
+.failed {
+  padding: 1.5rem;
+}
+
+.lodge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+
+.lodgeDot {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--color-cream);
+  border-radius: 9999px;
+  background: var(--color-dark-olive);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.lodgeName {
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-cream) 88%, transparent);
+  color: var(--color-dark-olive);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

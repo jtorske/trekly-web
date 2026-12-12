@@ -119,6 +119,37 @@ def test_only_validated_routes_are_drawable(tmp_path):
     assert drawable[0]["route"]["line"][0] == [51.0, -116.0]
 
 
+def test_a_ski_network_is_drawable_as_lines_with_only_a_trailhead(tmp_path):
+    from app import route_lines as rl
+
+    parts = [[[51.0, -116.0], [51.01, -116.0]], [[51.01, -116.0], [51.02, -116.01]]]
+    feats = rl.mark_major([rl.network_feature({"piste:difficulty": d}, p) for d, p in zip(("easy", "advanced"), parts)])
+    data = {"meta": {}, "trails": {"net": {"name": "Net", "province_code": "AB", "route": {}, "network": {
+        "geojson": rl.to_network_geojson(feats, 0), "source": rl.SOURCES["osm_network"], "trailhead": [51.0, -116.0],
+        "context": {"lodge": {"name": "Day Lodge", "at": [51.0, -116.0]}}}}}}
+    path = tmp_path / "routes.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    [net] = maps.drawable_routes(path)
+    assert [f["line"] for f in net["route"]["features"]] == parts
+    assert [f["difficulty"] for f in net["route"]["features"]] == ["easy", "difficult"]
+    assert net["route"]["context"]["lodge"]["name"] == "Day Lodge" and "high_point" not in net["route"]
+    single = {"line": [p for part in parts for p in part], "trailhead": [51.0, -116.0]}
+    assert maps.route_hash(net["route"]) != maps.route_hash(single)
+
+
+def test_network_view_turns_a_long_network_to_fill_the_frame():
+    import math
+
+    import numpy as np
+
+    # A strip 6 km north-south and 300 m wide: turned well away from north-up.
+    pts = np.array([[x, y] for y in range(0, 6000, 100) for x in (0, 300)], dtype=float)
+    phi, mpp, _, _ = maps.network_view(pts, maps.HERO, maps.NETWORK_BOX["hero"])
+    assert abs(math.degrees(phi)) >= 45
+    upright = 6000 / ((maps.NETWORK_BOX["hero"][3] - maps.NETWORK_BOX["hero"][1]) * maps.HERO[1])
+    assert mpp < upright / 2  # fills the frame far better than north-up
+
+
 class _Storage:
     def __init__(self):
         self.uploaded = []

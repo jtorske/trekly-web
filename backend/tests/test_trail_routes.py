@@ -91,6 +91,26 @@ def test_sync_db_updates_matches_only_and_never_retires(db):
     assert again == []  # idempotent
 
 
+NETWORK = {
+    "label": "Ski trail network",
+    "geojson": route_lines.to_network_geojson(route_lines.mark_major([
+        route_lines.network_feature({"piste:name": "Olympic", "piste:difficulty": "easy", "piste:lit": "yes"},
+                                    [[51.09, -115.385], [51.10, -115.39]]),
+        route_lines.network_feature({"name": "Bruin", "piste:difficulty": "advanced"},
+                                    [[51.10, -115.39], [51.11, -115.395]]),
+    ], min_km=1.0), 0),
+    "context": {"lodge": {"name": "Day Lodge", "at": [51.0902, -115.3854], "ref": "way/360559335"}},
+    "trailhead": [51.09, -115.385],
+    "length_km": 65.4,
+    "note": "Trail layout from OpenStreetMap; not official grooming status. "
+            "Check the Nordic Centre's grooming report before you go.",
+    "report_url": "https://www.nordic-pulse.com/ski-areas/CA/AB/Canmore-Nordic-Centre",
+    "report_label": "Canmore Nordic Centre grooming report",
+    "checked_on": "2026-12-11",
+    "source": {"kind": "osm_network", **route_lines.SOURCES["osm_network"]},
+}
+
+
 @pytest.fixture
 def routes_file(tmp_path, monkeypatch):
     path = tmp_path / "trail_routes.json"
@@ -103,7 +123,11 @@ def routes_file(tmp_path, monkeypatch):
                                     "note": "Reached by boat from Waterton townsite", "access": "boat"}
     # Measured in Phase 1 but never validated: keeps its measures, gets no map.
     unvalidated = script.route_entry(proposal(name="Trail 003"))
-    path.write_text(json.dumps({"meta": {}, "trails": {"x": validated, "y": unvalidated}}), encoding="utf-8")
+    # A ski trail network: drawn as a network, never as a route.
+    network = {"name": "Trail 004", "province_code": "AB", "trailhead_point": {"lat": 51.09, "lon": -115.385},
+               "network": NETWORK}
+    path.write_text(json.dumps({"meta": {}, "trails": {"x": validated, "y": unvalidated, "n": network}}),
+                    encoding="utf-8")
     trail_routes.load_routes.cache_clear()
     trail_routes.routes_by_name.cache_clear()
     original = trail_routes.route_for
@@ -213,3 +237,43 @@ def test_access_note_only_from_a_written_note():
     assert note({"trailhead_point": {"access": "boat"}}) == (None, None)
     assert note({"trailhead_point": {"note": "  "}}) == (None, None)
     assert note(None) == (None, None)
+
+
+def test_a_ski_network_is_served_as_a_network_never_a_route(client, session_factory, routes_file):
+    session = session_factory()
+    sync_trails(session, catalog([entry(1), entry(2), entry(3), entry(4)]), countries=("CA",), limit=100)
+    session.commit()
+    trail = session.query(Trail).filter_by(name="Trail 004").one().id
+    session.close()
+    body = client.get(f"/api/trails/{trail}/route").json()
+    assert body["line"] is None and body["profile"] == [] and body["gpx"] is False
+    assert body["network"]["label"] == "Ski trail network"
+    olympic, bruin = body["network"]["trails"]
+    assert olympic == {"name": "Olympic", "difficulty": "easy", "lit": True, "major": True,
+                       "line": [[51.09, -115.385], [51.1, -115.39]]}
+    assert (bruin["name"], bruin["difficulty"], bruin["lit"], bruin["major"]) == ("Bruin", "difficult", False, True)
+    assert body["network"]["lodge"] == {"name": "Day Lodge", "at": [51.0902, -115.3854]}
+    assert body["network"]["note"].startswith("Trail layout from OpenStreetMap; not official grooming status.")
+    assert body["network"]["report_url"].startswith("https://www.nordic-pulse.com/")
+    assert body["route_source"]["attribution"] == "© OpenStreetMap contributors"
+    assert body["route_source"]["licence"] == "Open Database License (ODbL) 1.0"
+    assert client.get(f"/api/trails/{trail}/route.gpx").status_code == 404
+
+
+
+def test_a_network_map_is_flagged_so_the_page_can_open_it_full_screen(monkeypatch, routes_file):
+    from app.schemas.trail import TrailRouteMapOut
+
+    original = trail_routes.route_for
+    monkeypatch.setattr(trail_routes, "route_for", lambda name, province: original(name, province, routes_file))
+
+    def flagged(name: str) -> bool:
+        from app.schemas.trail import TrailListItemOut
+
+        fields = {k: None for k, f in TrailListItemOut.model_fields.items() if not f.is_required()}
+        trail = TrailListItemOut.model_construct(**{**fields, "name": name, "province_code": "AB"})
+        trail.route_map = TrailRouteMapOut(hero_url="h", thumb_url="t", width=1600, height=1000)
+        return trail._route_map_credit().route_map.network
+
+    assert flagged("Trail 004") is True
+    assert flagged("Trail 001") is False

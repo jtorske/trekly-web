@@ -31,6 +31,7 @@ import HikedBySection from "./HikedBySection";
 import WeatherSection, { useTrailForecast } from "./WeatherSection";
 import WinterSection from "./WinterSection";
 import TrailRoute from "@/components/route/TrailRoute";
+import NetworkMapDialog from "@/components/route/NetworkMapDialog";
 import { useSeasonMode } from "@/lib/useSeasonMode";
 import { distanceSourceLink, hideSummerStats } from "@/lib/winterTrail";
 import styles from "./page.module.css";
@@ -140,6 +141,8 @@ function TrailView({
   );
   const heroPhoto = heroShown === "photo" ? seasonal : null;
   const heroMapShown = heroShown === "map" ? heroMap : null;
+  // A ski trail network's map opens full screen on tap.
+  const [networkOpen, setNetworkOpen] = useState(false);
 
   const stats: StatItem[] = [];
   if (winterRouteOnly) {
@@ -164,15 +167,25 @@ function TrailView({
   return (
     <article className={styles.article}>
       <figure className={styles.photo}>
-        <TrailPhoto
-          photo={seasonal}
-          routeMap={heroMap}
-          name={trail.name}
-          place={trail.park_name || trail.region.split(",")[0]}
-          winter={Boolean(seasonal) && seasonal === trail.winter_photo}
-          variant="hero"
-          onShownChange={setHeroShown}
-        />
+        <div className={styles.heroFrame}>
+          <TrailPhoto
+            photo={seasonal}
+            routeMap={heroMap}
+            name={trail.name}
+            place={trail.park_name || trail.region.split(",")[0]}
+            winter={Boolean(seasonal) && seasonal === trail.winter_photo}
+            variant="hero"
+            onShownChange={setHeroShown}
+          />
+          {heroMapShown?.network && (
+            <button type="button" className={styles.heroMapOpen} onClick={() => setNetworkOpen(true)}>
+              <span className={styles.heroMapPill}>Open interactive map</span>
+            </button>
+          )}
+        </div>
+        {networkOpen && (
+          <NetworkMapDialog trailId={trail.id} trailName={trail.name} onClose={() => setNetworkOpen(false)} />
+        )}
         {(heroPhoto || heroMapShown) && (
           <figcaption className={styles.photoCredit}>
             <PhotoCredit photo={heroPhoto} routeMap={heroMapShown} place={creditPlace(trail)} />

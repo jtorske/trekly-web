@@ -184,3 +184,19 @@ def test_boat_access_trailhead_is_fixed_with_its_note():
     assert th["weak"] is False and th["access"] == "boat" and th["note"].startswith("Reached by boat")
     with pytest.raises(ValueError):
         rl.fixed_trailhead({"lat": 1, "lon": 2, "source": "x"})
+
+
+def test_network_features_carry_difficulty_lighting_and_main_trails():
+    long_way = [[51.0, -115.0], [51.03, -115.0]]  # about 3.3 km
+    short = [[51.0, -115.0], [51.001, -115.0]]
+    feats = rl.mark_major([
+        rl.network_feature({"piste:name": "Olympic", "name": "Summer name", "piste:difficulty": "novice",
+                            "piste:lit": "yes"}, long_way),
+        rl.network_feature({"name": "Spur", "piste:difficulty": "expert"}, short),
+        rl.network_feature({"piste:difficulty": "weird"}, short),
+    ])
+    assert [(f["name"], f["difficulty"], f["lit"], f["major"]) for f in feats] == [
+        ("Olympic", "easy", True, True), ("Spur", "difficult", False, False), (None, "unknown", False, False)]
+    back = rl.network_features(rl.to_network_geojson(feats, 0))
+    assert [b["name"] for b in back] == ["Olympic", "Spur", None]
+    assert back[0]["line"] == [[51.0, -115.0], [51.03, -115.0]]

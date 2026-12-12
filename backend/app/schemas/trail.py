@@ -94,6 +94,8 @@ class TrailRouteMapOut(BaseModel):
     # Where the drawn route comes from, for the map's credit line (set from
     # catalog_data/trail_routes.json by the trail schemas below).
     route_credit: "RouteSourceOut | None" = None
+    # The map shows a ski trail network: the page opens it full screen on tap.
+    network: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -183,11 +185,13 @@ class TrailListItemOut(TrailOut):
     @model_validator(mode="after")
     def _route_map_credit(self):
         if self.route_map is not None and self.route_map.route_credit is None:
-            from app.trail_routes import route_for, validated_route
+            from app.trail_routes import map_source, route_for, validated_network, validated_route
 
-            route = validated_route(route_for(self.name, self.province_code))
-            if route is not None:
-                self.route_map.route_credit = RouteSourceOut(**route["source"])
+            entry = route_for(self.name, self.province_code)
+            source = map_source(entry)
+            if source is not None:
+                self.route_map.route_credit = RouteSourceOut(**source)
+            self.route_map.network = validated_route(entry) is None and validated_network(entry) is not None
         return self
 
 
@@ -447,6 +451,38 @@ class TrailRouteOut(BaseModel):
     # (e.g. "Reached by boat from Waterton townsite"); the name goes with it.
     trailhead_name: str | None = None
     trailhead_note: str | None = None
+    # A groomed ski trail network instead of one route (line, profile and
+    # gpx stay empty): its layout, a note and the grooming report link.
+    network: "TrailNetworkOut | None" = None
+
+
+class NetworkTrailOut(BaseModel):
+    name: str | None = None
+    # easy, intermediate, difficult or unknown (from OSM piste:difficulty)
+    difficulty: str
+    lit: bool = False
+    # One of the main named trails (drawn a little thicker).
+    major: bool = False
+    # [[lat, lng], ...]
+    line: list[list[float]]
+
+
+class NetworkPlaceOut(BaseModel):
+    name: str
+    # [lat, lng]
+    at: list[float]
+
+
+class TrailNetworkOut(BaseModel):
+    # e.g. "Ski trail network"
+    label: str
+    trails: list[NetworkTrailOut]
+    # The lodge the trailhead is at, when mapped (e.g. "Day Lodge").
+    lodge: NetworkPlaceOut | None = None
+    length_km: float | None = None
+    note: str
+    report_url: str | None = None
+    report_label: str | None = None
 
 
 class RouteSourceOut(BaseModel):
@@ -466,10 +502,10 @@ def route_map_out(trail) -> TrailRouteMapOut | None:
     the map outside the trail schemas (trip plans)."""
     if trail.route_map is None:
         return None
-    from app.trail_routes import route_for, validated_route
+    from app.trail_routes import map_source, route_for
 
     out = TrailRouteMapOut.model_validate(trail.route_map)
-    route = validated_route(route_for(trail.name, trail.province_code))
-    if route is not None:
-        out.route_credit = RouteSourceOut(**route["source"])
+    source = map_source(route_for(trail.name, trail.province_code))
+    if source is not None:
+        out.route_credit = RouteSourceOut(**source)
     return out

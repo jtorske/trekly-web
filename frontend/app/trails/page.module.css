@@ -59,6 +59,39 @@
   margin: 0 0 1.5rem;
 }
 
+.heroFrame {
+  position: relative;
+}
+
+/* A ski network's map: the whole image opens the interactive map. */
+.heroMapOpen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 0.75rem;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.heroMapPill {
+  padding: 0.4rem 0.8rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-cream) 92%, transparent);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.4);
+  color: var(--color-dark-olive);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.heroMapOpen:hover .heroMapPill,
+.heroMapOpen:focus-visible .heroMapPill {
+  background: var(--color-cream);
+  text-decoration: underline;
+}
+
 .photoCredit {
   margin-top: 0.35rem;
   text-align: right;

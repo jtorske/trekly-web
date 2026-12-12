@@ -15,7 +15,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from app.route_lines import line_of
+from app.route_lines import line_of, network_features
 
 ROUTES_PATH = Path(__file__).resolve().parents[1] / "catalog_data" / "trail_routes.json"
 
@@ -49,6 +49,23 @@ def validated_route(entry: dict | None) -> dict | None:
     (has a source record), else None: only these get a map, chart and GPX."""
     route = (entry or {}).get("route") or {}
     return route if route.get("geojson") and route.get("source") else None
+
+
+def validated_network(entry: dict | None) -> dict | None:
+    """A groomed ski trail network drawn as a network (route_lines.py
+    network): its lines, trailhead, source, note and grooming report link.
+    Never a route: no GPX, no elevation chart, no trail measures."""
+    network = (entry or {}).get("network") or {}
+    if not (network.get("geojson") and network.get("source")):
+        return None
+    return {**network, "features": network_features(network["geojson"])}
+
+
+def map_source(entry: dict | None) -> dict | None:
+    """The source record behind the trail's route-map image: the validated
+    route's, else the network's."""
+    drawn = validated_route(entry) or validated_network(entry)
+    return drawn["source"] if drawn else None
 
 
 def access_note(entry: dict | None) -> tuple[str | None, str | None]:

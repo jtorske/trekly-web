@@ -565,6 +565,8 @@ def test_trails_carry_their_route_map(client, setup, session_factory):
         # No winter-styled copy drawn for it.
         "winter_hero_url": None, "winter_medium_url": None, "winter_thumb_url": None,
         "width": 1600, "height": 1000,
+        # A single route, not a ski trail network.
+        "network": False,
     }
     listed = {t["id"]: t for t in client.get("/api/trails").json()}
     assert listed[setup["joffre"]]["route_map"]["thumb_url"].endswith("-thumb.webp")

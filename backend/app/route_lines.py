@@ -82,6 +82,13 @@ SOURCES = {
         "dataset_url": "https://www.openstreetmap.org",
         **ODBL,
     },
+    # A groomed ski trail network (user rule 2026-12-11): the layout only,
+    # drawn as a network, never as one route; no GPX or elevation chart.
+    "osm_network": {
+        "label": "OpenStreetMap ski trails",
+        "dataset_url": "https://www.openstreetmap.org",
+        **ODBL,
+    },
 }
 OFFICIAL = ("parks_canada", "databc", "alberta", "ontario")
 # A line from these may pass without a published distance (marked unverified).
@@ -272,6 +279,64 @@ def to_geojson(points, tolerance_m=4.0):
 def line_of(geojson) -> list[list[float]]:
     """[[lat, lon], ...] from a stored GeoJSON LineString."""
     return [[c[1], c[0]] for c in (geojson or {}).get("coordinates") or []]
+
+
+# OSM piste:difficulty -> the four colours a network map uses.
+NETWORK_DIFFICULTY = {"novice": "easy", "easy": "easy", "intermediate": "intermediate",
+                      "advanced": "difficult", "expert": "difficult", "freeride": "difficult", "extreme": "difficult"}
+MAJOR_TRAIL_KM = 2.5  # a named trail this long (all its ways) is drawn a little thicker
+
+
+def network_feature(tags: dict, coords) -> dict:
+    """One trail of a network: its name (piste:name, else name), difficulty
+    (easy / intermediate / difficult / unknown) and whether it's lit."""
+    lit = tags.get("piste:lit") == "yes" or tags.get("lit") == "yes"
+    return {"name": tags.get("piste:name") or tags.get("name") or None,
+            "difficulty": NETWORK_DIFFICULTY.get(tags.get("piste:difficulty"), "unknown"),
+            "lit": lit, "coords": list(coords)}
+
+
+def mark_major(features: list[dict], min_km: float = MAJOR_TRAIL_KM) -> list[dict]:
+    """Flag the main named trails: a name whose ways add up to min_km or more."""
+    totals: dict[str, float] = {}
+    for f in features:
+        if f["name"]:
+            totals[f["name"]] = totals.get(f["name"], 0) + g.path_length_m(f["coords"])
+    return [{**f, "major": bool(f["name"]) and totals[f["name"]] >= min_km * 1000} for f in features]
+
+
+def to_network_geojson(features: list[dict], tolerance_m=4.0) -> dict:
+    """A FeatureCollection of the network's trails ([lon, lat], 5 decimals)."""
+    return {"type": "FeatureCollection", "features": [{
+        "type": "Feature",
+        "properties": {"name": f["name"], "difficulty": f["difficulty"], "lit": f["lit"], "major": f["major"]},
+        "geometry": {"type": "LineString", "coordinates": [
+            [round(p[1], 5), round(p[0], 5)] for p in g.simplify(list(f["coords"]), tolerance_m)]},
+    } for f in features]}
+
+
+def network_features(geojson) -> list[dict]:
+    """[{"name", "difficulty", "lit", "major", "line": [[lat, lon], ...]}] from
+    a stored network FeatureCollection."""
+    out = []
+    for f in (geojson or {}).get("features") or []:
+        props = f.get("properties") or {}
+        line = [[c[1], c[0]] for c in (f.get("geometry") or {}).get("coordinates") or []]
+        if len(line) >= 2:
+            out.append({"name": props.get("name"), "difficulty": props.get("difficulty") or "unknown",
+                        "lit": bool(props.get("lit")), "major": bool(props.get("major")), "line": line})
+    return out
+
+
+def to_multi_geojson(lines, tolerance_m=4.0):
+    """Simplified GeoJSON MultiLineString for a trail network."""
+    return {"type": "MultiLineString", "coordinates": [
+        [[round(p[1], 5), round(p[0], 5)] for p in g.simplify(list(line), tolerance_m)] for line in lines]}
+
+
+def lines_of(geojson) -> list[list[list[float]]]:
+    """[[[lat, lon], ...], ...] from a stored GeoJSON MultiLineString."""
+    return [[[c[1], c[0]] for c in part] for part in (geojson or {}).get("coordinates") or []]
 
 
 def gpx(name, line, credits, elevations=None):

@@ -24,7 +24,8 @@ export default function Dialog({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  size?: "sm" | "md" | "lg";
+  /** "full": the whole screen, the body edge to edge (e.g. a map). */
+  size?: "sm" | "md" | "lg" | "full";
   /** While busy (e.g. saving), Escape and backdrop clicks don't close it. */
   busy?: boolean;
   /** On phones, fill the screen and keep the footer above the keyboard. */

@@ -492,6 +492,122 @@ def cmd_access(args):
     print(f"{sum(v['near'] for v in best.values())} of {len(best)} hand-picked starts are within 300 m of access")
 
 
+def network_component(ways, trailhead, reach_m=300):
+    """The ways connected (through shared nodes) to the one nearest the
+    trailhead, if that one is within reach_m: the network the trailhead
+    serves, without unrelated pistes nearby."""
+    parent = list(range(len(ways)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    seen = {}
+    for i, way in enumerate(ways):
+        for c in way["coords"]:
+            k = (round(c[0], 7), round(c[1], 7))
+            if k in seen:
+                parent[find(i)] = find(seen[k])
+            else:
+                seen[k] = i
+    if not ways:
+        return []
+    near = min(range(len(ways)), key=lambda i: min(g.haversine_m(trailhead, c) for c in ways[i]["coords"]))
+    if min(g.haversine_m(trailhead, c) for c in ways[near]["coords"]) > reach_m:
+        return []
+    root = find(near)
+    return [w for i, w in enumerate(ways) if find(i) == root]
+
+
+def cmd_network(args):
+    """A ski trail network (user rules 2026-12-11/12): every OSM way tagged
+    piste:type=<type> connected to the trailhead, with its name, difficulty
+    and lighting, plus map context (the lodge, access roads, rivers, the
+    nearest town), stored as entry["network"] in trail_routes.json. Shown as
+    a network with a note and the grooming report link; never a route, so no
+    GPX, elevation chart or measures."""
+    import osmium
+
+    routes = json.loads(ROUTES.read_text(encoding="utf-8"))
+    entry = routes["trails"][args.key]
+    th = entry["trailhead_point"]
+    trailhead = (th["lat"], th["lon"])
+    s, w, n, e = bbox(*trailhead, args.radius_km)
+
+    def inside(coords):
+        return any(s <= la <= n and w <= lo <= e for la, lo in coords)
+
+    ways, lodges, roads, rivers, towns = {}, [], [], [], []
+    processor = (osmium.FileProcessor(args.pbf).with_locations("flex_mem")
+                 .with_filter(osmium.filter.KeyFilter("piste:type", "highway", "waterway", "place", "name")))
+    for obj in processor:
+        tags = obj.tags
+        if obj.is_node():
+            if tags.get("place") == "town" and inside([(obj.location.lat, obj.location.lon)]):
+                towns.append({"name": tags.get("name"), "at": [obj.location.lat, obj.location.lon]})
+            continue
+        if not obj.is_way():
+            continue
+        try:
+            coords = [(nd.lat, nd.lon) for nd in obj.nodes]
+        except osmium.InvalidLocationError:
+            continue
+        if not inside(coords):
+            continue
+        name = tags.get("name") or ""
+        if tags.get("piste:type") == args.piste_type:
+            ways[obj.id] = {"id": obj.id, "coords": coords, "tags": dict(tags)}
+        if args.lodge_name and name == args.lodge_name:
+            lodges.append({"ref": f"way/{obj.id}", "at": [sum(c[0] for c in coords) / len(coords),
+                                                         sum(c[1] for c in coords) / len(coords)]})
+        highway = tags.get("highway")
+        if highway in ("motorway", "trunk", "primary", "secondary", "tertiary") or (name and name in args.road):
+            roads.append({"name": name or None, "ref": tags.get("ref"), "highway": highway, "coords": coords})
+        if tags.get("waterway") == "river" and name:
+            rivers.append({"name": name, "coords": coords})
+
+    part = network_component(list(ways.values()), trailhead)
+    if not part:
+        sys.exit(f"No {args.piste_type} pistes reach the trailhead of {args.key}.")
+    features = rl.mark_major([rl.network_feature(w["tags"], w["coords"]) for w in part])
+    length_km = round(sum(g.path_length_m(w["coords"]) for w in part) / 1000, 1)
+    lodge = min(lodges, key=lambda l: g.haversine_m(l["at"], trailhead)) if lodges else None
+    simple = lambda coords: [[round(p[0], 5), round(p[1], 5)] for p in g.simplify(list(coords), 10)]
+    context = {
+        "lodge": {"name": args.lodge_label, "at": [round(lodge["at"][0], 6), round(lodge["at"][1], 6)],
+                  "ref": lodge["ref"]} if lodge else None,
+        "roads": [{"name": r["name"], "ref": r["ref"], "highway": r["highway"], "line": simple(r["coords"])} for r in roads],
+        "rivers": [{"name": r["name"], "line": simple(r["coords"])} for r in rivers],
+        "town": min(towns, key=lambda t: g.haversine_m(t["at"], trailhead)) if towns else None,
+    }
+    network = {
+        "label": "Ski trail network",
+        "geojson": rl.to_network_geojson(features),
+        "trailhead": [trailhead[0], trailhead[1]],
+        "length_km": length_km,
+        "note": args.note,
+        "report_url": args.report_url,
+        "report_label": args.report_label,
+        "context": context,
+        "checked_on": args.checked_on or date.today().isoformat(),
+        "source": {"kind": "osm_network", **rl.SOURCES["osm_network"],
+                   "detail": f"{len(part)} ways tagged piste:type={args.piste_type}, connected to the trailhead"},
+    }
+    counts = {d: round(sum(g.path_length_m(f["coords"]) for f in features if f["difficulty"] == d) / 1000, 1)
+              for d in ("easy", "intermediate", "difficult", "unknown")}
+    print(f"{entry['name']}: {len(part)} ways, {length_km} km; by difficulty {counts}; "
+          f"lit {round(sum(g.path_length_m(f['coords']) for f in features if f['lit']) / 1000, 1)} km; "
+          f"major {sorted({f['name'] for f in features if f['major']})}; lodge {bool(lodge)}, "
+          f"{len(roads)} roads, {len(rivers)} rivers, town {context['town'] and context['town']['name']}")
+    if args.dry_run:
+        return
+    entry["network"] = network
+    ROUTES.write_text(json.dumps(routes, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"wrote {ROUTES}")
+
+
 # ---------------------------------------------------------------- report
 
 LABEL = {k: v["label"] for k, v in rl.SOURCES.items()}
@@ -637,6 +753,19 @@ def main():
     x.add_argument("lines")
     x.add_argument("--pbf", nargs="+", required=True)
     x.add_argument("--out", required=True)
+    n = sub.add_parser("network", help="a groomed ski trail network from OSM pistes, drawn as a network")
+    n.add_argument("key", help="trail key in trail_routes.json, e.g. canmore-nordic-centre-ski-trails-ab")
+    n.add_argument("--pbf", required=True)
+    n.add_argument("--radius-km", type=float, default=6.0)
+    n.add_argument("--piste-type", default="nordic")
+    n.add_argument("--note", required=True)
+    n.add_argument("--report-url")
+    n.add_argument("--report-label")
+    n.add_argument("--checked-on")
+    n.add_argument("--lodge-name", help='exact OSM name of the lodge building, e.g. "Canmore Nordic Centre Day Lodge"')
+    n.add_argument("--lodge-label", default="Day Lodge")
+    n.add_argument("--road", nargs="*", default=[], help="extra road names to draw (the access road)")
+    n.add_argument("--dry-run", action="store_true")
     r = sub.add_parser("report")
     r.add_argument("lines")
     r.add_argument("--out", required=True)
@@ -645,7 +774,7 @@ def main():
     a.add_argument("--checked-on")
     args = parser.parse_args()
     {"fetch-official": cmd_fetch_official, "build": cmd_build, "report": cmd_report, "apply": cmd_apply,
-     "access": cmd_access}[args.command](args)
+     "access": cmd_access, "network": cmd_network}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -52,6 +52,8 @@ export interface TrailRouteMap {
   height: number;
   /** Where the drawn line comes from (credited under the map). */
   route_credit?: RouteSource | null;
+  /** The map shows a ski trail network: tapping it opens the interactive map. */
+  network?: boolean;
 }
 
 /** A route line's or elevation data's source and licence (backend app/route_lines.SOURCES). */
@@ -86,6 +88,33 @@ export interface TrailRoute {
   trailhead_note?: string | null;
   /** True when GET /api/trails/{id}/route.gpx serves the line. */
   gpx: boolean;
+  /** A groomed ski trail network instead of one route: no line, chart or GPX. */
+  network?: TrailNetwork | null;
+}
+
+export type NetworkDifficulty = "easy" | "intermediate" | "difficult" | "unknown";
+
+export interface NetworkTrail {
+  name: string | null;
+  /** From OSM piste:difficulty. */
+  difficulty: NetworkDifficulty;
+  lit: boolean;
+  /** One of the main named trails (drawn a little thicker). */
+  major: boolean;
+  /** [[lat, lng], ...] */
+  line: [number, number][];
+}
+
+export interface TrailNetwork {
+  /** e.g. "Ski trail network" */
+  label: string;
+  trails: NetworkTrail[];
+  /** The lodge the trailhead is at, when mapped (e.g. "Day Lodge"). */
+  lodge: { name: string; at: [number, number] } | null;
+  length_km: number | null;
+  note: string;
+  report_url: string | null;
+  report_label: string | null;
 }
 
 /** national = Parks Canada; provincial includes territorial parks, Quebec's

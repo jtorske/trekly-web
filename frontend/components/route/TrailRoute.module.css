@@ -18,6 +18,10 @@
   border-radius: 8px;
 }
 
+.mapOpen {
+  cursor: zoom-in;
+}
+
 .map img {
   display: block;
   width: 100%;
