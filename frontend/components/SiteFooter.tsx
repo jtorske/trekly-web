@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { isFullPage } from "@/lib/onboarding";
 import styles from "./SiteFooter.module.css";
 
-/** Footer copy shared by the landing hero and every other page. */
+/** The footer of every page but the landing page (which has only Privacy · Terms and the photo credit). */
 export function FooterNotice({ className }: { className?: string }) {
   return (
     <footer className={className}>
@@ -44,7 +44,7 @@ export function FooterNotice({ className }: { className?: string }) {
 /** Site-wide footer: transparent, sitting straight on the page background. */
 export default function SiteFooter() {
   const pathname = usePathname();
-  // The landing hero carries its own footer, overlaid on the photo; the
+  // The landing page has its own small foot on the photo; the
   // Trail Journal is a single screen that never scrolls.
   if (pathname === "/" || pathname === "/journal" || isFullPage(pathname)) return null;
   // Profiles are one screen on desktop too, with the tab content scrolling.

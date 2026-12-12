@@ -32,17 +32,20 @@ function whenIdle(callback: () => void): () => void {
  * through the rest of the season's set, loading only the next photo shortly
  * before its turn. It holds still while the tab is hidden or the hero is off
  * screen, and never moves under prefers-reduced-motion. The credit line
- * always belongs to the photo on show.
+ * (in the foot, beside `legal`) always belongs to the photo on show.
  */
 export default function HeroCarousel({
   photos,
   start,
   settings = DEFAULT_HERO_SETTINGS,
+  legal,
   children,
 }: {
   photos: LandingPhoto[];
   start: number;
   settings?: HeroSettings;
+  /** The foot's left side (Privacy · Terms); the photo credit takes the right. */
+  legal?: ReactNode;
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(start);
@@ -176,7 +179,10 @@ export default function HeroCarousel({
 
       {children}
 
-      <HeroCredit photo={photos[shown]} />
+      <footer className={styles.foot}>
+        {legal}
+        <HeroCredit photo={photos[shown]} />
+      </footer>
     </>
   );
 }

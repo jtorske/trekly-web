@@ -1,29 +1,32 @@
-/* The italic display face for the headline and section titles: the same
-   WOFF2 as the site-wide Fraunces italic (Latin), served from public/fonts so
-   page.tsx can preload it on / alone. Licence: public/fonts/Fraunces-OFL.txt.
-   Other characters fall through to var(--display). */
+/* The headline's face: the same WOFF2 as the site-wide Fraunces upright
+   (Latin), served from public/fonts so page.tsx can preload it on / alone.
+   Licence: public/fonts/Fraunces-OFL.txt. Other characters fall through to
+   var(--display). */
 @font-face {
   font-family: "Trekly Headline";
-  src: url("/fonts/fraunces-italic-latin-v1.woff2") format("woff2");
+  src: url("/fonts/fraunces-latin-v1.woff2") format("woff2");
   font-weight: 500 600;
-  font-style: italic;
+  font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /*
- * The landing page: a photo hero (one screen tall, the text at the bottom on
- * phones), then popular trails, "Why Trekly", a closing call
- * to action and the footer, on the page's own paper.
+ * The landing page: one screen. A full-bleed rotating photo, one headline,
+ * one search bar, a quiet map link, and a foot with Privacy · Terms and the
+ * photo credit. The same layout in both seasons; only the photos and the
+ * headline change. Spacing is on an 8 px scale; one centre column.
  *
- * The scrim (WCAG AA, checked by lib/heroContrast.test.ts against every
- * built-in photo): a light wash over the whole photo, a dark band only behind
- * the text block (.lead on phones, .content wider), and a fade at the bottom for the
- * demo link and the photo credit. The navbar brings its own dark gradient
- * for the logo and links. The buttons and place chips carry their own
- * backgrounds, so they pass over any photo. Keep the numbers below in step
- * with SCRIM in lib/heroContrast.ts (the test reads them from here).
+ * The scrim (WCAG AA, modelled by lib/heroContrast.ts and checked by its test
+ * against every built-in photo; the admin page warns about any other) is
+ * dark only where text sits, so the photo stays bright:
+ * - base: a faint wash over the whole photo;
+ * - top: behind the navbar's logo and links;
+ * - band: behind the headline, search and map link, feathered top and bottom;
+ * - foot: behind Privacy · Terms and the credit.
+ * The search bar is solid white, so the photo can't affect it. Keep these
+ * numbers in step with SCRIM in lib/heroContrast.ts (the test reads them).
  */
 .page {
   position: relative;
@@ -33,19 +36,24 @@
 }
 
 .hero {
-  --scrim-base: 0.07;
-  --scrim-band: 0.56;
+  --scrim-base: 0.04;
+  --scrim-top: 0.58;
+  --scrim-top-solid: 2.5rem;
+  --scrim-top-height: 8rem;
+  --scrim-band: 0.54;
   --scrim-feather: 6rem;
-  --scrim-foot: 0.8;
-  --scrim-foot-height: 11rem;
+  --scrim-foot: 0.58;
+  --scrim-foot-solid: 2.5rem;
+  --scrim-foot-height: 7rem;
 
   position: relative;
   display: flex;
   min-height: 100svh;
   flex-direction: column;
-  /* The .lead band runs edge to edge; clip it sideways only, so the search
-     dropdown can still hang below the hero. */
+  /* The band runs edge to edge; clip it sideways only, so the suggestions
+     can still hang below the search bar. */
   overflow-x: clip;
+  color: var(--summer-cream);
 }
 
 .backdropContainer {
@@ -59,12 +67,11 @@
 .backdrop {
   object-fit: cover;
   object-position: center;
-  filter: brightness(1.05) saturate(0.95);
 }
 
 /* Slideshow layers. The next photo loads invisibly underneath; on its turn it
-   moves to the top and fades in over the one leaving (HeroCarousel's FADE_MS
-   matches this duration). The server's pick paints opaque straight away. */
+   moves to the top and fades in over the one leaving. The server's pick
+   paints opaque straight away. */
 .slide {
   z-index: 0;
   opacity: 0;
@@ -92,44 +99,60 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  /* Each edge layer: full strength, then the eased fade (EASE in lib/heroContrast.ts). */
   background:
-    linear-gradient(to top, rgb(0 0 0 / var(--scrim-foot)) 0%, rgb(0 0 0 / calc(var(--scrim-foot) * 0.5)) calc(var(--scrim-foot-height) * 0.45), transparent var(--scrim-foot-height)),
+    linear-gradient(
+      to bottom,
+      rgb(0 0 0 / var(--scrim-top)) 0,
+      rgb(0 0 0 / var(--scrim-top)) var(--scrim-top-solid),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.95)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.15),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.84)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.3),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.66)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.45),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.45)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.6),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.24)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.75),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.07)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.9),
+      transparent var(--scrim-top-height)
+    ),
+    linear-gradient(
+      to top,
+      rgb(0 0 0 / var(--scrim-foot)) 0,
+      rgb(0 0 0 / var(--scrim-foot)) var(--scrim-foot-solid),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.95)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.15),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.84)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.3),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.66)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.45),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.45)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.6),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.24)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.75),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.07)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.9),
+      transparent var(--scrim-foot-height)
+    ),
     rgb(0 0 0 / var(--scrim-base));
   pointer-events: none;
 }
 
-.section {
+/* The centre column: a little above the middle, so the suggestions have room
+   below and the photo shows more sky than ground around the text. */
+.center {
   position: relative;
   z-index: 10;
   display: flex;
   flex: 1;
   align-items: center;
   justify-content: center;
-  padding: calc(5rem + env(safe-area-inset-top, 0px)) 2rem 6rem;
-  color: var(--summer-cream);
+  padding: calc(5rem + env(safe-area-inset-top, 0px)) 1.5rem 8rem;
   text-align: center;
 }
 
-.content {
-  width: 100%;
-  max-width: 56rem;
-}
-
-/* The dark band behind the text: full width, its top and bottom feathered so
-   it reads as shade, not a stripe. Phones: behind the headline, subtext and
-   search only (.lead); wider screens, where the hero has room around the
-   block, behind all of it down to the demo link (.content). */
-.content,
 .lead {
   position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 64rem;
+  flex-direction: column;
+  align-items: center;
 }
 
-.lead {
-  /* Lifts the copy off busy texture (rock, white water) the band leaves. */
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-.content::before,
+/* The dark band: full width, its top and bottom feathered so it reads as
+   shade, not a stripe. */
 .lead::before {
   position: absolute;
   top: calc(-1 * var(--scrim-feather));
@@ -140,662 +163,308 @@
   background: linear-gradient(
     to bottom,
     transparent 0,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.35)) calc(var(--scrim-feather) * 0.45),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.07)) calc(var(--scrim-feather) * 0.1),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.24)) calc(var(--scrim-feather) * 0.25),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.45)) calc(var(--scrim-feather) * 0.4),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.66)) calc(var(--scrim-feather) * 0.55),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.84)) calc(var(--scrim-feather) * 0.7),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.95)) calc(var(--scrim-feather) * 0.85),
     rgb(0 0 0 / var(--scrim-band)) var(--scrim-feather),
     rgb(0 0 0 / var(--scrim-band)) calc(100% - var(--scrim-feather)),
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.35)) calc(100% - var(--scrim-feather) * 0.45),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.95)) calc(100% - var(--scrim-feather) * 0.85),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.84)) calc(100% - var(--scrim-feather) * 0.7),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.66)) calc(100% - var(--scrim-feather) * 0.55),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.45)) calc(100% - var(--scrim-feather) * 0.4),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.24)) calc(100% - var(--scrim-feather) * 0.25),
+    rgb(0 0 0 / calc(var(--scrim-band) * 0.07)) calc(100% - var(--scrim-feather) * 0.1),
     transparent 100%
   );
+  content: "";
   pointer-events: none;
-}
-
-@media (min-width: 768px) {
-  .content::before {
-    content: "";
-  }
-}
-
-@media (max-width: 767px) {
-  .lead::before {
-    content: "";
-  }
 }
 
 .headline {
   margin: 0;
   font-family: "Trekly Headline", var(--display);
-  font-size: 3rem;
-  font-weight: 600;
-  font-style: italic;
-  letter-spacing: -0.01em;
+  font-size: 4.5rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
   line-height: 1.05;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   text-wrap: balance;
 }
 
-.subtext {
-  max-width: 42rem;
-  margin: 0.5rem auto 0;
-  color: color-mix(in srgb, var(--summer-cream) 92%, transparent);
-  font-size: 1.125rem;
-  line-height: 1.75;
-  text-wrap: balance;
-}
+/* The search bar: white in both seasons, the icon inside on the left, a
+   round go button inside on the right. */
+.search {
+  --search-height: 3.75rem;
+  --search-ink: #283618;
+  /* 6.2:1 on white (lib/heroContrast.test.ts). */
+  --search-placeholder: #5c6452;
 
-/* The two-line phone version of the subtext; wider screens get .long. */
-.short {
-  display: none;
-}
-
-.searchWrap {
   position: relative;
-  text-shadow: none;
-  width: min(100%, 36rem);
-  margin: 1.5rem auto 0;
+  width: min(100%, 40rem);
+  margin-top: 2rem;
+  text-align: left;
 }
 
 .searchForm {
+  position: relative;
   display: flex;
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-cream) 45%, transparent);
+  height: var(--search-height);
+  align-items: center;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-cream) 94%, transparent);
+  background: #ffffff;
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.35);
+}
+
+.searchForm:focus-within {
+  box-shadow:
+    0 8px 24px -8px rgb(0 0 0 / 0.35),
+    0 0 0 3px rgb(255 255 255 / 0.55);
+}
+
+.searchIcon {
+  position: absolute;
+  left: 1.5rem;
+  color: var(--search-placeholder);
+  pointer-events: none;
 }
 
 .searchInput {
   min-width: 0;
+  height: 100%;
   flex: 1;
   border: 0;
   outline: 0;
+  border-radius: 9999px;
   background: transparent;
-  padding: 0.75rem 1.25rem;
-  color: var(--color-dark-olive);
+  padding: 0 0.5rem 0 3.5rem;
+  color: var(--search-ink);
   font: inherit;
+  font-size: 1.0625rem;
 }
 
 .searchInput::placeholder {
-  color: color-mix(in srgb, var(--color-dark-olive) 65%, transparent);
+  color: var(--search-placeholder);
+  opacity: 1;
 }
 
-.searchButton {
+/* The browser's own clear (x) would crowd the go button. */
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+.searchGo {
+  display: inline-flex;
+  width: calc(var(--search-height) - 0.75rem);
+  height: calc(var(--search-height) - 0.75rem);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.375rem;
   border: 0;
   border-radius: 9999px;
-  background: var(--color-rust-fill);
-  padding: 0.75rem 1.75rem;
-  color: var(--color-cream);
-  font-weight: 600;
+  background: var(--search-ink);
+  color: #ffffff;
+  cursor: pointer;
   transition: background-color 150ms ease;
 }
 
-.searchButton:hover {
-  background: var(--color-rust-fill-hover);
+.searchGo:hover {
+  background: #3a4d24;
 }
 
-.trailResults {
+.searchGo:focus-visible {
+  outline: 2px solid var(--search-ink);
+  outline-offset: 2px;
+}
+
+.suggestions {
   position: absolute;
   top: calc(100% + 0.5rem);
   left: 0;
   right: 0;
   z-index: 20;
-  max-height: 18rem;
+  max-height: min(22rem, 60svh);
   overflow-y: auto;
-  border: 1px solid color-mix(in srgb, var(--color-dark-olive) 12%, transparent);
-  border-radius: 1rem;
-  background: var(--color-cream);
-  padding: 0.4rem;
-  box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.45);
-  text-align: left;
-}
-
-.trailOption {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border: 0;
-  border-radius: 0.65rem;
-  background: transparent;
-  padding: 0.6rem 0.75rem;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-
-.trailOptionActive {
-  background: color-mix(in srgb, var(--color-dark-olive) 10%, transparent);
-}
-
-.trailOptionName {
-  overflow: hidden;
-  color: var(--color-dark-olive);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.trailOptionTerrain {
-  flex-shrink: 0;
-  color: var(--color-muted-text);
-  font-size: 0.8rem;
-}
-
-.trailStatus {
-  padding: 0.65rem 0.75rem;
-  color: var(--color-muted-text);
-  font-size: 0.9rem;
-}
-
-/* "Explore winter trails" + "Sign up free" / "Plan with Trekly Guide". */
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.button {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid transparent;
-  border-radius: 9999px;
-  padding: 0 1.5rem;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 650;
-  line-height: 1.2;
-  text-shadow: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--color-rust);
-  outline-offset: 3px;
-}
-
-.primary {
-  background: var(--color-rust-fill);
-  color: var(--on-accent);
-}
-
-.primary:hover {
-  background: var(--color-rust-fill-hover);
-}
-
-/* On paper (the closing call to action): an outline in the page's ink. */
-.secondary {
-  border-color: color-mix(in srgb, var(--color-dark-olive) 55%, transparent);
-  background: transparent;
-  color: var(--color-dark-olive);
-}
-
-.secondary:hover {
-  border-color: var(--color-dark-olive);
-  background: color-mix(in srgb, var(--color-dark-olive) 7%, transparent);
-}
-
-/* On the photo: solid fills, readable over any photo. The primary is the
-   season's own orange pill (as the Search button above it); the secondary
-   is light paper with dark ink in both seasons. */
-.actionsOnPhoto .secondary {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--summer-cream) 94%, transparent);
-  color: var(--summer-ink);
-}
-
-.actionsOnPhoto .secondary:hover {
-  background: var(--summer-cream);
-}
-
-.actionsOnPhoto .button:focus-visible {
-  outline-color: var(--summer-cream);
-}
-
-/* "Popular  Banff  Jasper …": light chips with dark ink (11:1 at the least,
-   whatever the photo) after a small plain label. Phones: one row, swiped
-   sideways, fading out at the right edge. */
-.places {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem 0.75rem;
-  margin: 1.25rem auto 0;
-}
-
-.placesLabel {
-  flex: none;
-  color: var(--summer-cream);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-  text-transform: uppercase;
-}
-
-.placeList {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
   margin: 0;
-  padding: 0;
+  border-radius: 1rem;
+  background: #ffffff;
+  padding: 0.5rem;
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.45);
   list-style: none;
 }
 
-.placeLink {
-  display: inline-flex;
-  min-height: 2.375rem;
+.suggestions[hidden] {
+  display: none;
+}
+
+.suggestion {
+  display: flex;
+  min-height: 3rem;
   align-items: center;
-  border: 1px solid rgb(255 255 255 / 0.6);
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--summer-cream) 90%, transparent);
-  padding: 0 0.9rem;
-  color: var(--summer-ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.suggestionActive {
+  background: rgb(40 54 24 / 0.07);
+}
+
+.suggestionLabel {
+  overflow: hidden;
+  color: var(--search-ink);
+  font-size: 1rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background-color 150ms ease;
 }
 
-.placeLink:hover {
-  background: var(--summer-cream);
+.suggestionDetail {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--search-placeholder);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Explore the map →": quiet, under the search. */
+.mapLink {
+  margin-top: 1.5rem;
+  border-radius: 0.25rem;
+  color: var(--summer-cream);
+  font-size: 0.9375rem;
+  font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: rgb(254 250 224 / 0.4);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms ease;
 }
 
-.placeLink:focus-visible {
+.mapLink:hover {
+  text-decoration-color: var(--summer-cream);
+}
+
+.mapLink:focus-visible,
+.legal a:focus-visible,
+.credit a:focus-visible {
   outline: 2px solid var(--summer-cream);
   outline-offset: 2px;
 }
 
-/* "Just looking? See a demo profile": small, in the bottom fade. */
-.demo {
-  margin: 1.25rem 0 0;
-  color: color-mix(in srgb, var(--summer-cream) 92%, transparent);
-  font-size: 0.9rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-.demoLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--summer-cream);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--summer-cream) 55%, transparent);
-  text-underline-offset: 3px;
-}
-
-.demoLink:hover,
-.demoLink:focus-visible {
-  text-decoration-color: var(--summer-cream);
-}
-
-/* The photo on show: its place, author and licence (HeroCredit.tsx). Nothing
-   for Jordan's own built-in photos. */
-.credit {
+/* The foot: Privacy · Terms on the left, the photo credit on the right. */
+.foot {
   position: absolute;
-  right: 0.75rem;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 6;
-  margin: 0;
-  color: color-mix(in srgb, var(--summer-cream) 85%, transparent);
-  font-size: 0.6875rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1.5rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
 }
 
+.legal {
+  flex: none;
+  color: var(--summer-cream);
+}
+
+.legal a,
 .credit a {
   color: inherit;
   text-decoration: none;
 }
 
+.legal a:hover,
 .credit a:hover {
-  color: var(--summer-cream);
   text-decoration: underline;
-}
-
-/* Where the photo was taken: quieter than the credit itself. */
-.creditPlace {
-  color: color-mix(in srgb, var(--summer-cream) 75%, transparent);
-  font-style: italic;
-}
-
-/* Under the hero, on the page's own paper (both seasons' tokens). */
-.below {
-  --hair: color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
-
-  display: grid;
-  width: min(100%, 72rem);
-  gap: 3rem;
-  margin: 0 auto;
-  padding: 3rem 2rem 1rem;
-  color: var(--color-dark-olive);
-}
-
-.band {
-  min-width: 0;
-}
-
-/* What's new (WhatsNewCard docks here); empty, it takes no grid gap. Card
-   width on wide screens, not the whole column. */
-.whatsNewDock {
-  width: 100%;
-  max-width: 34rem;
-}
-
-.whatsNewDock:empty {
-  display: none;
-}
-
-.bandPlaceholder {
-  min-height: 20rem;
-}
-
-.bandHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.bandTitle {
-  margin: 0 0 1rem;
-  font-family: "Trekly Headline", var(--display);
-  font-size: 1.75rem;
-  font-weight: 600;
-  font-style: italic;
-  line-height: 1.15;
-}
-
-.bandLink {
-  flex: none;
-  color: var(--color-rust-text);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-rust-text) 45%, transparent);
-  text-underline-offset: 3px;
-}
-
-.bandLink:hover {
-  color: var(--color-rust-text-hover);
-}
-
-.trailRow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Every card as tall as the tallest in the row. */
-.trailRow > li {
-  display: flex;
-  min-width: 0;
-}
-
-.trailRow > li > * {
-  flex: 1;
-}
-
-.why {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.whyItem {
-  border-top: 2px solid var(--color-rust);
-  padding-top: 0.9rem;
-}
-
-.whyIcon {
-  display: block;
-  margin-bottom: 0.5rem;
-  color: var(--color-rust-text);
-}
-
-.whyTitle {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.whyText {
-  margin: 0.35rem 0 0;
-  color: var(--color-muted-text);
-  font-size: 0.95rem;
-  line-height: 1.55;
-}
-
-.cta {
-  border: 1px solid var(--hair);
-  border-radius: 1.25rem;
-  background: var(--surface);
-  padding: 2.25rem 1.5rem;
-  text-align: center;
-}
-
-.ctaTitle {
-  margin: 0;
-  font-family: "Trekly Headline", var(--display);
-  font-size: 1.75rem;
-  font-weight: 600;
-  font-style: italic;
-}
-
-.ctaText {
-  margin: 0.5rem auto 0;
-  max-width: 32rem;
-  color: var(--color-muted-text);
-}
-
-.footer {
-  padding: 2rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
-  color: var(--color-muted-text);
-  font-size: 0.75rem;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.footer a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-dark-olive) 35%, transparent);
   text-underline-offset: 2px;
 }
 
-.footer a:hover {
-  color: var(--color-dark-olive);
-}
-
-@media (min-width: 640px) {
-  .headline {
-    font-size: 3.75rem;
-  }
-
-  .subtext {
-    font-size: 1.25rem;
-  }
+/* The photo on show: where, who and the licence (HeroCredit.tsx). Nothing for
+   Jordan's own built-in photos. */
+.credit {
+  margin: 0 0 0 auto;
+  color: var(--summer-cream);
+  text-align: right;
 }
 
 @media (max-width: 899px) {
-  .trailRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  /* One screen tall (so the photo stays a backdrop, not the page's largest
-     paint), the text at the bottom: open photo above it, the light wash
-     only, and the next section straight after. Taller content grows it. */
-  .hero {
-    --scrim-feather: 2.5rem;
-    --scrim-foot-height: 19rem;
-  }
-
-  .backdrop {
-    object-position: center 60%;
-  }
-
-  .section {
-    align-items: flex-end;
-    padding: calc(5.25rem + env(safe-area-inset-top, 0px)) 1.5rem 3rem;
-  }
-
-  /* Room for the photo credit's own line under the demo link. */
-  .hero:has(.credit) .section {
-    padding-bottom: 3.5rem;
-  }
-
-  .credit {
-    left: 1rem;
-    right: 1rem;
-    bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
-    text-align: center;
-  }
-
   .headline {
-    font-size: 2.25rem;
-    line-height: 1.08;
-  }
-
-  .subtext {
-    margin-top: 0.75rem;
-    padding: 0 0.25rem;
-    font-size: 1rem;
-    line-height: 1.5;
-  }
-
-  .searchWrap {
-    width: 100%;
-    margin-top: 1.5rem;
-  }
-
-  .searchForm {
-    min-height: 48px;
-  }
-
-  .searchInput {
-    min-height: 44px;
-    padding: 0.7rem 0.9rem;
-    font-size: 0.9rem;
-  }
-
-  .searchButton {
-    min-height: 44px;
-    white-space: nowrap;
-    padding: 0.7rem 1rem;
-  }
-
-  .actions {
-    gap: 0.6rem;
-    margin-top: 1.25rem;
-  }
-
-  .button {
-    flex: 1 1 auto;
-    padding: 0 1rem;
-    font-size: 0.95rem;
-  }
-
-  .places {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 0.6rem;
-    margin-right: -1.5rem;
-  }
-
-  .placeList {
-    min-width: 0;
-    flex: 1;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 0.45rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    /* Room for the focus ring, and to scroll the last chip clear of the fade. */
-    padding: 3px 2.5rem 3px 3px;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-  }
-
-  .placeList::-webkit-scrollbar {
-    display: none;
-  }
-
-  .below {
-    gap: 2.5rem;
-    padding: 2.25rem 1.25rem 0.5rem;
-  }
-
-  .bandTitle,
-  .ctaTitle {
-    font-size: 1.5rem;
-  }
-
-  /* Swiped sideways, the next card peeking in. */
-  .trailRow {
-    display: flex;
-    gap: 0.75rem;
-    margin: 0 -1.25rem;
-    padding: 0 1.25rem 0.25rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-padding-inline: 1.25rem;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .trailRow::-webkit-scrollbar {
-    display: none;
-  }
-
-  .trailRow > li {
-    flex: 0 0 82%;
-    scroll-snap-align: start;
-  }
-
-  .why {
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-  }
-
-  .cta {
-    padding: 1.75rem 1.25rem;
+    font-size: 3.5rem;
   }
 }
 
 @media (max-width: 639px) {
-  .short {
-    display: inline;
+  /* Phones: the text a little higher (the keyboard takes the lower half), a
+     two-line headline at most, a shorter bar, and the foot on two lines. */
+  .hero {
+    --scrim-feather: 3rem;
+    --scrim-foot-solid: 3.5rem;
+    --scrim-foot-height: 8rem;
   }
 
-  .long {
+  .center {
+    padding: calc(4.5rem + env(safe-area-inset-top, 0px)) 1.5rem 9rem;
+  }
+
+  .headline {
+    font-size: 2.75rem;
+    line-height: 1.1;
+  }
+
+  .search {
+    --search-height: 3.25rem;
+
+    margin-top: 1.5rem;
+  }
+
+  .searchIcon {
+    left: 1.125rem;
+  }
+
+  .searchInput {
+    padding-left: 3rem;
+    /* 16 px: iOS zooms into anything smaller. */
+    font-size: 1rem;
+  }
+
+  .suggestionDetail {
+    max-width: 40%;
+    font-size: 0.8125rem;
+  }
+
+  .foot {
+    padding: 0 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .credit {
+    max-width: 75%;
+  }
+
+  /* Where it was taken: the credit's optional part, dropped for room. */
+  .creditPlace,
+  .creditPlace + span {
     display: none;
   }
 }
 
 /* Admin photos (HeroPicture): the focal point on the photo as shot, and on
    tall screens, where the <picture> switches to the 9:16 crop, the focal
-   point inside that crop. Last in the file so it beats .backdrop's
-   phone rule above. The media query matches lib/heroPicture.ts PORTRAIT_MEDIA. */
+   point inside that crop. Last in the file so it beats .backdrop. The media
+   query matches lib/heroPicture.ts PORTRAIT_MEDIA. */
 .art {
   object-position: var(--hero-position, center);
 }

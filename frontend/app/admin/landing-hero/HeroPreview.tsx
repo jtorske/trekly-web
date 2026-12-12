@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import HeroCredit from "@/app/landing/HeroCredit";
 import type { LandingPhoto } from "@/lib/landingPhotos";
 import { scrimGradient, type Scrim, type Viewport } from "@/lib/heroContrast";
 import styles from "./page.module.css";
 
 /**
- * The landing hero drawn at its real size (1440 x 900, or 390 x 602 on a phone) and
+ * The landing hero drawn at its real size (1440 x 900, or 390 x 844 on a phone) and
  * scaled down to fit: the photo cropped around its focal point, the scrim,
  * the headline, search box and credit on top, so readability can be judged.
  */
@@ -55,20 +55,18 @@ export default function HeroPreview({
           <img src={photo.src} alt="" className={styles.previewImage} style={{ objectPosition: photo.position }} />
           <div className={styles.previewScrim} style={{ background: scrimGradient(scrim) }} />
           <div className={styles.previewContent}>
-            <p className={styles.previewHeadline}>{winter ? "Winter trails are waiting" : "Your next trail is waiting"}</p>
-            <p className={styles.previewSubtext}>
-              {winter
-                ? "Snowshoe routes, winter walks and groomed ski trails from the parks' own winter lists. Check conditions and pack the right gear."
-                : "Trekly finds Canada's best hikes, from day trips to multi-night routes. Check backcountry campsites, plan your trip and pack the right gear."}
-            </p>
+            <p className={styles.previewHeadline}>{winter ? "Find your winter trail" : "Find your next trail"}</p>
             <div className={styles.previewSearch}>
-              <span>
-                <Search size={18} /> Search trails
-              </span>
-              <b>Search</b>
+              <Search size={20} />
+              <span>Search by trail, park or town</span>
+              <b>
+                <ArrowRight size={20} />
+              </b>
             </div>
+            <p className={styles.previewMapLink}>Explore the map →</p>
           </div>
-          <div className={styles.previewCredit}>
+          <div className={styles.previewFoot}>
+            <span>Privacy · Terms</span>
             <HeroCredit photo={photo} />
           </div>
         </div>

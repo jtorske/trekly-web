@@ -4,14 +4,15 @@
  * the page's scrim, then measured behind each piece of text against WCAG AA
  * (3:1 for the large headline, 4.5:1 for the rest).
  *
- * The scrim has three layers (app/landing/page.module.css, .hero variables):
- * - base: a light black wash over the whole photo;
- * - band: a dark band, full width, behind the text block, its top and
- *   bottom feathered (phones: the headline, subtext and search; wider
- *   screens: the whole block down to the demo link);
- * - foot: a fade up from the bottom for the demo link and the photo credit.
- * The navbar draws its own dark gradient behind the logo and links. The
- * buttons and place chips have solid fills, so the photo can't affect them.
+ * The scrim has four layers (app/landing/page.module.css, .hero variables),
+ * each fading out on the same eased curve (EASE) so it reads as shade:
+ * - base: a faint black wash over the whole photo;
+ * - top: behind the navbar's logo and links (the bar draws nothing itself on /);
+ * - band: full width, behind the headline, search bar and map link, its top
+ *   and bottom feathered;
+ * - foot: behind Privacy · Terms and the photo credit.
+ * The search bar is solid white, so the photo can't affect it (its
+ * placeholder is checked against white in the test).
  *
  * Used by lib/heroContrast.test.ts (every built-in photo must pass) and the
  * admin page (/admin/landing-hero), which warns about a photo that doesn't.
@@ -35,116 +36,173 @@ export type Scrim = [number, number][];
 
 /** The scrim's strengths: keep in step with the .hero variables in app/landing/page.module.css. */
 export const SCRIM = {
-  base: 0.07,
-  band: 0.56,
-  foot: 0.8,
-  /** rem: the band's feathered edge (2.5rem under 768 px). */
+  base: 0.04,
+  top: 0.58,
+  /** rem: full strength from the top edge this far, then the eased fade to topHeight. */
+  topSolid: 2.5,
+  topHeight: 8,
+  band: 0.54,
+  /** rem: the band's feathered edge (3rem under 640 px). */
   feather: 6,
-  phoneFeather: 2.5,
-  /** rem: how far up the foot fade reaches (phones: over the place chips' label too). */
-  footHeight: 11,
-  phoneFootHeight: 19,
+  phoneFeather: 3,
+  foot: 0.58,
+  footSolid: 2.5,
+  footHeight: 7,
+  /** Phones: the foot can take two lines. */
+  phoneFootSolid: 3.5,
+  phoneFootHeight: 8,
 } as const;
+
+/**
+ * The fade every layer uses, as [distance through the fade (0-1), share of
+ * full strength]: an ease, so the shade has no visible edge. The CSS writes
+ * the same stops.
+ */
+export const EASE: [number, number][] = [
+  [0, 1],
+  [0.15, 0.95],
+  [0.3, 0.84],
+  [0.45, 0.66],
+  [0.6, 0.45],
+  [0.75, 0.24],
+  [0.9, 0.07],
+  [1, 0],
+];
+
+function ease(t: number): number {
+  if (t <= 0) return 1;
+  if (t >= 1) return 0;
+  for (let i = 1; i < EASE.length; i++) {
+    const [t1, k1] = EASE[i];
+    if (t <= t1) {
+      const [t0, k0] = EASE[i - 1];
+      return k0 + ((k1 - k0) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return 0;
+}
 
 const REM = 16;
 
 /** A piece of hero text and the contrast it needs. */
 export interface HeroText {
-  name: "headline" | "subtext" | "popular label" | "demo link" | "photo credit";
+  name: "nav links" | "headline" | "map link" | "legal links" | "photo credit";
   box: TextBox;
   /** WCAG AA: 3 for large text, 4.5 otherwise. */
   min: number;
-  /** The text colour's opacity over the photo (summer cream at 92% for the subtext). */
+  /** The text colour's opacity over the photo. */
   opacity: number;
 }
 
 export interface Preview {
   name: "desktop" | "phone";
-  /** The hero's size at this width (on phones it's as tall as its content). */
   viewport: Viewport;
   /** Where the dark band sits, before feathering. */
   band: TextBox;
-  feather: number;
-  /** rem */
-  footHeight: number;
   texts: HeroText[];
   scrim: Scrim;
+}
+
+interface ScrimSizes {
+  feather: number;
+  footSolid: number;
+  footHeight: number;
+}
+
+/** An edge layer's share of its strength `d` rem from its edge. */
+function edge(d: number, solid: number, height: number): number {
+  return d <= solid ? 1 : ease((d - solid) / (height - solid));
 }
 
 /**
  * The layers as one top-to-bottom gradient. `band` is in fractions of
  * `height` (px); between samples it's linear, like CSS.
  */
-export function heroScrim(
-  height: number,
-  band: { top: number; bottom: number },
-  featherRem: number,
-  footHeightRem: number,
-): Scrim {
-  const feather = (featherRem * REM) / height;
-  const footHeight = (footHeightRem * REM) / height;
-  // The band's CSS: transparent, 35% at 45% of the feather, full at the feather.
+export function heroScrim(height: number, band: { top: number; bottom: number }, sizes: ScrimSizes): Scrim {
+  const rem = (y: number) => (y * height) / REM;
+  const feather = (sizes.feather * REM) / height;
   const bandAlpha = (y: number) => {
-    const top = band.top - feather;
-    const bottom = band.bottom + feather;
-    if (y <= top || y >= bottom) return 0;
-    const into = Math.min(y - top, bottom - y);
-    if (into >= feather) return SCRIM.band;
-    const knee = feather * 0.45;
-    return into <= knee
-      ? (SCRIM.band * 0.35 * into) / knee
-      : SCRIM.band * (0.35 + (0.65 * (into - knee)) / (feather - knee));
+    const into = Math.min(y - (band.top - feather), band.bottom + feather - y);
+    if (into <= 0) return 0;
+    return into >= feather ? SCRIM.band : SCRIM.band * ease(1 - into / feather);
   };
-  // The foot's CSS: full at the bottom, half at 45% of its height, none at its top.
-  const footAlpha = (y: number) => {
-    const up = 1 - y;
-    if (up >= footHeight) return 0;
-    const knee = footHeight * 0.45;
-    return up <= knee
-      ? SCRIM.foot * (1 - (0.5 * up) / knee)
-      : SCRIM.foot * 0.5 * (1 - (up - knee) / (footHeight - knee));
-  };
-  const steps = 240;
+  const steps = 480;
   const scrim: Scrim = [];
   for (let i = 0; i <= steps; i++) {
     const y = i / steps;
-    const alpha = 1 - (1 - SCRIM.base) * (1 - bandAlpha(y)) * (1 - footAlpha(y));
+    const top = SCRIM.top * edge(rem(y), SCRIM.topSolid, SCRIM.topHeight);
+    const foot = SCRIM.foot * edge(rem(1 - y), sizes.footSolid, sizes.footHeight);
+    const alpha = 1 - (1 - SCRIM.base) * (1 - top) * (1 - bandAlpha(y)) * (1 - foot);
     scrim.push([y, alpha]);
   }
   return scrim;
 }
 
-function preview(
-  name: Preview["name"],
-  viewport: Viewport,
-  band: TextBox,
-  feather: number,
-  footHeight: number,
-  texts: HeroText[],
-): Preview {
-  return { name, viewport, band, feather, footHeight, texts, scrim: heroScrim(viewport.height, band, feather, footHeight) };
+interface Boxes {
+  band: TextBox;
+  headline: TextBox;
+  nav: TextBox;
+  map: TextBox;
+  legal: TextBox;
+  credit: TextBox;
+}
+
+/** Where each text sits on the page (measured in headless Chrome, 2026-12-12). */
+const BOXES: Record<Preview["name"], Boxes> = {
+  desktop: {
+    band: { left: 0, top: 0.354, right: 1, bottom: 0.592 },
+    headline: { left: 0.262, top: 0.347, right: 0.738, bottom: 0.444 },
+    nav: { left: 0.9, top: 0.034, right: 0.983, bottom: 0.057 },
+    map: { left: 0.453, top: 0.568, right: 0.547, bottom: 0.591 },
+    legal: { left: 0.017, top: 0.963, right: 0.074, bottom: 0.981 },
+    credit: { left: 0.75, top: 0.963, right: 0.983, bottom: 0.981 },
+  },
+  phone: {
+    band: { left: 0, top: 0.327, right: 1, bottom: 0.587 },
+    headline: { left: 0.13, top: 0.324, right: 0.87, bottom: 0.445 },
+    nav: { left: 0.63, top: 0.024, right: 0.938, bottom: 0.047 },
+    map: { left: 0.327, top: 0.562, right: 0.673, bottom: 0.585 },
+    legal: { left: 0.041, top: 0.961, right: 0.253, bottom: 0.98 },
+    // Room for a credit on two lines.
+    credit: { left: 0.3, top: 0.938, right: 0.959, bottom: 0.98 },
+  },
+};
+
+/** The headline first: the busyness check reads texts[0]. */
+function texts(b: Boxes): HeroText[] {
+  return [
+    { name: "headline", box: b.headline, min: 3, opacity: 1 },
+    { name: "nav links", box: b.nav, min: 4.5, opacity: 1 },
+    { name: "map link", box: b.map, min: 4.5, opacity: 1 },
+    { name: "legal links", box: b.legal, min: 4.5, opacity: 1 },
+    { name: "photo credit", box: b.credit, min: 4.5, opacity: 1 },
+  ];
+}
+
+function preview(name: Preview["name"], viewport: Viewport, band: TextBox, sizes: ScrimSizes, texts: HeroText[]): Preview {
+  return { name, viewport, band, texts, scrim: heroScrim(viewport.height, band, sizes) };
 }
 
 /**
- * Measured from the landing page (winter words, demo link and credit shown):
- * 1440 x 900, and a 390 x 844 phone, where the hero is one screen tall with
- * the text at the bottom.
+ * Measured from the landing page (winter words, a credit with its place):
+ * 1440 x 900, and a 390 x 844 phone. The band is the headline-to-map-link
+ * block (.lead).
  */
 export const PREVIEWS: Preview[] = [
-  preview("desktop", { width: 1440, height: 900 }, { left: 0, top: 0.276, right: 1, bottom: 0.706 }, SCRIM.feather, SCRIM.footHeight, [
-    { name: "headline", box: { left: 0.19, top: 0.276, right: 0.81, bottom: 0.346 }, min: 3, opacity: 1 },
-    { name: "subtext", box: { left: 0.267, top: 0.355, right: 0.733, bottom: 0.433 }, min: 4.5, opacity: 0.92 },
-    { name: "popular label", box: { left: 0.257, top: 0.629, right: 0.3, bottom: 0.649 }, min: 4.5, opacity: 1 },
-    { name: "demo link", box: { left: 0.38, top: 0.682, right: 0.62, bottom: 0.706 }, min: 4.5, opacity: 0.92 },
-    { name: "photo credit", box: { left: 0.805, top: 0.973, right: 0.992, bottom: 0.991 }, min: 4.5, opacity: 0.85 },
-  ]),
-  preview("phone", { width: 390, height: 844 }, { left: 0, top: 0.479, right: 1, bottom: 0.728 }, SCRIM.phoneFeather, SCRIM.phoneFootHeight, [
-    { name: "headline", box: { left: 0.062, top: 0.479, right: 0.938, bottom: 0.571 }, min: 3, opacity: 1 },
-    { name: "subtext", box: { left: 0.062, top: 0.585, right: 0.938, bottom: 0.642 }, min: 4.5, opacity: 0.92 },
-    { name: "popular label", box: { left: 0.062, top: 0.848, right: 0.22, bottom: 0.869 }, min: 4.5, opacity: 1 },
-    { name: "demo link", box: { left: 0.15, top: 0.908, right: 0.85, bottom: 0.934 }, min: 4.5, opacity: 0.92 },
-    { name: "photo credit", box: { left: 0.041, top: 0.964, right: 0.959, bottom: 0.984 }, min: 4.5, opacity: 0.85 },
-  ]),
+  preview(
+    "desktop",
+    { width: 1440, height: 900 },
+    BOXES.desktop.band,
+    { feather: SCRIM.feather, footSolid: SCRIM.footSolid, footHeight: SCRIM.footHeight },
+    texts(BOXES.desktop),
+  ),
+  preview(
+    "phone",
+    { width: 390, height: 844 },
+    BOXES.phone.band,
+    { feather: SCRIM.phoneFeather, footSolid: SCRIM.phoneFootSolid, footHeight: SCRIM.phoneFootHeight },
+    texts(BOXES.phone),
+  ),
 ];
 
 /** --summer-cream (#fefae0), the hero's text colour in both seasons. */

@@ -100,6 +100,59 @@ export default function Navbar() {
   // Sign-up and the /welcome setup flow are full-page screens with their own header.
   if (isFullPage(pathname)) return null;
 
+  // The landing page: the logo, Explore and Log in (or the avatar), at every
+  // width, straight on the photo (the page's own scrim darkens behind them).
+  if (hasHero) {
+    return (
+      <nav className={`${styles.navbar} ${styles.hero} ${styles.landing}`}>
+        <Link href="/" aria-label="Trekly home" className={styles.logoLink}>
+          <span className={styles.logo} />
+        </Link>
+        <div className={styles.landingLinks}>
+          <Link href="/trail-list" className={styles.landingLink}>
+            Explore
+          </Link>
+          {status === "signedIn" ? (
+            <>
+              <span className={styles.landingDesktop}>
+                <AccountMenu identity={identity} triggerClassName={styles.avatarLink} />
+              </span>
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                className={`${styles.landingPhone} ${styles.menuAvatar} ${styles.avatarLink}`}
+                aria-label={`Open menu${displayName ? ` for ${displayName}` : ""}${unreadBadge ? `, ${unread} unread notifications` : ""}`}
+                aria-haspopup="dialog"
+                aria-expanded={isMenuOpen}
+                aria-controls={isMenuOpen ? "mobile-navigation" : undefined}
+                onClick={openMenu}
+              >
+                <Avatar path={identity.avatarPath} name={displayName} email={email} size={34} />
+              </button>
+            </>
+          ) : status === "loading" ? (
+            <span className={styles.avatarPlaceholder} aria-hidden="true" />
+          ) : (
+            <Link href="/login" className={styles.landingLink}>
+              Log in
+            </Link>
+          )}
+        </div>
+        {isMenuOpen && status === "signedIn" && (
+          <MobileMenu
+            identity={identity}
+            pathname={pathname}
+            search={menuSearch}
+            returnTo={returnTo}
+            returnFocusTo={menuTriggerRef}
+            unread={unread}
+            onClose={closeMenu}
+          />
+        )}
+      </nav>
+    );
+  }
+
   return (
     <nav
       className={`${styles.navbar} ${

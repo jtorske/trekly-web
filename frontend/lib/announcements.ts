@@ -79,10 +79,11 @@ export const WHATS_NEW_DOCK_ID = "whats-new-dock";
 
 /**
  * Pages where the card stays out of the way: sign-in and set-up flows, a
- * shared trip plan (read by someone's emergency contact), and What's new
- * itself.
+ * shared trip plan (read by someone's emergency contact), What's new
+ * itself, and the landing page (a photo, a headline and a search bar only).
  */
 export function cardAllowedOn(pathname: string): boolean {
+  if (pathname === "/") return false;
   return !/^\/(signup|welcome|login|auth|forgot-password|reset-password|share|whats-new)(\/|$)/.test(pathname);
 }
 
