@@ -65,8 +65,10 @@ export default function TrailPhoto({
   // The hero is the page's LCP: its stored sizes as a srcset, preloaded at high priority.
   const heroFiles = shown && variant === "hero" ? trailImageFiles({ ...shown.image, hero_url: shown.url }) : null;
   const heroSrcSet = heroFiles ? srcSetOf(heroFiles) : undefined;
+  // A ski network map's medium is its phone copy (fewer labels, no legend): wider screens take the full map.
+  const heroSizes = shown?.kind === "map" && routeMap?.network ? NETWORK_HERO_SIZES : HERO_SIZES;
   if (heroFiles) {
-    preload(fileFor(heroFiles, 1000), { as: "image", imageSrcSet: heroSrcSet, imageSizes: HERO_SIZES, fetchPriority: "high" });
+    preload(fileFor(heroFiles, 1000), { as: "image", imageSrcSet: heroSrcSet, imageSizes: heroSizes, fetchPriority: "high" });
   }
 
   return (
@@ -82,7 +84,7 @@ export default function TrailPhoto({
             alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo", shown.kind === "photo" ? photo?.caption : null)}
             width={shown.image.width}
             height={shown.image.height}
-            sizes={HERO_SIZES}
+            sizes={heroSizes}
             fetchPriority="high"
             decoding="async"
             onError={() => setFailed((list) => [...list, shown.url])}
@@ -132,6 +134,8 @@ export default function TrailPhoto({
  * the 1000 px medium, sharp at that size, rather than the 1600 px hero.
  */
 const HERO_SIZES = "(max-width: 30rem) 330px, (max-width: 48rem) 100vw, 48rem";
+/** A ski network map: phones its medium (phone copy), anything wider the full 1600 px map. */
+const NETWORK_HERO_SIZES = "(max-width: 30rem) 330px, 1200px";
 
 /**
  * The photo's credit; `place` (the park, or the region) is named for a photo

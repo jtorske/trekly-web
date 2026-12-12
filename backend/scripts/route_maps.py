@@ -57,7 +57,7 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 # Bump when the drawing changes, so every map is redrawn and re-uploaded.
 # Style 2 (2026-11-25): validated routes only, plus a ~1000 px medium.
 STYLE_VERSION = 2
-NETWORK_STYLE_VERSION = 2
+NETWORK_STYLE_VERSION = 3
 # The database keeps hashes and paths to 12 hex characters (check
 # constraints), so the style isn't marked in them: the API always offers the
 # medium, which holds since the style-2 upload redrew every map.
@@ -676,6 +676,9 @@ def render_network(trail: dict, terrain: Terrain, variant: str, font_dir: Path, 
         draw.text((nx, ny), "N", font=f_n, fill=pal["ink"] + (255,), anchor="mm",
                   stroke_width=f_n.size // 6, stroke_fill=pal["halo"] + (235,))
 
+    if big and font_dir and not phone:
+        # No legend on the phone copy: the page's trail name covers that corner
+        # there, and the interactive map (one tap) has the full legend.
         f_leg = font(font_dir, "DMSans.ttf", 28 * SS, 600)
         items = [(DIFFICULTY_COLOURS[key], text, False) for key, text in DIFFICULTY_LABELS
                  if any(f["difficulty"] == key for f in feats)]
