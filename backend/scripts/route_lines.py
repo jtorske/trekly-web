@@ -161,10 +161,25 @@ def _arcgis(s, w, n, e):
             "spatialRel": "esriSpatialRelIntersects", "outSR": "4326", "outFields": "*", "f": "geojson"}
 
 
+def dedupe_parts(parts):
+    """Parks Canada's layer repeats the same segment under several feature ids
+    (3394 parts, 1621 distinct lines), which made named segments overshoot
+    and fail to chain. Keep the first of each line, in either direction."""
+    seen, out = set(), []
+    for p in parts:
+        pts = tuple((round(c[0], 6), round(c[1], 6)) for c in p["coords"])
+        key = min(pts, pts[::-1])
+        if key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
+
+
 def official_parts(official_dir, source, key, box, pc_cache={}):
     if source == "parks_canada":
         if "all" not in pc_cache:
-            pc_cache["all"] = json.loads((Path(official_dir) / "parks_canada.json").read_text(encoding="utf-8"))
+            parts = json.loads((Path(official_dir) / "parks_canada.json").read_text(encoding="utf-8"))
+            pc_cache["all"] = dedupe_parts(parts)
         s, w, n, e = box
         return [p for p in pc_cache["all"] if any(s <= c[0] <= n and w <= c[1] <= e for c in p["coords"][::5] + [p["coords"][-1]])]
     path = Path(official_dir) / source / f"{key}.json"
