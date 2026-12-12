@@ -7,7 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Bounds, MapView } from "@/lib/exploreFilters";
 import { TERRAIN_COLORS, TERRAIN_LABELS, type Terrain } from "@/lib/terrain";
 import type { TrailSearchItem } from "@/lib/trailsApi";
-import { CANADA_BOUNDS, CANADA_PADDING, canadaMinZoom, constrainView, outsideCanada } from "@/lib/canadaMap";
+import { CANADA_BOUNDS, CANADA_PADDING, canadaMinZoom, constrainView } from "@/lib/canadaMap";
 import { popupFacts } from "@/lib/mapPopup";
 import type { UnitSystem } from "@/lib/units";
 import styles from "./page.module.css";
@@ -41,8 +41,11 @@ const MARKER_PAINT: Record<SeasonMode, { cluster: string; clusterText: string; r
 /** Our own sources and layers, carried over when the theme swaps the base style. */
 const OWN_SOURCES = ["outside-canada", "trails", "off-season", "focus"];
 const OWN_LAYERS = ["outside-canada", "off-points", "clusters", "cluster-count", "points", "focus"];
-/** Canada's outline, cut out of the veil (Natural Earth, public domain). */
-const CANADA_OUTLINE_URL = "/geo/canada-outline.json";
+/**
+ * The veil: everywhere but Canada's land and waters (Natural Earth, public
+ * domain; built by scripts/canada_mask.py). Fetched once the map has loaded.
+ */
+const OUTSIDE_CANADA_URL = "/geo/outside-canada.json";
 
 function paintMarkers(map: MapLibreMap, theme: SeasonMode) {
   const paint = MARKER_PAINT[theme];
@@ -343,10 +346,10 @@ export default function ExploreMap(props: ExploreMapProps) {
         source: "outside-canada",
         paint: { "fill-color": MARKER_PAINT.summer.mask, "fill-opacity": MARKER_PAINT.summer.maskOpacity },
       });
-      fetch(CANADA_OUTLINE_URL)
+      fetch(OUTSIDE_CANADA_URL)
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-        .then((outline: { rings: [number, number][][] }) => {
-          map.getSource<GeoJSONSource>("outside-canada")?.setData(outsideCanada(outline.rings));
+        .then((mask: GeoJSON.Feature) => {
+          map.getSource<GeoJSONSource>("outside-canada")?.setData(mask);
         })
         .catch(() => undefined); // Only the fade is lost.
       map.addSource("trails", {

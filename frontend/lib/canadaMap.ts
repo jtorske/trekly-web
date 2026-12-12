@@ -3,7 +3,7 @@ import { OUTSIDE_CANADA, type HomeCode, type ProvinceCode } from "./provinces.ts
 
 /**
  * Explore's map stays on Canada: the view it opens on, how far it can pan
- * and zoom out, the fade outside it, and the areas a home province opens on.
+ * and zoom out, and the areas a home province opens on.
  */
 
 /** The country, for the default view (every trail sits inside it). */
@@ -94,19 +94,4 @@ export function constrainView(
   const x = clampAxis(mercX(lng), width / world / 2, mercX(VIEW_LIMITS.west), mercX(VIEW_LIMITS.east));
   const y = clampAxis(mercY(lat), height / world / 2, mercY(VIEW_LIMITS.north), mercY(VIEW_LIMITS.south));
   return { lng: x * 360 - 180, lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI, zoom: z };
-}
-
-/**
- * The mask that fades everything outside Canada: one polygon over the
- * region with Canada's outline (public/geo/canada-outline.json) cut out.
- */
-export function outsideCanada(rings: [number, number][][]): GeoJSON.Feature<GeoJSON.Polygon> {
-  const outer: [number, number][] = [
-    [-180, -MAX_LAT],
-    [180, -MAX_LAT],
-    [180, MAX_LAT],
-    [-180, MAX_LAT],
-    [-180, -MAX_LAT],
-  ];
-  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [outer, ...rings] } };
 }

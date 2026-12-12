@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CANADA_BOUNDS, PROVINCE_BOUNDS, VIEW_LIMITS, canadaMinZoom, constrainView, homeArea, outsideCanada } from "./canadaMap.ts";
+import { CANADA_BOUNDS, PROVINCE_BOUNDS, VIEW_LIMITS, canadaMinZoom, constrainView, homeArea } from "./canadaMap.ts";
 import { searchAreaFor } from "./exploreFilters.ts";
 
 const SIZES = {
@@ -83,18 +83,97 @@ test("home province areas sit inside the limits; outside Canada and unset open o
   assert.equal(homeArea(undefined), null);
 });
 
-test("the mask covers the world with Canada's outline cut out", () => {
-  const outline = JSON.parse(readFileSync(new URL("../public/geo/canada-outline.json", import.meta.url), "utf8")) as {
-    rings: [number, number][][];
-  };
-  assert.ok(outline.rings.length > 20);
-  const mask = outsideCanada(outline.rings);
-  const [outer, ...holes] = mask.geometry.coordinates;
-  assert.equal(holes.length, outline.rings.length);
-  assert.deepEqual(outer[0], outer.at(-1));
-  for (const hole of holes) assert.deepEqual(hole[0], hole.at(-1), "each ring is closed");
-  // Canada's mainland reaches the 49th parallel border and both coasts.
-  const all = holes.flat();
-  assert.ok(Math.min(...all.map((p) => p[0])) < -140 && Math.max(...all.map((p) => p[0])) > -53);
-  assert.ok(Math.min(...all.map((p) => p[1])) < 42.5);
+type Ring = [number, number][];
+const maskFile = new URL("../public/geo/outside-canada.json", import.meta.url);
+const mask = JSON.parse(readFileSync(maskFile, "utf8")) as GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
+const maskPolygons = (mask.geometry.type === "Polygon" ? [mask.geometry.coordinates] : mask.geometry.coordinates) as Ring[][];
+
+/** Twice the ring's area in lng/lat: positive counter-clockwise. */
+function signedArea(ring: Ring): number {
+  let a = 0;
+  for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  return a;
+}
+
+function inRing(ring: Ring, lng: number, lat: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Whether the veil covers this point: inside a polygon's outer ring and none of its holes. */
+function veiled(lng: number, lat: number): boolean {
+  return maskPolygons.some(([outer, ...holes]) => inRing(outer, lng, lat) && !holes.some((h) => inRing(h, lng, lat)));
+}
+
+const CLEAR: Record<string, [number, number]> = {
+  Victoria: [-123.3656, 48.4284],
+  Whitehorse: [-135.0568, 60.7212],
+  Iqaluit: [-68.517, 63.7467],
+  Calgary: [-114.0719, 51.0447],
+  Windsor: [-83.0364, 42.3149],
+  Toronto: [-79.3832, 43.6532],
+  Ottawa: [-75.6972, 45.4215],
+  Montreal: [-73.5673, 45.5017],
+  "Quebec City": [-71.208, 46.8139],
+  Gaspé: [-64.4869, 48.8317],
+  Fredericton: [-66.6431, 45.9636],
+  Halifax: [-63.5752, 44.6488],
+  Charlottetown: [-63.1311, 46.2382],
+  "St. John's": [-52.7126, 47.5615],
+  "Sydney NS": [-60.1942, 46.1368],
+  Churchill: [-94.165, 58.7684],
+  // Islands and the far edges.
+  "Point Pelee": [-82.51, 41.93],
+  "Haida Gwaii": [-132.07, 53.25],
+  "Sable Island": [-59.91, 43.93],
+  "Alert, Ellesmere Island": [-62.35, 82.5],
+  // Canada's waters, never darker than its land.
+  "Hudson Bay": [-85, 60],
+  "James Bay": [-80.5, 53],
+  "Gulf of St. Lawrence": [-62, 48.5],
+  "Georgian Bay": [-80.9, 45.3],
+  "Foxe Basin": [-79, 66],
+  "Ungava Bay": [-67.5, 59.5],
+  "Hudson Strait": [-70, 62],
+  "Lancaster Sound": [-84, 74.2],
+};
+
+const VEILED: Record<string, [number, number]> = {
+  Detroit: [-83.0458, 42.3314],
+  Buffalo: [-78.8784, 42.8864],
+  Seattle: [-122.3321, 47.6062],
+  Boston: [-71.0589, 42.3601],
+  Anchorage: [-149.9003, 61.2181],
+  "Lake Erie, US side": [-81.6, 41.75],
+  "Open Atlantic": [-50, 40],
+  "Open Pacific": [-140, 45],
+  Greenland: [-45, 70],
+};
+
+for (const [place, [lng, lat]] of Object.entries(CLEAR)) {
+  test(`the veil leaves ${place} clear`, () => assert.equal(veiled(lng, lat), false));
+}
+for (const [place, [lng, lat]] of Object.entries(VEILED)) {
+  test(`the veil covers ${place}`, () => assert.equal(veiled(lng, lat), true));
+}
+
+test("the veil's rings wind as MapLibre needs: outer counter-clockwise, holes clockwise, all closed", () => {
+  assert.ok(maskPolygons.length >= 1);
+  for (const [outer, ...holes] of maskPolygons) {
+    assert.ok(signedArea(outer) > 0, "outer ring counter-clockwise");
+    for (const hole of holes) assert.ok(signedArea(hole) < 0, "hole clockwise");
+    for (const ring of [outer, ...holes]) assert.deepEqual(ring[0], ring.at(-1));
+  }
+  // The world, out to Web Mercator's edge.
+  const xs = maskPolygons.flatMap(([outer]) => outer.map((p) => p[0]));
+  assert.ok(Math.min(...xs) <= -180 && Math.max(...xs) >= 180);
+});
+
+test("the veil stays a small download", () => {
+  assert.ok(readFileSync(maskFile).length < 100 * 1024);
 });
