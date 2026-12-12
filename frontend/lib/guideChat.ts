@@ -39,11 +39,14 @@ export interface ChatTurn {
   content: string;
   cards?: ChatCard[];
   quickReplies?: string[];
+  /** "Assuming a day hike this weekend near Calgary." Shown, never sent back. */
+  note?: string | null;
 }
 
 export interface ChatResponse {
   mode: "chat" | "fallback_to_form" | "blocked";
   text: string;
+  note?: string | null;
   cards: ChatCard[];
   quick_replies: string[];
   reason: string | null;
@@ -108,6 +111,14 @@ export function clearHistory(storage: Store | null = store()): void {
   } catch {
     // ignore
   }
+}
+
+/** The chip that asks the browser for its location (backend chat.LOCATION_CHIP). */
+export const LOCATION_CHIP = "Use my location";
+
+/** One decimal (about 10 km): all the server ever gets. */
+export function roundLocation(lat: number, lon: number): { lat: number; lon: number } {
+  return { lat: Math.round(lat * 10) / 10, lon: Math.round(lon * 10) / 10 };
 }
 
 export const STARTER_PROMPTS = ["Plan a hike this weekend", "Something easy near me", "Am I ready for a big day?"];

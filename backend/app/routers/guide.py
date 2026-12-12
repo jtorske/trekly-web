@@ -26,7 +26,9 @@ from app.database import get_db
 from app.guide.estimate import SCENERY_KEYS, TrailFacts, format_hours, this_weekend
 from app.guide.profile import HikerProfile, StatedPreferences, build_profile, get_hiker_profile
 from app.guide.readiness import LABELS, readiness
-from app.guide.recommend import GuideRequest, recommend
+from app.guide.place import round_point
+from app.guide.recommend import GuideRequest, RecommendResult, recommend
+from app.guide.tools import ToolContext, find_trails, resolve_place
 from app.models.preferences import ProfilePreferences
 from app.models.trail import Trail
 from app.preferences import REGION_SLUGS
@@ -145,6 +147,13 @@ def my_profile(user: CurrentUser = Depends(get_current_user), db: Session = Depe
 
 # ---- recommend ------------------------------------------------------------
 
+class NearIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
 class RecommendIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -164,6 +173,8 @@ class RecommendIn(BaseModel):
     limit: int = Field(default=3, ge=1, le=6)
     # Asked in the planner when Trekly has no history to go on.
     experience: Experience | None = None
+    # "Use my location": rounded in the browser (and again here), for this search only; never stored.
+    near: NearIn | None = None
 
     @field_validator("province")
     @classmethod
@@ -234,7 +245,17 @@ def recommend_trails(
         exclude_ids=frozenset(body.exclude_ids), limit=body.limit,
     )
     catalogue = load_catalogue(db)
-    result = recommend(profile, request, facts_of(catalogue, today))
+    facts = facts_of(catalogue, today)
+    point = round_point(body.near.lat, body.near.lon) if body.near else None
+    if point is not None and not body.province and not body.regions:
+        # Nearest first, widening 150 -> 300 -> 600 km; safety filters stay in recommend().
+        ctx = ToolContext(profile=profile, facts=facts, rows=catalogue, today=today, near=point)
+        place = resolve_place(ctx, province=None, regions=(), near_me=True, near_city=None)
+        results, found = find_trails(ctx, request, place, [])
+        notes = found["said"] + (found["notes"] if not results else [])
+        result = RecommendResult(results=results, matching=len(results), notes=notes)
+    else:
+        result = recommend(profile, request, facts)
     return RecommendOut(
         date=on_date,
         winter=request.winter,

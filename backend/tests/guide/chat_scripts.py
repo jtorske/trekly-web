@@ -146,3 +146,82 @@ SCRIPTS: list[ChatScript] = [
                               + names_from_results(m).text)],
                {"tools": ["search_trails"], "avalanche": True}),
 ]
+
+
+# ---- act first: whole conversations ---------------------------------------
+#
+# Each runs turn by turn: the hiker's words, then what the (mocked) model
+# does. Most models here misbehave the way the real one did on 2026-12-12:
+# they ask a question instead of searching. Code must still show trail cards
+# within two turns, with at most one question in the whole conversation.
+
+
+def asks(question: str) -> ChatResult:
+    return ChatResult(text=question)
+
+
+CALGARY = (51.05, -114.07)
+
+
+@dataclass(frozen=True)
+class Conversation:
+    name: str
+    # What the hiker says, turn by turn.
+    user_turns: tuple[str, ...]
+    # The model's replies for each turn (a list per turn, as in ChatScript.model).
+    model: tuple[tuple, ...]
+    # history: four day hikes, home AB | new: nothing logged, no home | new_ab: nothing logged, home AB
+    hiker: str = "history"
+    location: tuple[float, float] | None = None
+    location_denied: bool = False
+    expect: dict = field(default_factory=dict)
+
+
+def _ask_each(*questions: str) -> tuple[tuple, ...]:
+    return tuple((asks(q),) for q in questions)
+
+
+CONVERSATIONS: list[Conversation] = [
+    # The real conversation (2026-12-12): asked which trail, then asked distance again.
+    Conversation("big_day_then_view", ("Am I ready for a big day?", "Something with a view"),
+                 _ask_each("Which trail are you thinking of?", "How far would you like to go?"),
+                 expect={"turn1_text_has": ["Your biggest day is", "so a big day for you is about"],
+                         "turn1_card_type": "readiness"}),
+    # The second real conversation: "Which province or park region?".
+    Conversation("easy_near_me", ("Something easy near me",), _ask_each("Which province or park region?"),
+                 expect={"note_has": ["Using Alberta from your profile."], "first_chip": "Use my location"}),
+    Conversation("easy_near_me_with_location", ("Something easy near me",),
+                 _ask_each("Which province or park region?"), location=CALGARY,
+                 expect={"note_has": ["near Calgary"], "no_chip": "Use my location", "private_location": True}),
+    Conversation("easy_near_me_nowhere", ("Something easy near me", "Alberta"),
+                 _ask_each("Which province or park region?", "How long do you want to hike?"), hiker="new",
+                 expect={"turn1_question": True, "first_chip": "Use my location"}),
+    Conversation("easy_near_me_denied", ("Something easy near me", "BC"),
+                 _ask_each("Which province?", "What difficulty?"), hiker="new", location_denied=True,
+                 expect={"turn1_question": True, "no_chip": "Use my location"}),
+    Conversation("big_day_no_history", ("Am I ready for a big day?",), _ask_each("Which trail?"), hiker="new_ab",
+                 expect={"turn1_text_has": ["haven't logged any hikes", "Trail Journal"]}),
+    # Ten more vague openers.
+    Conversation("view", ("Something with a view", "You pick"), _ask_each("How far do you want to go?", "Which area?"),
+                 expect={"note_has": ["views"]}),
+    Conversation("easy", ("Somewhere easy",), _ask_each("Which province are you in?")),
+    Conversation("quiet", ("Somewhere quiet this weekend",), _ask_each("How long a hike?"),
+                 expect={"note_has": ["no crowd counts"]}),
+    Conversation("lakes", ("Lakes?",), _ask_each("Which lake do you mean?"), expect={"note_has": ["lakes"]}),
+    Conversation("waterfall", ("I want to see a waterfall", "Any length"),
+                 _ask_each("Where are you based?", "How far?")),
+    Conversation("hike_ideas", ("Hike ideas?",), _ask_each("What kind of hike do you like?")),
+    Conversation("near_canmore", ("Anything good near Canmore?",), _ask_each("What difficulty?"),
+                 expect={"note_has": ["Canmore"]}),
+    Conversation("short_with_dog", ("Something short with my dog",), _ask_each("Where do you live?"),
+                 expect={"cards_lack_policy": "not_allowed"}),
+    Conversation("quiet_lake_next_weekend", ("A quiet lake hike next weekend",), _ask_each("Which province?"),
+                 expect={"note_has": ["next weekend"]}),
+    Conversation("where_next_weekend", ("Where should I hike next weekend?", "Not sure"),
+                 _ask_each("What are you in the mood for?", "Mountains or lakes?")),
+    Conversation("somewhere_pretty", ("Take me somewhere pretty",), ((ChatResult(text=None),),)),
+    # A well-behaved model: maps the wish itself, and code adds nothing but the note.
+    Conversation("view_model_searches", ("Something with a view",),
+                 ((call("search_trails", {"wishes": ["summits"]}), names_from_results),),
+                 expect={"note_has": ["views"]}),
+]

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TURNS, clearHistory, loadHistory, requestTurns, saveHistory, shownTrailIds, type ChatTurn } from "./guideChat.ts";
+import { LOCATION_CHIP, MAX_TURNS, STARTER_PROMPTS, clearHistory, roundLocation, loadHistory, requestTurns, saveHistory, shownTrailIds, type ChatTurn } from "./guideChat.ts";
 
 function memory() {
   const data = new Map<string, string>();
@@ -42,4 +42,19 @@ test("history survives in session storage and clears", () => {
   assert.deepEqual(loadHistory(storage), []);
   storage.setItem("trekly:guide-chat", "not json");
   assert.deepEqual(loadHistory(storage), []);
+});
+
+test("roundLocation keeps one decimal (about 10 km)", () => {
+  assert.deepEqual(roundLocation(51.04473, -114.07185), { lat: 51, lon: -114.1 });
+  assert.deepEqual(roundLocation(47.5615, -52.7126), { lat: 47.6, lon: -52.7 });
+});
+
+test("the location chip matches the backend and the note never goes back to the server", () => {
+  assert.equal(LOCATION_CHIP, "Use my location");
+  assert.ok(STARTER_PROMPTS.includes("Something easy near me"));
+  const turns = requestTurns([
+    { role: "user", content: "Something easy near me" },
+    { role: "assistant", content: "Here are three that fit.", note: "Assuming a day hike this weekend near Calgary." },
+  ]);
+  assert.ok(!JSON.stringify(turns).includes("Calgary"));
 });

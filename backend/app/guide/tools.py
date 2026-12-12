@@ -13,7 +13,7 @@ error it can correct. Each tool returns:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any, Literal
 
@@ -21,12 +21,16 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from app.guide.estimate import (
     AVALANCHE_CANADA_URL,
+    SCENERY,
+    scenery_of,
     TrailFacts,
     format_hours,
     in_avalanche_season,
     is_winter,
     this_weekend,
 )
+from app.guide.intent import WISH_LABELS
+from app.guide.place import CITIES, NEAR_STEPS_KM, Point, near_label, province_name, within
 from app.guide.profile import HikerProfile
 from app.guide.readiness import LABELS, readiness
 from app.guide.recommend import AVALANCHE_LABELS, GuideRequest, dog_note, recommend
@@ -51,6 +55,11 @@ class ToolContext:
     db: Any = None
     # Trails already shown in this conversation ("show me more").
     shown_ids: set = field(default_factory=set)
+    # The browser's location, rounded (place.round_point). Used for this
+    # request only; never in anything the model sees.
+    near: Point | None = None
+    # They tapped "Use my location" and the browser said no.
+    location_denied: bool = False
 
 
 @dataclass
@@ -58,6 +67,12 @@ class ToolOutput:
     data: dict
     cards: list[dict] = field(default_factory=list)
     trail_names: set[str] = field(default_factory=set)
+    # For code only (never sent to the model): the one-line assumption shown
+    # under the reply, a reply chat.py uses as is, and what the search used
+    # (for quick replies).
+    assumed: str | None = None
+    lead: str | None = None
+    meta: dict = field(default_factory=dict)
 
 
 # ---- arguments ------------------------------------------------------------
@@ -80,6 +95,22 @@ class SearchTrailsArgs(_Args):
     avoid_avalanche: bool | None = None
     include_hiked: bool = False
     more: bool = Field(default=False, description="True for 'show me more': skips trails already shown.")
+    near_me: bool = Field(default=False, description="They said near me / nearby / close to home.")
+    near_city: str | None = Field(default=None, max_length=40,
+                                  description="A Canadian city they named, e.g. Calgary, Canmore, Vancouver.")
+    wishes: list[Literal[tuple(WISH_LABELS)]] = Field(
+        default_factory=list, max_length=3,
+        description="Vague wishes as labels: 'with a view' -> summits, lakes, waterfalls, 'quiet' -> quiet.")
+
+    @field_validator("near_city")
+    @classmethod
+    def _city(cls, value):
+        if value is None:
+            return value
+        for name, _, _ in CITIES:
+            if value.strip().lower() in (name.lower(), name.lower().replace("é", "e")):
+                return name
+        raise ValueError("unknown city; use province or regions instead")
 
     @field_validator("province")
     @classmethod
@@ -160,6 +191,161 @@ def _trail_card(ctx: ToolContext, trail: TrailFacts, extra: dict) -> dict:
 
 # ---- tools ----------------------------------------------------------------
 
+QUIET_RANK = 40  # "quiet": outside the catalogue's 40 most popular trails
+LENGTH_WORDS = {"short": "a short hike", "half_day": "a half-day hike", "full_day": "a full-day hike",
+                "overnight": "an overnight trip"}
+ACTIVITY_WORDS = {"winter_hike": "a winter hike", "snowshoe": "a snowshoe outing", "xc_ski": "a ski outing"}
+
+
+@dataclass(frozen=True)
+class PlaceStep:
+    trails: list
+    province: str | None
+    regions: tuple[str, ...]
+    label: str  # what the hiker sees: "within 150 km of Calgary", "in Alberta"
+
+
+@dataclass(frozen=True)
+class Place:
+    steps: list[PlaceStep]
+    # For the model: never the hiker's location.
+    model_label: str
+    source: str  # asked | city | location | home | anywhere | none
+    # Sentence when the place came from their profile ("Using Alberta from your profile.").
+    from_profile: str | None = None
+    # How the assumption line names it ("near Calgary"); default: the first step's label.
+    display: str | None = None
+
+
+def resolve_place(ctx: ToolContext, *, province: str | None, regions: list[str] | tuple, near_me: bool,
+                  near_city: str | None) -> Place | None:
+    """Where to search, widest last. None: "near me" and nothing to go on (ask once)."""
+    facts = ctx.facts
+    if regions or province:
+        from app.preferences import REGIONS
+
+        labels = [r.label for r in REGIONS if r.slug in regions] or [province_name(province) or province]
+        label = "in " + " and ".join(labels)
+        return Place([PlaceStep(facts, province, tuple(regions), label)], label, "asked")
+    if near_city:
+        name, lat, lon = next(c for c in CITIES if c[0] == near_city)
+        point = Point(lat, lon)
+        return Place([PlaceStep(within(point, facts, km), None, (), f"within {km} km of {name}")
+                      for km in NEAR_STEPS_KM], f"near {name}", "city", display=f"near {name}")
+    if ctx.near is not None:
+        where = near_label(ctx.near)
+        steps = [PlaceStep(within(ctx.near, facts, km), None, (), f"within {km} km of {where[5:]}")
+                 for km in NEAR_STEPS_KM]
+        return Place(steps, "near the hiker (location not shared)", "location", display=where)
+    home = ctx.profile.home_province if ctx.profile.home_province != "outside" else None
+    if home and province_name(home):
+        name = province_name(home)
+        return Place([PlaceStep(facts, home, (), f"in {name}"), PlaceStep(facts, None, (), "from elsewhere in Canada")],
+                     f"in {name} (their home province)", "home",
+                     from_profile=f"Using {name} from your profile." if near_me else None)
+    if near_me:
+        return None
+    return Place([PlaceStep(facts, None, (), "anywhere in Canada")], "anywhere in Canada", "anywhere")
+
+
+def _wish_filter(wishes: list[str]):
+    scenery = [w for w in wishes if w in SCENERY]
+    quiet = "quiet" in wishes
+
+    def keep(trail: TrailFacts) -> bool:
+        if scenery and not set(scenery) & scenery_of(trail):
+            return False
+        return not quiet or (trail.popularity_rank or 1000) > QUIET_RANK
+    return keep
+
+
+def _when_words(on_date: date, today: date) -> str:
+    weekend = this_weekend(today)
+    if on_date == weekend:
+        return "this weekend"
+    if (on_date - weekend).days == 7:
+        return "next weekend"
+    return f"on {on_date:%a}, {on_date:%b} {on_date.day}"
+
+
+def _search_steps(ctx: ToolContext, request: GuideRequest, place: Place, keep) -> tuple[list, list[str], int, int]:
+    """Results from the nearest place step out until the limit fits.
+
+    (results, the first step's engine notes, last step that added results, how many the first step found)
+    """
+    results, exclude = [], set(request.exclude_ids)
+    notes: list[str] = []
+    used = first = 0
+    for i, step in enumerate(place.steps):
+        pool = [t for t in step.trails if keep(t)]
+        found = recommend(ctx.profile, replace(request, province=step.province, regions=step.regions,
+                                               exclude_ids=frozenset(exclude), limit=request.limit - len(results)),
+                          pool).results if pool else []
+        if i == 0:
+            notes = recommend(ctx.profile, replace(request, province=step.province, regions=step.regions),
+                              pool).notes if pool else []
+            first = len(found)
+        results += found
+        exclude |= {r.trail.id for r in found}
+        if found:
+            used = i
+        if len(results) >= request.limit:
+            break
+    return results, notes, used, first
+
+
+def _widen_note(place: Place, first_count: int, used: int, total: int = 3) -> str | None:
+    if used == 0:
+        return None
+    first, last = place.steps[0].label, place.steps[used].label
+    if place.source in ("location", "city"):
+        last = last.split(" of ")[0]
+    if first_count:
+        return f"Only {first_count} fit {first}, so I added more {last}."
+    return f"Nothing fit {first}, so {'this is' if total == 1 else 'these are'} {last}."
+
+
+def find_trails(ctx: ToolContext, request: GuideRequest, place: Place, wishes: list[str]) -> tuple[list, dict]:
+    """The search behind search_trails and plan_big_day: place widening and wishes.
+
+    Safety filters live in recommend() and are never relaxed here; only the
+    place widens (nearest first) and an unmatched wish is dropped, each with
+    a note saying so.
+    """
+    keep = _wish_filter(wishes)
+    results, notes, used, first_count = _search_steps(ctx, request, place, keep)
+    said: list[str] = []
+    labels = " and ".join(WISH_LABELS[w] for w in wishes)
+    if wishes and not results:
+        results, notes, used, first_count = _search_steps(ctx, request, place, lambda t: True)
+        if results:
+            said.append(f"No {labels} fit, so here are other picks.")
+    elif wishes:
+        scenery = [w for w in wishes if w in SCENERY]
+        if scenery:
+            said.append(f"{' and '.join(WISH_LABELS[w] for w in scenery).capitalize()} matched from trail descriptions.")
+        if "quiet" in wishes:
+            said.append("Quiet means less popular, as Trekly has no crowd counts.")
+        if len(results) < min(request.limit, 3):
+            said.append("That's all that fits right now.")
+    widen = _widen_note(place, first_count, used, len(results))
+    if widen:
+        said.insert(0, widen)
+    return results, {"notes": notes, "said": said, "used_label": place.steps[used].label if results else None}
+
+
+def _assumption(request: GuideRequest, place: Place, today: date, said: list[str]) -> str:
+    what = (ACTIVITY_WORDS.get(request.wanted_activity) if request.winter else None) or \
+        LENGTH_WORDS.get(request.length or "", "a day hike")
+    where = "" if place.from_profile else " " + (place.display or place.steps[0].label)
+    parts = [f"Assuming {what} {_when_words(request.on_date, today)}{where}."]
+    if place.from_profile:
+        parts.insert(0, place.from_profile)
+    parts += said
+    parts.append("Tap a chip to change.")
+    return " ".join(parts)
+
+
 def search_trails(ctx: ToolContext, args: SearchTrailsArgs) -> ToolOutput:
     on_date = resolve_date(args.date, ctx.today)
     request = GuideRequest(
@@ -167,9 +353,21 @@ def search_trails(ctx: ToolContext, args: SearchTrailsArgs) -> ToolOutput:
         regions=tuple(args.regions), dog=args.dog, activity=args.activity, avoid_avalanche=args.avoid_avalanche,
         include_hiked=args.include_hiked, exclude_ids=frozenset(ctx.shown_ids) if args.more else frozenset(), limit=3,
     )
-    result = recommend(ctx.profile, request, ctx.facts)
+    place = resolve_place(ctx, province=args.province, regions=args.regions, near_me=args.near_me,
+                          near_city=args.near_city)
+    meta = {"length": args.length, "difficulty": request.difficulty, "dog": args.dog, "date": on_date,
+            "more": args.more,
+            "activity": request.wanted_activity, "winter": request.winter, "near": False}
+    if place is None:
+        return ToolOutput(
+            data={"results": [], "needs_place": True,
+                  "notes": ["Trekly doesn't know where they are. Ask once which region, or offer their location."]},
+            meta={**meta, "needs_place": True})
+    meta["near"] = place.source in ("location", "city")
+    meta["place_source"] = place.source
+    results, found = find_trails(ctx, request, place, list(args.wishes))
     trails, cards = [], []
-    for r in result.results:
+    for r in results:
         est = format_hours(r.est_hours) if r.est_hours is not None else None
         trails.append({
             **_trail_summary(r.trail),
@@ -182,11 +380,89 @@ def search_trails(ctx: ToolContext, args: SearchTrailsArgs) -> ToolOutput:
             "reasons": list(r.reasons), "est_label": est, "dog_note": r.dog_note, "dog_policy": r.trail.dog_policy,
         }))
         ctx.shown_ids.add(r.trail.id)
+    meta["first"] = results[0].trail.name if results else None
     return ToolOutput(
-        data={"date": on_date.isoformat(), "winter": request.winter, "results": trails, "notes": result.notes,
+        data={"date": on_date.isoformat(), "winter": request.winter, "place": place.model_label, "results": trails,
+              "notes": found["notes"] + [s for s in found["said"] if "km" not in s],
               **({"avalanche_link": AVALANCHE_CANADA_URL} if request.snow_season else {})},
         cards=cards,
-        trail_names={r.trail.name for r in result.results},
+        trail_names={r.trail.name for r in results},
+        assumed=_assumption(request, place, ctx.today, found["said"]) if results else None,
+        meta=meta,
+    )
+
+
+class BigDayArgs(_Args):
+    date: str | None = DateArg
+    wishes: list[Literal[tuple(WISH_LABELS)]] = Field(default_factory=list, max_length=3)
+    province: str | None = Field(default=None, description="Two-letter code, e.g. AB, BC, ON.")
+    regions: list[str] = Field(default_factory=list, max_length=5, description="Park slugs, e.g. banff, jasper.")
+    near_me: bool = False
+
+    _province = field_validator("province")(SearchTrailsArgs._province.__func__)
+    _regions = field_validator("regions")(SearchTrailsArgs._regions.__func__)
+
+
+def _round_to(value: float, step: int) -> int:
+    return int(round(value / step) * step)
+
+
+def big_day_size(profile: HikerProfile) -> dict | None:
+    """What a big day means for them, from their Journal: a bit past their biggest day."""
+    if not profile.has_history:
+        return None
+    exp = profile.experience
+    low = max(round(exp.max_distance_km * 1.05), round(exp.max_distance_km) + 1)
+    high = max(round(exp.max_distance_km * 1.25), low + 1)
+    gain = max(_round_to(exp.max_gain_m * 1.1, 50), 50)
+    return {"biggest_km": exp.max_distance_km, "biggest_gain_m": round(exp.max_gain_m),
+            "big_day_km": [low, high], "big_day_gain_m": gain}
+
+
+def _km_words(value: float) -> str:
+    return f"{value:.1f}".rstrip("0").rstrip(".") + " km"
+
+
+def plan_big_day(ctx: ToolContext, args: BigDayArgs) -> ToolOutput:
+    on_date = resolve_date(args.date, ctx.today)
+    size = big_day_size(ctx.profile)
+    place = resolve_place(ctx, province=args.province, regions=args.regions, near_me=args.near_me, near_city=None)
+    if place is None:
+        place = resolve_place(ctx, province=None, regions=(), near_me=False, near_city=None)
+    request = GuideRequest(on_date=on_date, difficulty="push", exclude_ids=frozenset(), limit=6)
+    results, found = find_trails(ctx, request, place, list(args.wishes))
+    cards, names, verdicts = [], set(), []
+    for r in results:
+        card, answer = _readiness_card(ctx, r.trail, on_date)
+        if answer.verdict == "not_yet":
+            continue
+        cards.append(card)
+        names |= {r.trail.name, *(t.name for t in answer.build_up)}
+        verdicts.append({**_trail_summary(r.trail), "verdict": LABELS[answer.verdict]})
+        ctx.shown_ids.add(r.trail.id)
+        if len(cards) == 3:
+            break
+    if size:
+        lead = (f"Your biggest day is {_km_words(size['biggest_km'])} / {size['biggest_gain_m']:,} m, "
+                f"so a big day for you is about {size['big_day_km'][0]}-{size['big_day_km'][1]} km / "
+                f"{size['big_day_gain_m']:,} m.")
+        lead += " Here are three that fit, with how ready you are." if len(cards) == 3 else (
+            " These fit, with how ready you are." if cards else " Nothing fits that yet, so build up first.")
+    else:
+        lead = ("You haven't logged any hikes yet, so I can't size a big day for you. Log past hikes in your "
+                "Trail Journal and I'll use them.")
+        if cards:
+            lead += " Meanwhile, here are popular stretch trails."
+    request = replace(request, length=None)
+    assumed = _assumption(request, place, ctx.today, found["said"]).replace("Assuming a day hike", "Assuming a big day")
+    return ToolOutput(
+        data={"date": on_date.isoformat(), "big_day": size, "based_on": "journal" if size else "nothing logged",
+              "place": place.model_label, "results": verdicts, "notes": found["notes"],
+              **({"avalanche_link": AVALANCHE_CANADA_URL} if request.snow_season else {})},
+        cards=cards, trail_names=names, lead=lead, assumed=assumed if cards else None,
+        meta={"length": None, "difficulty": "push", "dog": False, "date": on_date, "winter": request.winter,
+              "near": place.source in ("location", "city"), "place_source": place.source, "big_day": True,
+              "first": verdicts[0]["name"] if verdicts else None},
     )
 
 
@@ -205,12 +481,10 @@ def get_trail(ctx: ToolContext, args: TrailArgs) -> ToolOutput:
                       trail_names={trail.name})
 
 
-def check_readiness(ctx: ToolContext, args: TrailDateArgs) -> ToolOutput:
-    trail = resolve_trail(ctx, args.trail)
-    on_date = resolve_date(args.date, ctx.today) if args.date else ctx.today
+def _readiness_card(ctx: ToolContext, trail: TrailFacts, on_date: date):
     answer = readiness(ctx.profile, trail, on_date, ctx.facts)
     est = format_hours(answer.est_hours) if answer.est_hours is not None else None
-    card = {
+    return {
         "type": "readiness",
         "slug": trail.slug,
         "name": trail.name,
@@ -221,7 +495,14 @@ def check_readiness(ctx: ToolContext, args: TrailDateArgs) -> ToolOutput:
         "reasons": [{"level": r.level, "text": r.text} for r in answer.reasons],
         "build_up": [{"slug": t.slug, "name": t.name} for t in answer.build_up],
         "avalanche_link": answer.avalanche_link,
-    }
+    }, answer
+
+
+def check_readiness(ctx: ToolContext, args: TrailDateArgs) -> ToolOutput:
+    trail = resolve_trail(ctx, args.trail)
+    on_date = resolve_date(args.date, ctx.today) if args.date else ctx.today
+    card, answer = _readiness_card(ctx, trail, on_date)
+    est = card["est_label"]
     return ToolOutput(
         data={"trail": trail.name, "date": on_date.isoformat(), "verdict": LABELS[answer.verdict],
               "reasons": [r.text for r in answer.reasons if r.level != "info"][:4],
@@ -229,6 +510,7 @@ def check_readiness(ctx: ToolContext, args: TrailDateArgs) -> ToolOutput:
               **({"avalanche_link": answer.avalanche_link} if answer.avalanche_link else {})},
         cards=[card],
         trail_names={trail.name, *(t.name for t in answer.build_up)},
+        meta={"trail": trail.name, "date": on_date, "readiness": answer.verdict},
     )
 
 
@@ -295,6 +577,9 @@ TOOLS = {
                         "'Am I ready?': Ready / Stretch / Not yet for this hiker on a trail, with reasons."),
     "get_conditions": (get_conditions, TrailDateArgs,
                        "Typical season conditions, winter use and avalanche terrain rating for a trail and date."),
+    "plan_big_day": (plan_big_day, BigDayArgs,
+                     "'Am I ready for a big day?' with no trail named: sizes a big day from their Journal and "
+                     "returns 3 trails with readiness verdicts."),
     "get_my_profile_summary": (get_my_profile_summary, NoArgs,
                                "The hiker's numbers: biggest day, typical hike, pace, preferences."),
 }

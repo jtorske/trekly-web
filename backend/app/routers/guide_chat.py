@@ -3,6 +3,10 @@
 - GET  /api/guide/chat/status   whether chat is on for them, and messages left today
 - POST /api/guide/chat          one message -> {mode, text, cards, quick_replies}
 
+Location: "Use my location" sends the browser's position rounded to one
+decimal (about 10 km); it is rounded again here, used for this request's
+search only, and never stored, logged or sent to the chat model.
+
 Nothing a user writes is stored: the browser keeps the conversation for the
 session and sends the last few turns each time. The server keeps counts
 only (app/models/guide_chat.py): messages per user per day for the cap, and
@@ -29,6 +33,7 @@ from app.auth import CurrentUser, get_current_user
 from app.database import get_db
 from app.guide.chat import MAX_TURNS, run_chat, scrub
 from app.guide.llm import ChatProvider, GuideChatConfig, chat_config, provider_from_config
+from app.guide.place import round_point
 from app.guide.profile import get_hiker_profile
 from app.guide.tools import ToolContext
 from app.models.guide_chat import GuideChatMetrics, GuideChatUsage
@@ -63,12 +68,25 @@ class TurnIn(BaseModel):
     content: str = Field(min_length=1, max_length=MAX_ASSISTANT_CHARS)
 
 
+class LocationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
 class ChatIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     messages: list[TurnIn] = Field(min_length=1, max_length=MAX_TURNS)
     # Trails already shown in this conversation, for "show me more".
     shown_trail_ids: list[UUID] = Field(default_factory=list, max_length=60)
+    # "Use my location", rounded in the browser; never stored or sent to the model.
+    location: LocationIn | None = None
+    # They tapped "Use my location" and the browser said no.
+    location_denied: bool = False
+    # The chips shown with the last reply, so the next set is different.
+    last_quick_replies: list[str] = Field(default_factory=list, max_length=6)
 
     @model_validator(mode="after")
     def _last_is_user(self):
@@ -83,6 +101,8 @@ class ChatIn(BaseModel):
 class ChatOut(BaseModel):
     mode: Literal["chat", "fallback_to_form", "blocked"]
     text: str = ""
+    # What the search assumed; the browser shows it and never sends it back.
+    note: str | None = None
     cards: list[dict] = []
     quick_replies: list[str] = []
     # disabled | user_cap | global_cap | rate_limited | provider_error
@@ -188,7 +208,7 @@ def chat(
         if verdict is not None and verdict.flagged:
             _count(db, today, moderation_blocked=1)
             db.commit()
-            return ChatOut(mode="blocked", text=BLOCKED_TEXT, quick_replies=["Plan this weekend", "An easy hike"],
+            return ChatOut(mode="blocked", text=BLOCKED_TEXT, quick_replies=["A short hike near home", "Next weekend"],
                            remaining_today=remaining)
 
     catalogue = load_catalogue(db)
@@ -199,9 +219,12 @@ def chat(
         today=today,
         db=db,
         shown_ids=set(body.shown_trail_ids),
+        near=round_point(body.location.lat, body.location.lon) if body.location else None,
+        location_denied=body.location_denied,
     )
     reply = run_chat(provider, [t.model_dump() for t in body.messages], ctx,
-                     {t.name for t in catalogue.values()}, today)
+                     {t.name for t in catalogue.values()}, today,
+                     previous_chips=[c[:80] for c in body.last_quick_replies])
     increments = {"tool_calls": reply.tool_calls}
     if reply.mode == "fallback_to_form":
         increments["fallbacks"] = 1
@@ -210,5 +233,5 @@ def chat(
         increments["guarded"] = 1
     _count(db, today, **increments)
     db.commit()
-    return ChatOut(mode=reply.mode, text=reply.text, cards=reply.cards, quick_replies=reply.quick_replies,
+    return ChatOut(mode=reply.mode, text=reply.text, note=reply.note, cards=reply.cards, quick_replies=reply.quick_replies,
                    reason=reply.reason, remaining_today=remaining)

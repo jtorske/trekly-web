@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 
-from app.guide.chat import GUARDED_REPLY, MAX_TOOL_ROUNDS, check_reply, run_chat, scrub, trim_words
+from app.guide.chat import GUARDED_REPLY, MAX_CHIPS, MAX_TOOL_ROUNDS, check_reply, run_chat, scrub, trim_words
 from app.guide.llm.base import ChatResult, ProviderError
 from app.guide.llm.config import GuideChatConfig
 from app.guide.llm.fake import ScriptedProvider
@@ -112,7 +112,7 @@ def test_chat_script(script: ChatScript, make_ctx, catalogue):
     for text in expect.get("request_lacks", []):
         sent = json.dumps([r["messages"] for r in provider.requests])
         assert text not in sent
-    assert reply.quick_replies and len(reply.quick_replies) <= 3
+    assert reply.quick_replies and len(reply.quick_replies) <= MAX_CHIPS
 
 
 def test_at_least_twenty_scripts():
@@ -122,7 +122,7 @@ def test_at_least_twenty_scripts():
 def test_tool_specs_cover_every_tool_and_refuse_extras():
     specs = {s["function"]["name"]: s["function"]["parameters"] for s in tool_specs()}
     assert set(specs) == set(TOOLS) == {"search_trails", "get_trail", "check_readiness", "get_conditions",
-                                        "get_my_profile_summary"}
+                                        "plan_big_day", "get_my_profile_summary"}
     assert all(p.get("additionalProperties") is False for p in specs.values())
 
 
@@ -160,7 +160,10 @@ def test_plain_strips_markdown():
     from app.guide.chat import plain
 
     assert plain("**Chester Lake** – easy.  \n\n- **Rawson Lake**\n# Tip\nBring `spikes`") == (
-        "Chester Lake – easy. Rawson Lake Tip Bring spikes")
+        "Chester Lake, easy. Rawson Lake Tip Bring spikes")
+    assert plain("Rawson Lake — 8 km — about 3 h. 13–15 km") == "Rawson Lake, 8 km, about 3 h. 13-15 km"
+    assert plain("Go early - it's busy.") == "Go early, it's busy."
+    assert "\u2014" not in plain("A\u2014B") and "\u2013" not in plain("A \u2013 B")
 
 
 def test_markdown_reply_comes_out_plain(make_ctx, catalogue):
@@ -262,7 +265,7 @@ def test_provider_failure_falls_back(chat_client, me):
 
 
 def ask_shape():
-    return {"text": "", "cards": [], "quick_replies": []}
+    return {"text": "", "note": None, "cards": [], "quick_replies": []}
 
 
 def test_flagged_message_is_blocked_before_the_model(chat_client, me):

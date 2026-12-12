@@ -13,6 +13,7 @@ import {
   answerLabel,
   isoDate,
   nextStep,
+  provinceLabel,
   summary,
   toRequest,
   type PlannerAnswers,
@@ -224,7 +225,13 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
   // whether to ask their experience. Guests are always asked.
   const [known, setKnown] = useState<PlannerContext | null>(null);
   const guest = useMemo<PlannerContext>(() => ({ askExperience: true, homeProvince: null, today }), [today]);
-  const context = status === "loading" ? null : signedIn ? known : guest;
+  // "Use my location": rounded, kept in this panel only (never stored).
+  const near = useRef<{ lat: number; lon: number } | null>(null);
+  const [locationDenied, setLocationDenied] = useState(false);
+  const [placeNotice, setPlaceNotice] = useState<string | null>(null);
+  const canLocate = typeof navigator !== "undefined" && "geolocation" in navigator && !locationDenied;
+  const baseContext = status === "loading" ? null : signedIn ? known : guest;
+  const context = useMemo(() => (baseContext ? { ...baseContext, canLocate } : null), [baseContext, canLocate]);
   const [answers, setAnswers] = useState<PlannerAnswers>({});
   const [history, setHistory] = useState<{ step: Step; value: string }[]>([]);
   // The question Trekly has finished "typing" (a short pause before each one).
@@ -272,7 +279,7 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
   /** Everything answered: ask the engine. */
   const search = (final: PlannerAnswers) => {
     setPhase({ kind: "loading" });
-    recommendTrails(toRequest(final, today), signedIn)
+    recommendTrails(toRequest(final, today, [], near.current), signedIn)
       .then((response) => {
         setPicks(response.results);
         setShown(response.results.map((r) => r.trail.id));
@@ -286,6 +293,32 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
 
   const answer = (value: string) => {
     if (!step || !context) return;
+    if (step.key === "where" && value === "near" && !near.current) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          near.current = { lat: Math.round(position.coords.latitude * 10) / 10, lon: Math.round(position.coords.longitude * 10) / 10 };
+          setPlaceNotice(null);
+          commit(step, "near");
+        },
+        () => {
+          setLocationDenied(true);
+          const home = provinceLabel(context.homeProvince);
+          if (home && context.homeProvince) {
+            setPlaceNotice(`I couldn't get your location. Using ${home} from your profile.`);
+            commit(step, context.homeProvince);
+          } else {
+            setPlaceNotice("I couldn't get your location. Pick a region instead.");
+          }
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+      );
+      return;
+    }
+    commit(step, value);
+  };
+
+  const commit = (step: Step, value: string) => {
+    if (!context) return;
     const next = { ...answers, [step.key]: value };
     setHistory((items) => [...items, { step, value }]);
     setAnswers(next);
@@ -319,7 +352,7 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
   const showMore = async () => {
     setMore("loading");
     try {
-      const response = await recommendTrails(toRequest(answers, today, shown), signedIn);
+      const response = await recommendTrails(toRequest(answers, today, shown, near.current), signedIn);
       if (response.results.length === 0) {
         setMore("none");
         return;
@@ -378,6 +411,7 @@ export default function GuidePlanner({ onClose, intro }: { onClose: () => void; 
               <YouSaid>{answerLabel(asked, value)}</YouSaid>
             </div>
           ))}
+          {placeNotice && <GuideSays>{placeNotice}</GuideSays>}
 
           {!context || (step && typing) ? <Typing /> : null}
           {context && step && !typing && <GuideSays>{step.question}</GuideSays>}

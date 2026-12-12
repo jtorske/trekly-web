@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import Dialog from "@/components/Dialog";
 import ui from "@/components/ui.module.css";
 import {
+  LOCATION_CHIP,
   MAX_MESSAGE_CHARS,
+  roundLocation,
   STARTER_PROMPTS,
   clearHistory,
   loadHistory,
@@ -105,6 +107,29 @@ export default function GuideChat({
   // Blocks a second send while one is in flight (state updates arrive a render late).
   const inFlight = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Rounded location for this panel only: never stored, never in sessionStorage.
+  const location = useRef<{ lat: number; lon: number } | null>(null);
+  const locationDenied = useRef(false);
+
+  const locate = () =>
+    new Promise<void>((resolve) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        locationDenied.current = true;
+        resolve();
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          location.current = roundLocation(pos.coords.latitude, pos.coords.longitude);
+          resolve();
+        },
+        () => {
+          locationDenied.current = true;
+          resolve();
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+      );
+    });
 
   useEffect(() => saveHistory(history), [history]);
 
@@ -123,7 +148,15 @@ export default function GuideChat({
     setError(null);
     setSending(true);
     try {
-      const reply = await sendChat({ messages: requestTurns(next), shown_trail_ids: shownTrailIds(next) });
+      if (message === LOCATION_CHIP && !location.current) await locate();
+      const previous = base[base.length - 1];
+      const reply = await sendChat({
+        messages: requestTurns(next),
+        shown_trail_ids: shownTrailIds(next),
+        location: location.current,
+        location_denied: locationDenied.current,
+        last_quick_replies: previous?.role === "assistant" ? (previous.quickReplies ?? []) : [],
+      });
       setRemaining(reply.remaining_today);
       if (reply.mode === "fallback_to_form") {
         onFallback(reply.text || undefined);
@@ -131,7 +164,7 @@ export default function GuideChat({
       }
       setHistory([
         ...next,
-        { role: "assistant", content: reply.text, cards: reply.cards, quickReplies: reply.quick_replies },
+        { role: "assistant", content: reply.text, note: reply.note ?? null, cards: reply.cards, quickReplies: reply.quick_replies },
       ]);
     } catch (caught) {
       // A network or server error: keep their message so they can retry.
@@ -222,6 +255,7 @@ export default function GuideChat({
               <div key={index} className={styles.pair}>
                 <GuideSays>
                   <LinkedText text={turn.content} />
+                  {turn.note && <span className={styles.cardMeta} style={{ display: "block" }}>{turn.note}</span>}
                 </GuideSays>
                 <Cards cards={turn.cards ?? []} returnTo={pathname} />
               </div>

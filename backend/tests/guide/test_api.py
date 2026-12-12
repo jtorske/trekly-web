@@ -80,7 +80,27 @@ def test_winter_snowshoe_avoid_defaults_on(client, world):
     assert all(any("https://avalanche.ca" in reason for reason in r["reasons"]) for r in body["results"])
 
 
+def test_guest_near_me_is_nearest_first(client, world):
+    """Signed out, "Use my location" near Calgary: trails within 150 km, nothing far away."""
+    from app.guide.place import Point, km_between
+
+    db, trails = world
+    body = client.post("/api/guide/recommend", json={"near": {"lat": 51.04, "lon": -114.07}}).json()
+    assert len(body["results"]) == 3
+    for r in body["results"]:
+        t = trails[r["trail"]["slug"]]
+        assert km_between(Point(51.0, -114.1), float(t.latitude), float(t.longitude)) <= 150
+
+
+def test_near_me_widens_and_says_so(client, world):
+    """Whitehorse: few trails close by, so it widens and the notes say how far."""
+    body = client.post("/api/guide/recommend", json={"near": {"lat": 60.72, "lon": -135.06}}).json()
+    assert body["results"]
+    assert any("km" in note for note in body["notes"]) or len(body["results"]) == 3
+
+
 @pytest.mark.parametrize("payload", [
+    {"near": {"lat": 95, "lon": 0}}, {"near": {"lat": 51}}, {"near": {"lat": 51, "lon": -114, "acc": 5}},
     {"difficulty": "extreme"}, {"province": "XX"}, {"regions": ["atlantis"]}, {"date": "tomorrow"},
     {"date": "2020-01-01"}, {"limit": 50}, {"surprise": True}, {"activity": "ski_touring"},
 ])

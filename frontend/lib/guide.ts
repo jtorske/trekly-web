@@ -43,7 +43,7 @@ export interface PlannerAnswers {
   activity?: GuideActivity;
   length?: GuideLength | "any";
   difficulty?: GuideDifficulty;
-  /** A province code or "anywhere". */
+  /** A province code, "near" (their location) or "anywhere". */
   where?: string;
   dog?: "yes" | "no";
   avalanche?: "avoid" | "allow";
@@ -56,6 +56,8 @@ export interface PlannerContext {
   /** "I usually hike with a dog" (Settings → Trekly Guide): Yes comes first. */
   dogByDefault?: boolean;
   today: Date;
+  /** The browser can share a location, and they haven't said no this time. */
+  canLocate?: boolean;
 }
 
 /** Provinces with enough trails to plan around, most trails first. */
@@ -71,6 +73,9 @@ const PROVINCE_NAMES: Record<string, string> = {
   AB: "Alberta", BC: "BC", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland", NS: "Nova Scotia",
   NT: "the NWT", NU: "Nunavut", ON: "Ontario", PE: "PEI", QC: "Québec", SK: "Saskatchewan", YT: "the Yukon",
 };
+
+/** "Alberta" for "AB" (null when unknown). */
+export const provinceLabel = (code: string | null | undefined) => (code ? (PROVINCE_NAMES[code] ?? null) : null);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const isoDate = (day: Date) => `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
@@ -157,7 +162,11 @@ export function nextStep(answers: PlannerAnswers, context: PlannerContext): Step
   if (!answers.where) {
     const home = context.homeProvince && PROVINCE_NAMES[context.homeProvince] ? context.homeProvince : null;
     const choices: Choice[] = [];
+    const near: Choice = { value: "near", label: "Use my location", hint: "Rounded, never stored" };
+    // Signed out (no home on file): location first.
+    if (context.canLocate && !home) choices.push(near);
     if (home) choices.push({ value: home, label: `Near home (${PROVINCE_NAMES[home]})` });
+    if (context.canLocate && home) choices.push(near);
     for (const choice of PROVINCE_CHOICES) if (choice.value !== home) choices.push(choice);
     choices.push({ value: "anywhere", label: "Anywhere" });
     return { key: "where", question: "Where would you like to go?", choices };
@@ -191,7 +200,12 @@ export function answerLabel(step: Step, value: string): string {
   return step.choices.find((choice) => choice.value === value)?.label ?? value;
 }
 
-export function toRequest(answers: PlannerAnswers, today: Date, excludeIds: string[] = []): RecommendRequest {
+export function toRequest(
+  answers: PlannerAnswers,
+  today: Date,
+  excludeIds: string[] = [],
+  near: { lat: number; lon: number } | null = null,
+): RecommendRequest {
   const day = whenDate(answers.when, today);
   const winter = isWinterDate(day);
   const snowSeason = winter || isShoulderDate(day);
@@ -199,7 +213,10 @@ export function toRequest(answers: PlannerAnswers, today: Date, excludeIds: stri
     date: answers.when === "this_weekend" || !answers.when ? "this_weekend" : isoDate(day),
     difficulty: answers.difficulty ?? "similar",
     length: !answers.length || answers.length === "any" ? null : answers.length,
-    province: !answers.where || answers.where === "anywhere" ? null : answers.where,
+    province: !answers.where || answers.where === "anywhere" || answers.where === "near" ? null : answers.where,
+    ...(answers.where === "near" && near
+      ? { near: { lat: Math.round(near.lat * 10) / 10, lon: Math.round(near.lon * 10) / 10 } }
+      : {}),
     dog: answers.dog === "yes",
     activity: winter ? (answers.activity ?? "winter_hike") : "hike",
     avoid_avalanche: snowSeason ? answers.avalanche !== "allow" : null,
@@ -212,7 +229,12 @@ export function toRequest(answers: PlannerAnswers, today: Date, excludeIds: stri
 /** A one-line summary of what was asked, for the results header. */
 export function summary(answers: PlannerAnswers, today: Date): string {
   const day = whenDate(answers.when, today).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
-  const where = !answers.where || answers.where === "anywhere" ? "anywhere" : (PROVINCE_NAMES[answers.where] ?? answers.where);
+  const where =
+    !answers.where || answers.where === "anywhere"
+      ? "anywhere"
+      : answers.where === "near"
+        ? "near you"
+        : (PROVINCE_NAMES[answers.where] ?? answers.where);
   return `${day} · ${where}`;
 }
 

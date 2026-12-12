@@ -89,3 +89,22 @@ test("scenery keys match the backend", () => {
   const keys = [...block.matchAll(/^\s+"(\w+)":/gm)].map((m) => m[1]);
   assert.deepEqual(SCENERY_OPTIONS.map((o) => o.value), keys);
 });
+
+test("where: Use my location comes first when signed out, after Near home when signed in", () => {
+  const base = { when: "this_weekend", length: "short", difficulty: "similar" } as PlannerAnswers;
+  const guest = nextStep(base, ctx({ canLocate: true }));
+  assert.equal(guest?.key, "where");
+  assert.equal(guest?.choices[0].value, "near");
+  const member = nextStep(base, ctx({ canLocate: true, homeProvince: "AB" }));
+  assert.deepEqual(member?.choices.slice(0, 2).map((c) => c.value), ["AB", "near"]);
+  // Denied (or no geolocation): no location option at all.
+  assert.ok(!nextStep(base, ctx({ canLocate: false }))?.choices.some((c) => c.value === "near"));
+});
+
+test("toRequest sends a rounded location only for 'near', never a province with it", () => {
+  const answers = { when: "this_weekend", where: "near" } as PlannerAnswers;
+  const request = toRequest(answers, SUMMER_TUESDAY, [], { lat: 51.04473, lon: -114.07185 });
+  assert.deepEqual(request.near, { lat: 51, lon: -114.1 });
+  assert.equal(request.province, null);
+  assert.equal(toRequest({ ...answers, where: "AB" }, SUMMER_TUESDAY, [], { lat: 51, lon: -114 }).near, undefined);
+});

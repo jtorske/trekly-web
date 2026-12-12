@@ -23,6 +23,8 @@ export interface RecommendRequest {
   exclude_ids?: string[];
   limit?: number;
   experience?: GuideExperience | null;
+  /** "Use my location", rounded to one decimal. */
+  near?: { lat: number; lon: number } | null;
 }
 
 export interface Recommendation {
