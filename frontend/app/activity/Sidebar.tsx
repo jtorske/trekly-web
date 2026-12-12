@@ -193,7 +193,7 @@ export function RecentlyEarned() {
       <h2 id="earned-title" className={styles.sideTitle}>
         Recently earned
       </h2>
-      <Link href={`/journal?section=${categorySlug(milestones, latest.category)}`} className={styles.recent}>
+      <Link href={`/journal?page=${categorySlug(milestones, latest.category)}`} className={styles.recent}>
         <MilestoneBadge icon={latest.icon} tier={latest.tier} className={styles.badgeLarge} />
         <span className={styles.pickedText}>
           <span className={styles.trendingName}>{latest.title}</span>

@@ -215,7 +215,7 @@ export function milestoneSpreads(data: Milestones): MilestoneSpread[] {
   return spreads;
 }
 
-/** The section (?section=) where a category's first page is. */
+/** The section (?page=) where a category's first page is. */
 export function categorySlug(data: Milestones, categoryId: string): string {
   const spread = milestoneSpreads(data).find((s) =>
     [s.left, s.right].some((page) => page.kind === "category" && page.category.id === categoryId && !page.continued),
@@ -297,7 +297,7 @@ export function viewerStanding(
   return { text: progress ? `You: ${progress.replace(" / ", " of ")}` : "You: not earned yet", secret: false };
 }
 
-/** The journal section (?section=) whose spread shows this milestone's medal. */
+/** The journal section (?page=) whose spread shows this milestone's medal. */
 export function milestoneSlug(data: Milestones, milestoneId: string): string {
   const spread = milestoneSpreads(data).find((s) =>
     [s.left, s.right].some((page) => page.kind === "category" && page.milestones.some((m) => m.id === milestoneId)),

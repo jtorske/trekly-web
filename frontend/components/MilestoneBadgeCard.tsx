@@ -46,7 +46,7 @@ export default function MilestoneBadgeCard({
   let footer: ReactNode = null;
   if (user && milestones) {
     const standing = mine ? null : viewerStanding(badge.id, milestones, shortDay, units);
-    const href = `/journal?section=${encodeURIComponent(milestoneSlug(milestones, badge.id))}`;
+    const href = `/journal?page=${encodeURIComponent(milestoneSlug(milestones, badge.id))}`;
     footer = (
       <>
         {standing && <span>{standing.text}</span>}

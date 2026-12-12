@@ -62,7 +62,7 @@ function announce(userId: string, data: Milestones, quiet: boolean) {
   const seen = readSeen(userId);
   for (const milestone of quiet ? [] : newlyEarned(data, seen)) {
     toast.success(`Milestone earned: ${milestone.title}`, {
-      link: { label: "See it", href: `/journal?section=${categorySlug(data, milestone.category)}` },
+      link: { label: "See it", href: `/journal?page=${categorySlug(data, milestone.category)}` },
     });
   }
   const earned = data.milestones.flatMap((m) => (m.earned && m.id ? [m.id] : []));

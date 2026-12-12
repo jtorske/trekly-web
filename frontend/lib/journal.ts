@@ -156,7 +156,7 @@ export function groupTrails(trails: TrailListItem[]): JournalGroup[] {
   return all.map(({ key, title, subtitle, colour, trails: groupTrails }) => ({ key, title, subtitle, colour, trails: groupTrails }));
 }
 
-/** "Banff National Park" → "banff-national-park", for ?section= in the URL. */
+/** "Banff National Park" → "banff-national-park", for ?page= in the URL. */
 export function slugify(title: string): string {
   return title
     .normalize("NFD")
@@ -272,7 +272,7 @@ export function summarizeJournal(catalogue: TrailListItem[], hikes: SummaryHike[
   };
 }
 
-/** The section a ?section= value names; unknown or missing means the contents. */
+/** The section a ?page= value names; unknown or missing means the contents. */
 export function sectionIndex(journal: Journal, slug: string | null): number {
   const index = slug ? journal.sections.findIndex((section) => section.slug === slug) : 0;
   return Math.max(index, 0);

@@ -2,7 +2,7 @@
 
 import VerifiedCheck from "@/components/VerifiedCheck";
 import { undatedLabel } from "@/lib/hikeDate";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import MilestoneBadge from "@/components/MilestoneBadge";
@@ -28,7 +28,8 @@ import type { UnitSystem } from "@/lib/units";
 import { useHikePhoto } from "@/lib/useHikePhoto";
 import { useRank } from "@/lib/useRank";
 import type { TrailListItem } from "@/lib/trailsApi";
-import type { View } from "./Book";
+import { PartContext, type View } from "./Book";
+import type { Part } from "@/lib/bookNav";
 import styles from "./journal.module.css";
 import MilestoneCard from "@/components/MilestoneCard";
 import { trailHref } from "@/lib/site";
@@ -431,7 +432,12 @@ function Medal({ ctx, milestone, index, active }: { ctx: PageContext; milestone:
                 <span className={styles.medalWaiting}>Needs more trail data</span>
               </>
             ) : (
-              progress && <span className={styles.medalProgress}> ({progress})</span>
+              progress && (
+                <>
+                  {" "}
+                  <span className={styles.medalProgress}>({progress})</span>
+                </>
+              )
             )}
             <span className={styles.srOnly}>{tier ? `, ${tier.toLowerCase()} tier` : ""}, not earned yet</span>
           </>
@@ -580,67 +586,57 @@ function Back() {
 
 /**
  * A phone's page. It shows the whole section if that fits; otherwise the
- * section's two desktop pages, one at a time, with a small link between
- * them. Fit is measured, so it holds at any screen height.
+ * section's two desktop pages, one at a time. Fit is measured, so it holds
+ * at any screen height. The book (PartContext) says which part to show and
+ * turns between the halves with its arrows and swipes.
  */
 function SinglePage({ all, first, second }: { all: ReactNode | null; first: ReactNode; second: ReactNode }) {
-  // Without an `all`, always one half at a time.
-  const whole = all === null ? 0 : "all";
-  const [part, setPart] = useState<"all" | 0 | 1>(whole);
+  const control = useContext(PartContext);
+  const [local, setLocal] = useState<Part>(control?.part ?? "all");
+  const part = control?.set ? control.part : local;
+  const setPart = control?.set ?? setLocal;
+  const fallback = control?.fallback ?? 0;
+  const hasAll = all !== null;
   const box = useRef<HTMLDivElement>(null);
-  const turned = useRef(false);
+  // After a resize, the half that was showing, should the whole no longer fit.
+  const resized = useRef<0 | 1 | null>(null);
 
   useLayoutEffect(() => {
+    if (part !== "all") return;
     const el = box.current;
     // Measured after layout and before paint, so the overflowing version never shows.
-    if (part === "all" && el && el.scrollHeight > el.clientHeight + 1) setPart(0);
-  }, [part]);
+    if (!hasAll || (el && el.scrollHeight > el.clientHeight + 1)) setPart(resized.current ?? fallback);
+    resized.current = null;
+  }, [part, hasAll, fallback, setPart]);
 
   // A new page size might fit the whole section after all (or no longer).
+  const partRef = useRef(part);
+  useEffect(() => {
+    partRef.current = part;
+  }, [part]);
   useEffect(() => {
     // The page's sheet, not the box: the box remounts on every turn, and a
-    // detached box shrinking to 0×0 would read as a resize and turn back.
+    // detached box shrinking to 0x0 would read as a resize.
     const el = box.current?.parentElement;
-    if (!el) return;
+    if (!el || !hasAll) return;
     let size = `${el.clientWidth}x${el.clientHeight}`;
     const observer = new ResizeObserver(() => {
       const next = `${el.clientWidth}x${el.clientHeight}`;
       if (next === size) return;
       size = next;
-      turned.current = false;
-      setPart(whole);
+      const current = partRef.current;
+      resized.current = current === "all" ? null : current;
+      setPart("all");
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [whole]);
+  }, [hasAll, setPart]);
 
-  // Keep focus on the link between the two pages as it moves.
-  useEffect(() => {
-    if (!turned.current || part === "all") return;
-    box.current?.parentElement?.querySelector<HTMLElement>("[data-page-turn]")?.focus({ preventScroll: true });
-  }, [part]);
-
-  const turn = (to: 0 | 1) => {
-    turned.current = true;
-    setPart(to);
-  };
-
+  const shown = part === "all" && hasAll ? all : part === 1 ? second : first;
   return (
-    <>
-      <div ref={box} className={styles.fit} key={part} data-part={part}>
-        {part === "all" ? all : part === 0 ? first : second}
-      </div>
-      {part === 0 && (
-        <button type="button" className={`${styles.pageTurn} ${styles.pageTurnNext}`} onClick={() => turn(1)} data-page-turn>
-          More <span aria-hidden="true">→</span>
-        </button>
-      )}
-      {part === 1 && (
-        <button type="button" className={`${styles.pageTurn} ${styles.pageTurnPrev}`} onClick={() => turn(0)} data-page-turn>
-          <span aria-hidden="true">←</span> Previous
-        </button>
-      )}
-    </>
+    <div ref={box} className={styles.fit} key={part} data-part={part}>
+      {shown}
+    </div>
   );
 }
 

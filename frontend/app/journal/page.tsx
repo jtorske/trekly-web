@@ -1,8 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import Dialog from "@/components/Dialog";
 import HikeLogDialog from "@/components/HikeLogDialog";
@@ -18,6 +17,8 @@ import { useMilestones } from "@/lib/useMilestones";
 import { useTrailCatalogue } from "@/lib/useTrailCatalogue";
 import { useProfile } from "@/lib/useProfile";
 import { useUnits } from "@/lib/useUnits";
+import { journalPageParam } from "@/lib/bookNav";
+import { setQueryParam, useQueryParam } from "@/lib/useQueryParam";
 import Book from "./Book";
 import { useHikePhoto } from "@/lib/useHikePhoto";
 import VerifiedCheck, { VERIFIED_LABEL } from "@/components/VerifiedCheck";
@@ -130,8 +131,8 @@ function Journal() {
   const { status, user } = useAuth();
   const { profile } = useProfile();
   const hikeLogs = useHikeLogs();
-  const router = useRouter();
-  const params = useSearchParams();
+  const pageParam = useQueryParam("page");
+  const sectionParam = useQueryParam("section");
   const signedIn = status === "signedIn";
   const guest = status !== "signedIn" && status !== "loading";
   const { catalogue, failed } = useTrailCatalogue(signedIn);
@@ -152,9 +153,13 @@ function Journal() {
     [profile?.home_province, favourites],
   );
   const { stamped, mark } = useStamped(user?.id ?? null);
-  // Whether the current section was opened from the contents in this visit,
-  // so "Back to contents" can step back through history instead of adding to it.
-  const [fromContents, setFromContents] = useState(false);
+
+  // Links from before the page turns say ?section=…; keep them working, as ?page=….
+  useEffect(() => {
+    if (!sectionParam) return;
+    if (!pageParam) setQueryParam("page", sectionParam, { replace: true });
+    setQueryParam("section", null, { replace: true });
+  }, [sectionParam, pageParam]);
 
   const [units] = useUnits();
   const { milestones } = useMilestones();
@@ -163,22 +168,13 @@ function Journal() {
     [catalogue, hikeLogs.logs, milestones],
   );
   const ready = journal && signedIn && !hikeLogs.loading && stamped;
-  const at = journal ? sectionIndex(journal, params.get("section")) : 0;
+  const at = journal ? sectionIndex(journal, journalPageParam(pageParam, sectionParam)) : 0;
 
-  const openSection = useCallback(
-    (slug: string | null) => {
-      if (slug) {
-        setFromContents(true);
-        router.push(`/journal?section=${encodeURIComponent(slug)}`, { scroll: false });
-      } else if (fromContents) {
-        setFromContents(false);
-        router.back();
-      } else {
-        router.replace("/journal", { scroll: false });
-      }
-    },
-    [router, fromContents],
-  );
+  // Every turn is a history entry, so Back and Forward turn the pages and a spread can be shared.
+  const openSection = useCallback((slug: string | null) => setQueryParam("page", slug), []);
+  const sections = journal?.sections;
+  const turnTo = useCallback((index: number) => sections && openSection(sections[index]?.slug ?? null), [sections, openSection]);
+  const sectionName = useCallback((index: number) => sections?.[index]?.title ?? "", [sections]);
 
   const owner = profile?.display_name ?? user?.email?.split("@")[0] ?? null;
   const ctx: PageContext | null = journal
@@ -217,9 +213,15 @@ function Journal() {
       <Book
         count={ctx.journal.sections.length}
         at={at}
+        onNavigate={turnTo}
         render={(index, view, active) => renderJournalPage(ctx, index, view, active)}
-        name={(index) => ctx.journal.sections[index].title}
+        name={sectionName}
         label={`${owner ?? "Your"} Trail Journal`}
+        actions={
+          <button type="button" className={ui.secondary} onClick={() => setAddingPast(true)}>
+            Add past hikes
+          </button>
+        }
       />
     );
   }
@@ -231,13 +233,6 @@ function Journal() {
         <p className={`${ui.error} ${styles.notice}`} role="alert">
           {hikeLogs.error}
         </p>
-      )}
-      {ready && ctx && (
-        <div className={styles.toolbar}>
-          <button type="button" className={ui.secondary} onClick={() => setAddingPast(true)}>
-            Add past hikes
-          </button>
-        </div>
       )}
       {body}
 
@@ -268,10 +263,5 @@ function Journal() {
 }
 
 export default function JournalPage() {
-  // useSearchParams needs a Suspense boundary for the static build.
-  return (
-    <Suspense fallback={<main className={styles.page} />}>
-      <Journal />
-    </Suspense>
-  );
+  return <Journal />;
 }

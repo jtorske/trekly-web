@@ -69,6 +69,10 @@
 /* ------------------------------------------------------------- the book */
 
 .bookArea {
+  /* Room under the book for its arrows and page count, kept even mid-turn. */
+  --nav-room: 3.25rem;
+  /* And above it for "Add past hikes", at the book's top-right corner. */
+  --actions-room: 3.25rem;
   display: grid;
   flex: 1 1 0;
   min-height: 0;
@@ -79,16 +83,20 @@
 /* Two pages of ratio 0.7 side by side, as large as the space allows. */
 .stage {
   position: relative;
-  width: min(100cqw, 76rem, 100cqh * 1.4);
+  width: min(100cqw, 76rem, (100cqh - var(--nav-room) - var(--actions-room)) * 1.4);
   aspect-ratio: 1.4;
+  margin-top: var(--actions-room);
+  margin-bottom: var(--nav-room);
   user-select: none;
+  /* Sideways swipes turn the page (Book.tsx), not the browser's history. */
+  touch-action: pan-y;
 }
 
 /* A phone's one page: full width, and taller than a desktop page so more fits. */
 .single {
-  --page-w: min(100cqw, 30rem, 100cqh * 0.75);
+  --page-w: min(100cqw, 30rem, (100cqh - var(--nav-room) - var(--actions-room)) * 0.75);
   width: var(--page-w);
-  height: min(100cqh, var(--page-w) / 0.5);
+  height: min(100cqh - var(--nav-room) - var(--actions-room), var(--page-w) / 0.5);
   aspect-ratio: auto;
 }
 
@@ -103,14 +111,16 @@
   container-type: inline-size;
 }
 
+/* The same box as the book, so nothing jumps when it arrives. */
 .bookSkeleton {
-  width: min(100cqw, 76rem, 100cqh * 1.4);
+  width: min(100cqw, 76rem, (100cqh - var(--nav-room) - var(--actions-room)) * 1.4);
   aspect-ratio: 1.4;
+  margin: var(--actions-room) 0 var(--nav-room);
 }
 
 @media (max-width: 859px) {
   .bookSkeleton {
-    width: min(100cqw, 30rem, 100cqh * 0.75);
+    width: min(100cqw, 30rem, (100cqh - var(--nav-room) - var(--actions-room)) * 0.75);
     aspect-ratio: 0.6;
   }
 }
@@ -126,7 +136,7 @@
 }
 
 .pages[data-fade] .sheet {
-  animation: fade 260ms ease both;
+  animation: fade 180ms ease both;
 }
 
 @keyframes fade {
@@ -167,6 +177,10 @@
   background-size: 180px 180px;
   box-shadow: var(--journal-shadow);
   color: var(--journal-ink);
+}
+
+.sheet:focus {
+  outline: none;
 }
 
 .sheet::before {
@@ -235,37 +249,42 @@
   pointer-events: none;
   background: linear-gradient(to right, rgb(0 0 0 / 0.28), transparent 60%);
   opacity: 0;
-  animation: shade 820ms ease-in-out both;
+  animation: shade 520ms ease-in-out both;
 }
 
 .back::after {
   background: linear-gradient(to left, rgb(0 0 0 / 0.28), transparent 60%);
 }
 
+/* ~500 ms. The leaf lifts from its outer corner first (a slight tilt and
+   skew), stands up, then lays flat on the other side. */
 .turnForward {
-  animation: turnForward 820ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  animation: turnForward 520ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
 }
 
 .turnBack {
-  animation: turnBack 820ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  animation: turnBack 520ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
 }
 
 .turnForwardSingle {
-  animation: turnForward 560ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  animation: turnForward 480ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
 }
 
 .turnBackSingle {
-  animation: turnBack 560ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  animation: turnBack 480ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
 }
 
 .turnForwardSingle .face::after,
 .turnBackSingle .face::after {
-  animation-duration: 560ms;
+  animation-duration: 480ms;
 }
 
 @keyframes turnForward {
   from {
     transform: rotateY(0deg);
+  }
+  18% {
+    transform: rotateY(-22deg) rotateX(4deg) skewY(-2.5deg);
   }
   50% {
     transform: rotateY(-90deg) translateZ(18px) scaleY(1.015);
@@ -282,9 +301,260 @@
   50% {
     transform: rotateY(-90deg) translateZ(18px) scaleY(1.015);
   }
+  82% {
+    transform: rotateY(-158deg) rotateX(4deg) skewY(2.5deg);
+  }
   to {
     transform: rotateY(0deg);
   }
+}
+
+/* The turning leaf's shadow on the page beneath it: darkest at the leaf's
+   edge, it follows that edge across the right page as the leaf lifts, then
+   across the left as it lands (mirrored when turning back). */
+.cast {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: cast 520ms ease-in-out both;
+}
+
+.cast::before,
+.cast::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  animation-duration: 260ms;
+  animation-fill-mode: both;
+}
+
+/* Over the left page, dark at its right side. */
+.cast::before {
+  left: 0;
+  background: linear-gradient(to left, transparent, rgb(30 24 10 / 0.2) 6%, transparent 42%);
+}
+
+/* Over the right page, dark at its left side. */
+.cast::after {
+  left: 50%;
+  background: linear-gradient(to right, transparent, rgb(30 24 10 / 0.2) 6%, transparent 42%);
+}
+
+.castForward::after {
+  animation-name: castRightIn;
+  animation-timing-function: ease-in;
+}
+
+.castForward::before {
+  animation-name: castLeftOut;
+  animation-delay: 260ms;
+  animation-timing-function: ease-out;
+}
+
+.castBack::before {
+  animation-name: castLeftIn;
+  animation-timing-function: ease-in;
+}
+
+.castBack::after {
+  animation-name: castRightOut;
+  animation-delay: 260ms;
+  animation-timing-function: ease-out;
+}
+
+/* A phone's leaf is hinged on the page's left edge, so its edge crosses the whole page. */
+.castSingle {
+  animation-duration: 480ms;
+}
+
+.castSingle::before {
+  display: none;
+}
+
+.castSingle::after {
+  left: 0;
+  width: 100%;
+  animation-duration: 240ms;
+}
+
+.castSingle.castBack::after {
+  animation-delay: 240ms;
+}
+
+@keyframes cast {
+  from,
+  to {
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@keyframes castRightIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes castRightOut {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes castLeftIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes castLeftOut {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* The outer page edges: click to turn. A curl at the corner hints at it. */
+.edge {
+  position: absolute;
+  top: 18%;
+  bottom: 0;
+  z-index: 3;
+  width: 3.5%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.single .edge {
+  width: 7%;
+}
+
+.edgePrev {
+  left: 0;
+}
+
+.edgeNext {
+  right: 0;
+}
+
+.edge::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  box-shadow: 0 0 6px rgb(40 30 10 / 0.25);
+  transition:
+    width 180ms ease,
+    height 180ms ease,
+    opacity 180ms ease;
+}
+
+.edgeNext::after {
+  right: 0;
+  border-radius: 8px 0 6px 0;
+  background: linear-gradient(to top left, transparent 49%, #e4d8b2 50%, var(--journal-paper) 75%);
+}
+
+.edgePrev::after {
+  left: 0;
+  border-radius: 0 8px 0 6px;
+  background: linear-gradient(to top right, transparent 49%, #e4d8b2 50%, var(--journal-paper) 75%);
+}
+
+@media (hover: hover) {
+  .edge:hover::after {
+    width: 2.75rem;
+    height: 2.75rem;
+    opacity: 1;
+  }
+}
+
+/* Above the book's top-right corner, so it lines up with the book and never leaves the screen. */
+.bookActions {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  height: var(--actions-room);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Under the book: previous at its bottom-left corner, next at its bottom-right, the page count between. */
+.bookNav {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  height: var(--nav-room);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.turnButton {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--journal-desk-ink) 22%, transparent);
+  border-radius: 9999px;
+  background: var(--journal-paper);
+  color: var(--summer-ink);
+  box-shadow: 0 1px 2px rgb(40 54 24 / 0.15);
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.turnButton svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.turnButton:hover:not(:disabled) {
+  border-color: var(--color-rust);
+  transform: translateY(-1px);
+}
+
+.turnButton:disabled {
+  cursor: default;
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.pageCount {
+  margin: 0;
+  color: var(--journal-desk-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 @keyframes shade {
@@ -448,16 +718,6 @@
   overflow: hidden;
 }
 
-.fit[data-part="0"],
-.fit[data-part="1"] {
-  animation: fade 220ms ease both;
-}
-
-/* Room at the foot of a split page for the link to its other half. */
-.fit[data-part="0"] > *,
-.fit[data-part="1"] > * {
-  padding-bottom: calc(5cqw + 2.5rem);
-}
 
 /* Top-left of the opening page, like a ribbon marker. */
 .toContents {
@@ -486,34 +746,6 @@
 .toContents:hover {
   border-color: color-mix(in srgb, var(--journal-accent) 45%, transparent);
   color: var(--journal-accent);
-}
-
-/* Between a phone's two pages of one section. */
-.pageTurn {
-  position: absolute;
-  bottom: 2cqw;
-  z-index: 1;
-  display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  gap: 0.35em;
-  padding: 0 0.6rem;
-  color: var(--journal-accent);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.pageTurn:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.pageTurnNext {
-  right: 5cqw;
-}
-
-.pageTurnPrev {
-  left: 5cqw;
 }
 
 .pageTitle {
@@ -1053,6 +1285,8 @@
 }
 
 .medalProgress {
+  /* "(2 / 5)" stays on one line. */
+  white-space: nowrap;
   color: var(--journal-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -1198,11 +1432,4 @@
   font-size: 0.85rem;
 }
 
-/* "Add past hikes", above the book. */
-.toolbar {
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
-  width: min(100%, 76rem);
-  margin: 0 auto 0.5rem;
-}
+
