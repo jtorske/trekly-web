@@ -235,3 +235,48 @@ def test_delete_account_requires_confirmation_and_removes_only_own_data(client, 
     assert len(client.get("/api/me/gear", headers=headers(bob)).json()["items"]) == 1
     assert len(client.get("/api/me/saved-trails", headers=headers(bob)).json()) == 1
     assert client.get("/api/gear/products").json()["total"] == 4
+
+
+@pytest.fixture
+def outbox():
+    from app.main import app
+    from app.notify import get_account_email_sender
+    from tests.moderation_fakes import Outbox
+
+    box = Outbox()
+    app.dependency_overrides[get_account_email_sender] = lambda: box
+    yield box
+    app.dependency_overrides.pop(get_account_email_sender, None)
+
+
+def test_deleting_the_account_emails_the_address_it_had(client, headers, alice, outbox):
+    client.patch("/api/me/profile", json={"display_name": "Hiker"}, headers=headers(alice, "alice@example.com"))
+    gone = client.request("DELETE", "/api/me", json={"confirm": "delete my account"},
+                          headers=headers(alice, "alice@example.com"))
+    assert gone.status_code == 204
+
+    [email] = outbox.sent
+    assert email.to == "alice@example.com"
+    assert email.subject == "Your Trekly account is deleted"
+    for body in (email.text, email.html):
+        assert "alice@example.com" in body
+        assert "trail journal" in body and "campground alerts" in body
+        assert "can't be undone" in body or "can&#x27;t be undone" in body
+        assert "treklyusersupport@gmail.com" in body
+    assert "Privacy Policy" in email.html and "/privacy" in email.text
+
+
+def test_no_email_when_the_deletion_is_refused(client, headers, alice, outbox):
+    wrong = client.request("DELETE", "/api/me", json={"confirm": "yes"}, headers=headers(alice, "alice@example.com"))
+    assert wrong.status_code == 422
+    assert outbox.sent == []
+
+
+def test_a_failed_send_never_fails_the_deletion(client, headers, alice, outbox, caplog):
+    outbox.fail = True
+    gone = client.request("DELETE", "/api/me", json={"confirm": "delete my account"},
+                          headers=headers(alice, "alice@example.com"))
+    assert gone.status_code == 204
+    assert "account deleted email failed (RuntimeError)" in caplog.text
+    assert "alice@example.com" not in caplog.text
+

@@ -480,7 +480,8 @@ def test_users_cannot_see_or_touch_each_others_alerts(client, world, fetch, user
 
 def make_alert(db, world, site="evelyn", start=START, nights=2, party=2, **overrides):
     values = {"status": "active", **overrides}
-    alert = AvailabilityAlert(user_id=uuid.uuid4(), email="hiker@example.com", site_id=world[site],
+    values.setdefault("user_id", uuid.uuid4())
+    alert = AvailabilityAlert(email="hiker@example.com", site_id=world[site],
                               trail_id=world["trail"], start_date=start, nights=nights, party_size=party,
                               **values)
     db.add(alert)
@@ -840,3 +841,18 @@ def test_resend_needs_its_settings(monkeypatch):
     monkeypatch.delenv("RESEND_API_KEY")
     with pytest.raises(RuntimeError):
         get_email_sender().send(Email(to="a@b.c", subject="s", text="t"))
+
+
+def test_deleting_the_account_removes_its_alerts(client, session_factory, world, user):
+    user_id, headers = user
+    other = uuid.uuid4()
+    db = session_factory()
+    mine = make_alert(db, world, user_id=user_id)
+    theirs = make_alert(db, world, user_id=other)
+    db.close()
+
+    assert client.request("DELETE", "/api/me", json={"confirm": "delete my account"}, headers=headers).status_code == 204
+    db = session_factory()
+    assert db.get(AvailabilityAlert, mine) is None
+    assert db.get(AvailabilityAlert, theirs) is not None
+    db.close()

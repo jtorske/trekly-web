@@ -4,25 +4,29 @@ Identity always comes from the verified access token. Saved trails are
 bookmarks — they are not trips, packing lists or completed hikes.
 """
 
+import logging
 import re
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.account_emails import account_deleted_email
 from app.admin_access import is_admin
 from app import follows
 from app.auth import CurrentUser, get_current_user
 from app.database import get_db
+from app.notify import EmailSender, get_account_email_sender
 from app.models.comment import ActivityComment
 from app.models.guide_chat import GuideChatUsage
 from app.models.guide_plan import GuidePlan, GuidePlanStep
 from app.models.account import Profile, SavedTrail
+from app.models.availability import AvailabilityAlert
 from app.models.hike_log import HikeLog
 from app.models.nudge import NudgeDismissal
 from app.models.preferences import ProfilePreferences
@@ -339,8 +343,10 @@ def unsave_trail(
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(
     payload: DeleteAccountIn,
+    background: BackgroundTasks,
     user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
+    sender: EmailSender = Depends(get_account_email_sender),
 ):
     """Permanently delete the account and everything it owns.
 
@@ -349,6 +355,10 @@ def delete_account(
     through the Storage API beforehand (Storage files can't be deleted from
     SQL without orphaning the underlying objects). Shared catalogue data is
     never touched.
+
+    Once it has committed, the "account deleted" email goes to the address
+    the account had, read before the auth user is removed. A failed send is
+    logged and never undoes or fails the deletion.
     """
     if payload.confirm.strip().lower() != DELETE_CONFIRMATION:
         raise HTTPException(
@@ -385,8 +395,26 @@ def delete_account(
     db.execute(delete(VisitStreak).where(VisitStreak.user_id == user.id))
     db.execute(delete(NudgeDismissal).where(NudgeDismissal.user_id == user.id))
     db.execute(delete(ProfilePreferences).where(ProfilePreferences.user_id == user.id))
+    # Alerts cascade with auth.users on Postgres; not every database has that key.
+    db.execute(delete(AvailabilityAlert).where(AvailabilityAlert.user_id == user.id))
     db.execute(delete(Profile).where(Profile.id == user.id))
+    address = user.email
     if _is_postgres(db):
+        # The account's current address (the token's can be from before an email change).
+        address = db.scalar(text("select email from auth.users where id = :id"), {"id": user.id}) or address
         db.execute(text("delete from auth.users where id = :id"), {"id": user.id})
     db.commit()
+    if address:
+        background.add_task(_send_deleted_email, sender, address)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+logger = logging.getLogger(__name__)
+
+
+def _send_deleted_email(sender: EmailSender, address: str) -> None:
+    try:
+        sender.send(account_deleted_email(address))
+    except Exception as error:  # noqa: BLE001  (runs after the response; the account is already gone)
+        # The type only: a provider's error text can repeat the address.
+        logger.warning("account deleted email failed (%s)", type(error).__name__)
