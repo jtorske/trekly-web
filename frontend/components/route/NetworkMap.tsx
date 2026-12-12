@@ -16,8 +16,8 @@ const STYLE_URLS: Record<SeasonMode, string> = {
 /** See ExploreMap: the bundler moves MapLibre's worker, so point it at the emitted file. */
 const WORKER_URL = new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href;
 
-/** Room for the legend (top left) and the note (bottom). */
-const FIT_PADDING = { top: 40, right: 50, bottom: 110, left: 50 };
+/** Room for the legend (top left), the note (bottom) and the lodge label (right of its marker). */
+const FIT_PADDING = { top: 40, right: 110, bottom: 110, left: 40 };
 
 const CASING: Record<SeasonMode, string> = { summer: "#fefae0", winter: "#e2e9f3" };
 const LABEL: Record<SeasonMode, { text: string; halo: string }> = {
