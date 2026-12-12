@@ -101,7 +101,7 @@ def _formats(made):
 
 def test_renditions_cover_every_hero_width_in_avif_and_webp_plus_portrait_crops():
     made = hero.make_renditions(jpeg(width=4000, height=2667))
-    assert [r.width for r in made.landscape] == [640, 1080, 1600, 2400, 3200]
+    assert [r.width for r in made.landscape] == [1280, 1920, 2560, 3200, 3840]
     assert [(r.width, r.height) for r in made.portrait] == [(1080, 1920), (1440, 2560)]
     assert (made.width, made.height) == (4000, 2667)
     assert _formats(made) == ({"WEBP", "AVIF"} if hero.avif_supported() else {"WEBP"})
@@ -116,20 +116,35 @@ def test_avif_is_available_on_this_pillow():
 
 
 def test_a_smaller_photo_gets_its_own_width_and_no_upscaled_files():
+    made = hero.make_renditions(jpeg(width=2400, height=1600), min_width=hero.MIN_WIDTH)
+    assert [r.width for r in made.landscape] == [1280, 1920, 2400]
+    # Within 10% of a listed width: that width is enough.
     made = hero.make_renditions(jpeg(width=2000, height=1333), min_width=hero.MIN_WIDTH)
-    assert [r.width for r in made.landscape] == [640, 1080, 1600, 2000]
+    assert [r.width for r in made.landscape] == [1280, 1920]
     # A 2000 x 1333 photo's 9:16 crop is 750 px wide: one crop at its own size.
     assert [(r.width, r.height) for r in made.portrait] == [(750, 1333)]
 
 
+def test_landscape_files_start_high_and_portraits_keep_their_settings():
+    # Big screens get AVIF q70 / WebP q82 first; only the budget steps them down.
+    assert hero.AVIF_QUALITIES[0] == 70 and hero.WEBP_QUALITIES[0] == 82
+    assert hero.AVIF_QUALITIES[-1] >= 58 and hero.WEBP_QUALITIES[-1] >= 78
+    assert hero.PORTRAIT_AVIF_QUALITIES == (50, 46, 42, 38)
+    assert hero.PORTRAIT_WEBP_QUALITIES == (80, 75, 70, 65)
+    assert hero.LANDSCAPE_BUDGETS[3840] == 900 * hero.KB
+
+
 def test_detailed_photos_step_down_to_their_byte_budget_but_not_below_the_floor():
-    made = hero.make_renditions(_detailed(3200, 2134))
+    detailed = _detailed(3200, 2134)  # random grain: make it once
+    made = hero.make_renditions(detailed)
     for r in made.landscape:
         budget = hero.LANDSCAPE_BUDGETS.get(r.width)
         if budget and hero.avif_supported():
-            floor = hero._avif(_resized(Image.open(io.BytesIO(_detailed(3200, 2134))).convert("RGB"), r.width),
+            floor = hero._avif(_resized(Image.open(io.BytesIO(detailed)).convert("RGB"), r.width),
                                hero.AVIF_QUALITIES[-1])
             assert len(r.avif) <= max(budget, len(floor))
+    for r in made.landscape + made.portrait:
+        assert len(r.webp) <= hero.MAX_FILE_BYTES and (r.avif is None or len(r.avif) <= hero.MAX_FILE_BYTES)
 
 
 @pytest.mark.parametrize("size,focal,box,inside", [
@@ -159,8 +174,8 @@ def test_manifest_and_legacy_paths_name_every_file():
     manifest = hero.manifest(stem, made)
     files = hero.rendition_files(stem, made.landscape + made.portrait)
     assert sorted(hero.manifest_paths(manifest)) == sorted(path for path, _, _ in files)
-    assert hero.legacy_paths(stem, made) == (f"landing/{stem}-l1600.webp", f"landing/{stem}-l1080.webp",
-                                             f"landing/{stem}-l640.webp")
+    assert hero.legacy_paths(stem, made) == (f"landing/{stem}-l1920.webp", f"landing/{stem}-l1280.webp",
+                                             f"landing/{stem}-l1280.webp")
     assert manifest["portrait"][0]["webp"] == f"landing/{stem}-p1080x1920.webp"
 
 
@@ -320,16 +335,16 @@ def test_adding_a_queue_photo_stores_its_original_and_renditions_inactive_and_au
     assert body["active"] is False and body["alt"] == "" and body["author"] == "Natulive Canada"
     assert body["license"] == "CC BY-SA 4.0" and body["source"] == "commons"
     files = setup["storage"].files
-    # The fetcher returns 2400 x 1600: landscape 640-2400 and one crop at its own 900 x 1600.
+    # The fetcher returns 2400 x 1600: landscape 1280-2400 and one crop at its own 900 x 1600.
     names = sorted(p.split("-", 5)[5] for p in files)
-    assert names == sorted(f"{n}.{ext}" for n in ("l640", "l1080", "l1600", "l2400", "p900x1600")
+    assert names == sorted(f"{n}.{ext}" for n in ("l1280", "l1920", "l2400", "p900x1600")
                            for ext in ("webp", "avif"))
     assert {setup["storage"].types[p] for p in files} == {"image/webp", "image/avif"}
     (original,) = setup["originals"].files
     assert original.endswith(".jpg") and setup["originals"].types[original] == "image/jpeg"
-    assert body["url"].endswith("-l1600.webp") and body["small_url"].endswith("-l640.webp")
+    assert body["url"].endswith("-l1920.webp") and body["small_url"].endswith("-l1280.webp")
     sources = body["sources"]
-    assert [r["w"] for r in sources["landscape"]] == [640, 1080, 1600, 2400]
+    assert [r["w"] for r in sources["landscape"]] == [1280, 1920, 2400]
     assert sources["landscape"][0]["avif"].startswith("https://test-project.supabase.co/storage/v1/object/public/")
     assert (sources["portrait_x"], sources["portrait_y"]) == (50.0, 50.0)
     (action, details), = audit_actions(session_factory)
@@ -609,7 +624,7 @@ def test_huge_jpegs_decode_at_half_scale_and_huge_pngs_are_refused():
     big = io.BytesIO()
     Image.new("RGB", (8000, 5333), (90, 130, 160)).save(big, "JPEG")
     made = hero.make_renditions(big.getvalue())
-    assert (made.width, made.height) == (4000, 2667)  # still covers 3200 px and the 1440 x 2560 crop
+    assert (made.width, made.height) == (4000, 2667)  # still covers 3840 px and the 1440 x 2560 crop
     assert [r.width for r in made.portrait] == [1080, 1440]
     png = io.BytesIO()
     Image.new("RGB", (7000, 4667), (90, 130, 160)).save(png, "PNG")

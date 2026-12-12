@@ -1,4 +1,5 @@
-"""Remake landing hero photos made before the AVIF renditions (migration d1f7b3a9c5e2).
+"""Remake landing hero photos: rows made before the AVIF renditions (migration
+d1f7b3a9c5e2), or, with --force, every row after the rendition settings change.
 
 Each row without renditions gets its full-size original again and the whole
 set made from it (app/landing_hero.py): AVIF + WebP at 640-3200 px, portrait
@@ -11,12 +12,17 @@ Where originals come from:
 - 'commons': the file page in source_url, read through the Commons API;
 - 'openverse': the candidate id in the row's landing_hero_add audit entry;
 - 'owner' / 'external' (uploads): there's no source to fetch; listed as
-  "re-upload" and left as they are.
+  "re-upload" and left as they are, unless --original ID=FILE gives the
+  full-size file (downloaded from the photo's source page by hand).
+
+With --landscape-only, a row that already has portrait crops keeps them
+(files and focal point as they are); only the landscape files are remade.
 
     python scripts/landing_hero_renditions.py              # dry run: what would change
     python scripts/landing_hero_renditions.py --apply      # fetch, upload, update, delete old files
     python scripts/landing_hero_renditions.py --apply --id <uuid> --force   # one row, even if done
     python scripts/landing_hero_renditions.py --apply --keep-old old.json   # keep the old files, listed in old.json
+    python scripts/landing_hero_renditions.py --force --landscape-only --original <uuid>=photo.jpg   # dry run, all rows
     python scripts/landing_hero_renditions.py --delete-old old.json         # delete them once the new ones are verified
 
 Uses DATABASE_URL, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY from the
@@ -25,6 +31,7 @@ backend/.env.hosted for that one command, with the owner's approval.
 """
 
 import argparse
+import dataclasses
 import json
 import sys
 import time
@@ -74,7 +81,19 @@ def openverse_candidate(db, row: LandingHeroImage) -> dict | None:
     return None
 
 
-def plan(db, row: LandingHeroImage) -> tuple[str, dict | None]:
+def file_candidate(path: Path) -> dict:
+    """A full-size original given on the command line, as a candidate."""
+    from PIL import Image
+    with Image.open(path) as probe:
+        width, height = probe.size
+        if (probe.getexif() or {}).get(274) in (5, 6, 7, 8):
+            width, height = height, width
+    return {"file": str(path), "image_url": str(path), "width": width, "height": height}
+
+
+def plan(db, row: LandingHeroImage, files: dict | None = None) -> tuple[str, dict | None]:
+    if files and str(row.id) in files:
+        return "remake from the given original", file_candidate(files[str(row.id)])
     if row.source == "commons":
         found = commons_candidate(row.source_url)
         return ("remake from Commons" if found else "Commons file not found, skip"), found
@@ -88,25 +107,48 @@ def old_files(row: LandingHeroImage) -> list[str]:
     return sorted({row.full_path, row.medium_path, row.small_path, *hero.manifest_paths(row.renditions)})
 
 
-def planned_files(width: int, height: int) -> list[str]:
+def kept_portrait(row: LandingHeroImage, landscape_only: bool) -> dict | None:
+    """The row's portrait entries to keep (--landscape-only), if it has any."""
+    if not landscape_only or not (row.renditions or {}).get("portrait"):
+        return None
+    return {"portrait": row.renditions["portrait"], "portrait_position": row.renditions.get("portrait_position")}
+
+
+def replaced_files(row: LandingHeroImage, keep: dict | None) -> list[str]:
+    """The row's files the remake replaces (all of them, less kept portraits)."""
+    kept = set(hero.manifest_paths({"portrait": keep["portrait"]})) if keep else set()
+    return [f for f in old_files(row) if f not in kept]
+
+
+def planned_files(width: int, height: int, portraits: bool = True) -> list[str]:
     """The file names a remake will create (the uuid is new: shown as <new>)."""
     if width * height > hero.MAX_DECODED_PIXELS:  # a JPEG this big decodes at half size
         width, height = width // 2, height // 2
     widths = hero.landscape_widths(width)
     (left, _, right, _), _ = hero.portrait_crop(width, height, 50, 50)
     crop_w = right - left
-    names = [f"l{w}" for w in widths] + [f"p{w}x{h}" for w, h in hero.PORTRAIT_SIZES if crop_w >= w * 0.9]
+    names = [f"l{w}" for w in widths]
+    if portraits:
+        names += [f"p{w}x{h}" for w, h in hero.PORTRAIT_SIZES if crop_w >= w * 0.9]
     return [f"landing/<new>-{n}.{ext}" for n in names for ext in ("avif", "webp")]
 
 
-def remake(db, row: LandingHeroImage, candidate: dict, storage, originals, keep_old: list | None) -> str:
-    original, made = hero.fetch_original(candidate, fetch_image, row.focal_x, row.focal_y)
+def remake(db, row: LandingHeroImage, candidate: dict, storage, originals, keep_old: list | None,
+           landscape_only: bool = False) -> str:
+    if candidate.get("file"):
+        original = Path(candidate["file"]).read_bytes()
+        made = hero.make_renditions(original, hero.MIN_WIDTH, row.focal_x, row.focal_y)
+    else:
+        original, made = hero.fetch_original(candidate, fetch_image, row.focal_x, row.focal_y)
+    keep = kept_portrait(row, landscape_only)
+    if keep:
+        made = dataclasses.replace(made, portrait=())
     stem = hero.new_stem()
     new_paths, original_path = upload_photo_files(storage, originals, stem, original, made)
-    old_paths = old_files(row)
+    old_paths = replaced_files(row, keep)
     old_original = row.original_path
     row.full_path, row.medium_path, row.small_path = hero.legacy_paths(stem, made)
-    row.renditions = hero.manifest(stem, made)
+    row.renditions = {**hero.manifest(stem, made), **keep} if keep else hero.manifest(stem, made)
     row.original_path = original_path
     row.width, row.height = made.width, made.height
     try:
@@ -140,7 +182,11 @@ def main() -> int:
     parser.add_argument("--force", action="store_true", help="also rows that already have renditions")
     parser.add_argument("--keep-old", metavar="JSON", help="don't delete the old files; list them in this file")
     parser.add_argument("--delete-old", metavar="JSON", help="delete the old files a --keep-old run listed, and exit")
+    parser.add_argument("--landscape-only", action="store_true", help="keep rows' portrait crops as they are")
+    parser.add_argument("--original", action="append", default=[], metavar="ID=FILE",
+                        help="the full-size original for an uploaded row")
     args = parser.parse_args()
+    files = dict(item.split("=", 1) for item in args.original)
 
     if args.delete_old:
         storage, originals = storage_from_env(), storage_from_env(hero.ORIGINALS_BUCKET)
@@ -175,17 +221,20 @@ def main() -> int:
         rows = [r for r in query.all() if args.force or not r.renditions]
         plans = []
         for row in rows:
-            action, candidate = plan(db, row)
+            action, candidate = plan(db, row, files)
             plans.append((row, candidate))
             state = "on " if row.active else "off"
             print(f"  {state} {row.season:<6} {row.author[:18]:<18} {(row.title or '')[:22]:<22} {action}")
             if candidate:
                 width, height = candidate.get("width") or row.width, candidate.get("height") or row.height
                 print(f"      original: {candidate['image_url'].split('?')[0]} ({width}x{height})")
-                for f in planned_files(width, height):
+                keep = kept_portrait(row, args.landscape_only)
+                for f in planned_files(width, height, portraits=not keep):
                     print(f"      + {f}")
-                for f in old_files(row):
+                for f in replaced_files(row, keep):
                     print(f"      - {f}")
+                if keep:
+                    print(f"      = keeps {len(keep['portrait'])} portrait crops")
         todo = [(row, c) for row, c in plans if c]
         if not args.apply:
             print(f"dry run: {len(todo)} to remake. Rerun with --apply.")
@@ -198,7 +247,7 @@ def main() -> int:
         kept: list | None = [] if args.keep_old else None
         for row, candidate in todo:
             try:
-                print(f"  {row.author}: {remake(db, row, candidate, storage, originals, kept)}")
+                print(f"  {row.author}: {remake(db, row, candidate, storage, originals, kept, args.landscape_only)}")
             except SourceBusy as busy:
                 print(f"  {row.author}: source busy, retry in {busy.retry_after} s")
                 failed += 1

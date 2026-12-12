@@ -178,29 +178,39 @@ def credit_problem(source: str, author: str, license: str, license_url: str | No
 # 9:16 portrait crops around the focal point for phones (served through a
 # <picture> source; frontend app/landing/HeroCarousel.tsx). Each file has a
 # byte budget: the quality steps down until it fits, never below the floor
-# (detail wins over the budget). Pillow's AVIF quality runs lower than
-# sharp's / Next's: 45-55 here looks like the source at 1:1; 30-35 smears.
+# (detail wins over the budget).
+#
+# Landscape files are for big and high-DPI screens, so they start higher than
+# thumbnails: AVIF q70 and WebP q82, stepping down only as far as AVIF q58 /
+# WebP q78. On these photos, Pillow's AVIF at q70 is 1.1-1.5 MB at 3840 px
+# (q58 is ~0.85-1.05 MB), so the budgets below keep the widest file near
+# 900 KB. Each width is cut straight from the widest one (Lanczos, no
+# sharpening pass), not from the next size up. Portrait crops are for phones
+# and keep their lower, older settings.
 
 ORIGINALS_BUCKET = "landing-originals"
-LANDSCAPE_WIDTHS = (640, 1080, 1600, 2400, 3200)
+LANDSCAPE_WIDTHS = (1280, 1920, 2560, 3200, 3840)
 # (width, height): phones (<= 500 CSS px, any DPR) get 1080; tablets 1440.
 PORTRAIT_SIZES = ((1080, 1920), (1440, 2560))
 PORTRAIT_RATIO = 9 / 16
 KB = 1024
 # AVIF byte budgets; WebP (the fallback) gets WEBP_BUDGET_FACTOR times as much.
-LANDSCAPE_BUDGETS = {640: 70 * KB, 1080: 150 * KB, 1600: 300 * KB, 2400: 400 * KB, 3200: 450 * KB}
+LANDSCAPE_BUDGETS = {1280: 170 * KB, 1920: 330 * KB, 2560: 520 * KB, 3200: 720 * KB, 3840: 900 * KB}
 PORTRAIT_BUDGETS = {1080: 150 * KB, 1440: 300 * KB}
-AVIF_QUALITIES = (55, 51, 47, 43, 40)
+AVIF_QUALITIES = (70, 66, 62, 58)
 PORTRAIT_AVIF_QUALITIES = (50, 46, 42, 38)
-WEBP_QUALITIES = (80, 75, 70, 65)
+WEBP_QUALITIES = (82, 78)
+PORTRAIT_WEBP_QUALITIES = (80, 75, 70, 65)
 WEBP_BUDGET_FACTOR = 1.6
 # The trail-photos bucket's per-file limit is 2 MB.
 MAX_FILE_BYTES = 1900 * KB
+# Only for a file over that limit at its floor (a very detailed photo at 3840 px).
+CAP_QUALITIES = (74, 70, 65, 60, 55, 50, 45, 40)
 # Legacy columns (full/medium/small_path) point at these WebP files: the
 # admin's previews, the "last photo" cookie and older clients use them.
-FULL_WIDTH = 1600
-MEDIUM_WIDTH_HERO = 1080
-SMALL_WIDTH = 640
+FULL_WIDTH = 1920
+MEDIUM_WIDTH_HERO = 1280
+SMALL_WIDTH = 1280
 # A Commons original too big to take is fetched as a thumbnail this wide.
 ORIGINAL_FALLBACK_WIDTH = 3840
 ORIGINAL_TYPES = {"JPEG": ("jpg", "image/jpeg"), "MPO": ("jpg", "image/jpeg"),
@@ -247,22 +257,28 @@ def _avif(image: Image.Image, quality: int) -> bytes:
 
 def _within(encode: Callable[[Image.Image, int], bytes], image: Image.Image, budget: int,
             qualities: tuple[int, ...]) -> bytes:
-    """The best quality that fits the budget, else the floor's file."""
+    """The best quality that fits the budget, else the floor's file. A file
+    still over the storage limit at the floor keeps stepping down
+    (CAP_QUALITIES) until it fits that limit."""
     data = b""
     for quality in qualities:
         data = encode(image, quality)
         if len(data) <= budget:
+            return data
+    for quality in (q for q in CAP_QUALITIES if q < qualities[-1]):
+        if len(data) <= MAX_FILE_BYTES:
             break
+        data = encode(image, quality)
     if len(data) > MAX_FILE_BYTES:
         raise PhotoError("This photo is too detailed to publish at hero size. Try another.")
     return data
 
 
 def _rendition(kind: str, image: Image.Image, budget: int, avif_qualities: tuple[int, ...],
-               avif: bool) -> Rendition:
+               avif: bool, webp_qualities: tuple[int, ...] = WEBP_QUALITIES) -> Rendition:
     return Rendition(
         kind=kind, width=image.width, height=image.height,
-        webp=_within(_webp_hero, image, round(budget * WEBP_BUDGET_FACTOR), WEBP_QUALITIES),
+        webp=_within(_webp_hero, image, round(budget * WEBP_BUDGET_FACTOR), webp_qualities),
         avif=_within(_avif, image, budget, avif_qualities) if avif else None,
     )
 
@@ -312,7 +328,8 @@ def _portraits_from_crop(crop: Image.Image, avif: bool | None = None) -> tuple[R
     out = []
     for w, h in sizes:
         resized = crop if (crop.width, crop.height) == (w, h) else crop.resize((w, h), Image.Resampling.LANCZOS)
-        out.append(_rendition("p", resized, _budget(PORTRAIT_BUDGETS, w), PORTRAIT_AVIF_QUALITIES, avif))
+        out.append(_rendition("p", resized, _budget(PORTRAIT_BUDGETS, w), PORTRAIT_AVIF_QUALITIES, avif,
+                               PORTRAIT_WEBP_QUALITIES))
     return tuple(out)
 
 
@@ -379,17 +396,20 @@ def make_renditions(data: bytes, min_width: int = MIN_FETCHED_WIDTH, focal_x: fl
     widths = landscape_widths(image.width)
     box, position = portrait_crop(*size, focal_x, focal_y)
     # Only the crop and the widest rendition are cut from the full-size
-    # pixels, which are then let go; each smaller size comes from the one
-    # above it (memory: see _decode_lean).
+    # pixels, which are then let go (memory: see _decode_lean); every smaller
+    # size is one resize from the widest, so no size is softened twice.
     crop = image.crop(box)
-    current = _resized(image, widths[-1])
+    widest = _resized(image, widths[-1])
     del image
     portrait = _portraits_from_crop(crop, avif)
     del crop
+    # Widest first, while nothing else is held: its AVIF encode is the
+    # pipeline's peak (~200 MB for 3840 px).
     landscape = []
     for width in reversed(widths):
-        current = _resized(current, width)
-        landscape.append(_rendition("l", current, _budget(LANDSCAPE_BUDGETS, width), AVIF_QUALITIES, avif))
+        sized = widest if width == widest.width else _resized(widest, width)
+        landscape.append(_rendition("l", sized, _budget(LANDSCAPE_BUDGETS, width), AVIF_QUALITIES, avif))
+        del sized
     return HeroRenditions(landscape=tuple(reversed(landscape)), portrait=portrait, portrait_position=position,
                           width=size[0], height=size[1])
 

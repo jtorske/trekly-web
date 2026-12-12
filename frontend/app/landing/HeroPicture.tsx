@@ -3,7 +3,7 @@
 import type { CSSProperties, SyntheticEvent } from "react";
 import { preload } from "react-dom";
 import type { HeroSources } from "@/lib/landingPhotos";
-import { fallbackSrc, LANDSCAPE_SIZES, pictureSources, preloads, srcSet } from "@/lib/heroPicture";
+import { fallbackSrc, landscapeSizes, pictureSources, preloads, srcSet } from "@/lib/heroPicture";
 
 /**
  * An admin photo as a <picture>: its own AVIF / WebP files straight from
@@ -50,7 +50,7 @@ export default function HeroPicture({
       <img
         src={fallbackSrc(sources)}
         srcSet={srcSet(sources.landscape, "webp")}
-        sizes={LANDSCAPE_SIZES}
+        sizes={landscapeSizes(sources.landscape)}
         alt={alt}
         aria-hidden={hidden || undefined}
         decoding="async"

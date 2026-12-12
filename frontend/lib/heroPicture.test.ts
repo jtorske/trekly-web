@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   fallbackSrc,
+  KEN_BURNS_ZOOM,
   LANDSCAPE_MEDIA,
+  landscapeSizes,
   PORTRAIT_MEDIA,
   PORTRAIT_SIZES,
   pictureSources,
@@ -17,7 +19,7 @@ const r = (w: number, h: number, kind = "l", avif = true): HeroRendition => {
   return { w, h, webp: `${BASE}-${name}.webp`, avif: avif ? `${BASE}-${name}.avif` : null };
 };
 const SOURCES: HeroSources = {
-  landscape: [640, 1080, 1600, 2400, 3200].map((w) => r(w, Math.round(w / 1.5))),
+  landscape: [1280, 1920, 2560, 3200, 3840].map((w) => r(w, Math.round(w / 1.5))),
   portrait: [r(1080, 1920, "p"), r(1440, 2560, "p")],
   portraitPosition: "26.7% 30%",
 };
@@ -35,16 +37,25 @@ test("hero picture: tall screens try the portrait crop first, then the landscape
     [PORTRAIT_MEDIA, "image/webp"],
     ["all", "image/avif"],
   ]);
-  assert.equal(sources[2].sizes, "100vw");
-  assert.ok(srcSet(SOURCES.landscape, "webp").includes(`${BASE}-l3200.webp 3200w`));
-  assert.equal(fallbackSrc(SOURCES), `${BASE}-l1600.webp`);
+  assert.equal(sources[2].sizes, "calc(max(100vw, 150vh) * 1.06)");
+  assert.ok(srcSet(SOURCES.landscape, "webp").includes(`${BASE}-l3840.webp 3840w`));
+  assert.equal(fallbackSrc(SOURCES), `${BASE}-l1920.webp`);
 });
 
-test("hero picture: 1440 px at DPR 2 gets the 3200 px file, 1440 at DPR 1 1600, 1920 at DPR 1 2400", () => {
+/** The landscape slot in CSS px: the photo covering a w x h screen, zoomed. */
+const slot = (aspect: number, w: number, h: number) => Math.max(w, aspect * h) * KEN_BURNS_ZOOM;
+
+test("hero picture: sizes counts the cover crop and the 1.06 zoom, so big screens get a size up", () => {
   const landscape = srcSet(SOURCES.landscape, "avif");
-  assert.equal(pick(landscape, 1440, 2), 3200);
-  assert.equal(pick(landscape, 1440, 1), 1600);
-  assert.equal(pick(landscape, 1920, 1), 2400);
+  // 1920 x 1080: 2035 px painted at DPR 1 -> 2560 (100vw alone would stop at 1920); DPR 2 -> 3840.
+  assert.equal(pick(landscape, slot(1.5, 1920, 1080), 1), 2560);
+  assert.equal(pick(landscape, slot(1.5, 1920, 1080), 2), 3840);
+  // 1440 x 900: 1526 px -> 1920 at DPR 1, 3200 at DPR 2.
+  assert.equal(pick(landscape, slot(1.5, 1440, 900), 1), 1920);
+  assert.equal(pick(landscape, slot(1.5, 1440, 900), 2), 3200);
+  // A 5:3 photo on 1440 x 900 is height-bound: 1509 px before the zoom.
+  assert.equal(landscapeSizes([r(3840, 2290)]), "calc(max(100vw, 167.7vh) * 1.06)");
+  assert.equal(landscapeSizes([]), "calc(100vw * 1.06)");
 });
 
 test("hero picture: phones get the 1080 px crop at any DPR (a 360 px slot), tablets the 1440 px one", () => {
@@ -60,8 +71,8 @@ test("hero picture: preloads one set per screen shape, AVIF when every size has 
   const [wide, tall] = preloads(SOURCES);
   assert.equal(wide.media, LANDSCAPE_MEDIA);
   assert.equal(wide.type, "image/avif");
-  assert.equal(wide.href, `${BASE}-l1600.avif`);
-  assert.equal(wide.sizes, "100vw");
+  assert.equal(wide.href, `${BASE}-l1920.avif`);
+  assert.equal(wide.sizes, landscapeSizes(SOURCES.landscape));
   assert.equal(tall.media, PORTRAIT_MEDIA);
   assert.equal(tall.type, "image/avif");
   assert.equal(tall.sizes, PORTRAIT_SIZES);
@@ -70,7 +81,7 @@ test("hero picture: preloads one set per screen shape, AVIF when every size has 
   assert.equal(only.length, 1);
   assert.equal(only[0].media, "all");
   assert.equal(only[0].type, "image/webp");
-  assert.equal(only[0].href, `${BASE}-l1600.webp`);
+  assert.equal(only[0].href, `${BASE}-l1920.webp`);
   assert.deepEqual(pictureSources(webpOnly), []);
 });
 

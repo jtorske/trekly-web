@@ -3,8 +3,12 @@
  *
  * Admin photos come with their own renditions (backend app/landing_hero.py),
  * served straight from Storage, not re-encoded by next/image:
- * - wide and square-ish screens: the photo as shot, 640-3200 px, sizes="100vw"
- *   (1440 px at DPR 2 gets the 3200 px file);
+ * - wide and square-ish screens: the photo as shot, 1280-3840 px. Its sizes
+ *   is the width the photo really paints at: object-fit: cover makes it
+ *   max(100vw, aspect x 100vh) wide, and the slow zoom (KEN_BURNS_ZOOM) up to
+ *   6% more. So 1920 x 1080 at DPR 1 gets 2560 px (2035 needed), at DPR 2
+ *   the 3840 px file; 1440 x 900 at DPR 2 the 3200 px one (cover makes a
+ *   5:3 photo 1509 px wide there, 1600 with the zoom);
  * - portrait screens (taller than 4:5): a 9:16 crop around the focal point.
  *   Phones (<= 500 CSS px) are asked for 1080 px whatever their DPR, which
  *   keeps them sharp and well under 150 KB; tablets get the 1440 px crop.
@@ -14,11 +18,27 @@ import type { HeroRendition, HeroSources } from "./landingPhotos";
 
 export const PORTRAIT_MEDIA = "(max-aspect-ratio: 4/5)";
 export const LANDSCAPE_MEDIA = "not all and (max-aspect-ratio: 4/5)";
-export const LANDSCAPE_SIZES = "100vw";
+/** The hero's slow zoom at its widest (app/landing/page.module.css .slideShown). */
+export const KEN_BURNS_ZOOM = 1.06;
+/** Before a photo's size is known: the screen's width plus the zoom. */
+export const LANDSCAPE_SIZES = `calc(100vw * ${KEN_BURNS_ZOOM})`;
 /** A 9:16 crop covering the hero is as wide as the screen or 9/16 of its height, whichever is more. */
 export const PORTRAIT_SIZES = "(max-width: 500px) 360px, max(100vw, 56.25vh)";
 /** The <img> fallback for browsers without srcset: about the size most screens pick. */
-const FALLBACK_WIDTH = 1600;
+const FALLBACK_WIDTH = 1920;
+
+/**
+ * The landscape files' sizes: as wide as the screen, or as the photo at the
+ * screen's height when the screen is narrower than the photo (cover), times
+ * the zoom. Phones never use these files (the portrait crop's source comes
+ * first and matches them).
+ */
+export function landscapeSizes(renditions: HeroRendition[]): string {
+  const widest = renditions.reduce<HeroRendition | null>((a, r) => (!a || r.w > a.w ? r : a), null);
+  if (!widest || !widest.h) return LANDSCAPE_SIZES;
+  const tall = Math.round((widest.w / widest.h) * 1000) / 10;
+  return `calc(max(100vw, ${tall}vh) * ${KEN_BURNS_ZOOM})`;
+}
 
 export function srcSet(renditions: HeroRendition[], format: "avif" | "webp"): string {
   return renditions
@@ -54,7 +74,7 @@ export function pictureSources(sources: HeroSources): PictureSource[] {
     out.push({ media: PORTRAIT_MEDIA, type: "image/webp", srcSet: srcSet(sources.portrait, "webp"), sizes: PORTRAIT_SIZES });
   }
   if (hasAvif(sources.landscape)) {
-    out.push({ type: "image/avif", srcSet: srcSet(sources.landscape, "avif"), sizes: LANDSCAPE_SIZES });
+    out.push({ type: "image/avif", srcSet: srcSet(sources.landscape, "avif"), sizes: landscapeSizes(sources.landscape) });
   }
   return out;
 }
@@ -73,7 +93,7 @@ export function preloads(sources: HeroSources): { href: string; type: string; me
     type: `image/${lf}`,
     media: landscapeMedia,
     srcSet: srcSet(sources.landscape, lf),
-    sizes: LANDSCAPE_SIZES,
+    sizes: landscapeSizes(sources.landscape),
   });
   if (sources.portrait.length > 0) {
     const pf = pick(sources.portrait);

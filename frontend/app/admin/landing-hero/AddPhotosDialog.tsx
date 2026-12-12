@@ -7,6 +7,7 @@ import ui from "@/components/ui.module.css";
 import { ApiError } from "@/lib/api";
 import { PHOTO_ACCEPT, PREPARING_PHOTO, photoProblemMessage } from "@/lib/photoPrep";
 import { preparePhoto } from "@/lib/preparePhoto";
+import { heroUploadFile } from "@/lib/heroUpload";
 import {
   OWN_LICENSES,
   landingHeroAdminApi,
@@ -22,9 +23,6 @@ import styles from "./page.module.css";
 type Source = "queue" | "search" | "upload";
 type UploadCredit = "own" | "external";
 type Picked = { origin: "queue" | "search"; candidate: HeroCandidate; trailId?: string };
-
-// The server needs 2000 px; keep a little more so its own resize decides.
-const UPLOAD_EDGE = 3200;
 
 const EMPTY_CREDIT: CreditDraft = {
   author: "",
@@ -149,7 +147,8 @@ export default function AddPhotosDialog({
     setPreparing(true);
     setProblems([]);
     try {
-      setFile(await preparePhoto(chosen, { maxEdge: UPLOAD_EDGE, quality: 0.92 }));
+      // The full-size original: the hero is made from it up to 3840 px (lib/heroUpload).
+      setFile(await heroUploadFile(chosen, preparePhoto));
     } catch (e) {
       setProblems([photoProblemMessage(e)]);
     } finally {
