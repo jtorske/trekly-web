@@ -3,7 +3,6 @@
  * trail page's related trails): breadcrumbs, trail cards, link chips.
  * Plain HTML: no client JavaScript.
  */
-import Image from "next/image";
 import Link from "next/link";
 import type { Collection } from "@/lib/hubs";
 import { trailHref } from "@/lib/site";
@@ -63,9 +62,10 @@ export function TrailCard({
   return (
     <Link href={trailHref(trail)} className={styles.card}>
       {image ? (
-        // Resized to the card (84 px, 2x for sharp screens) and served as AVIF/WebP:
-        // Storage's 640 px thumbs are ~60 KB each, and a park page lists dozens.
-        <Image src={image.src} alt={image.alt} width={84} height={84} sizes="84px" className={styles.thumb} />
+        // Storage's 640 px thumb as it is (never /_next/image). A park page lists
+        // dozens, so they load lazily, as they scroll near.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image.src} alt={image.alt} width={84} height={84} loading="lazy" decoding="async" className={styles.thumb} />
       ) : (
         <span aria-hidden="true" className={styles.thumb} />
       )}
@@ -97,12 +97,14 @@ export function StackedTrailCard({ trail, winter = false }: { trail: TrailListIt
   return (
     <Link href={trailHref(trail)} className={styles.stacked}>
       {image ? (
-        <Image
+        // eslint-disable-next-line @next/next/no-img-element -- Storage's 640 px thumb, never /_next/image
+        <img
           src={image.src}
           alt={image.alt}
           width={320}
           height={200}
-          sizes="(max-width: 767px) 80vw, 320px"
+          loading="lazy"
+          decoding="async"
           className={styles.stackedPhoto}
         />
       ) : (

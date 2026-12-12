@@ -48,7 +48,7 @@ export interface LandingPhoto {
   title?: string | null;
   /** Shown in small text under the hero; none for Jordan's own built-in photos. */
   credit?: LandingCredit | null;
-  /** Admin photos' AVIF / WebP renditions; without them the photo goes through next/image. */
+  /** Admin photos' AVIF / WebP renditions; without them, the public/images WebP copies (components/LocalPhoto). */
   sources?: HeroSources | null;
 }
 

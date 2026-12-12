@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { publicAvatarUrl } from "@/lib/storage";
 import styles from "./Avatar.module.css";
@@ -49,17 +48,18 @@ export default function Avatar({
       {...label}
     >
       {showImage ? (
-        // Stored avatars are 512 px; next/image sends one sized for this
-        // spot (1x/2x of `size`) as AVIF/WebP. Local previews are blob: URLs
-        // the optimizer can't fetch, so they're shown as they are. Lazy:
-        // avatars shouldn't compete with a page's main photo.
-        <Image
+        // The stored 512 px avatar (or a local blob: preview) as it is, never
+        // through Vercel's optimizer. Lazy: avatars shouldn't compete with a
+        // page's main photo.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
           src={url!}
           alt={alt ?? ""}
           className={styles.image}
           width={size}
           height={size}
-          unoptimized={Boolean(preview)}
+          loading="lazy"
+          decoding="async"
           onError={() => setFailed(url)}
         />
       ) : (

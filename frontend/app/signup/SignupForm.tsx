@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import Image from "next/image";
+import LocalPhoto from "@/components/LocalPhoto";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, MailCheck } from "lucide-react";
@@ -119,10 +119,9 @@ export default function SignupForm() {
   return (
     <div className={styles.page}>
       <div className={styles.visual} aria-hidden="true">
-        <Image
+        <LocalPhoto
           src={PHOTO.src}
           alt=""
-          fill
           priority
           sizes="(max-width: 899px) 100vw, 50vw"
           className={styles.photo}

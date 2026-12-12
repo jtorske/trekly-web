@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
+import LocalPhoto from "@/components/LocalPhoto";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -155,10 +155,9 @@ function VisualPanel({ step }: { step: StepKey }) {
             data-active={active || undefined}
           >
             {visual.kind === "photo" ? (
-              <Image
+              <LocalPhoto
                 src={visual.src}
                 alt=""
-                fill
                 sizes="(max-width: 899px) 100vw, 42vw"
                 priority={active}
                 className={styles.visualPhoto}

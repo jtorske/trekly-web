@@ -1,0 +1,172 @@
+{
+ "/images/IMG_8873.jpeg": [
+  {
+   "url": "/images/r/IMG_8873-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_8873-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_8873-1920.webp",
+   "width": 1920,
+   "height": 2560
+  }
+ ],
+ "/images/IMG_8988.jpeg": [
+  {
+   "url": "/images/r/IMG_8988-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_8988-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_8988-1920.webp",
+   "width": 1920,
+   "height": 2560
+  }
+ ],
+ "/images/IMG_9031.jpeg": [
+  {
+   "url": "/images/r/IMG_9031-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_9031-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_9031-1920.webp",
+   "width": 1920,
+   "height": 2560
+  }
+ ],
+ "/images/IMG_9332.jpeg": [
+  {
+   "url": "/images/r/IMG_9332-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_9332-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_9332-1920.webp",
+   "width": 1920,
+   "height": 2560
+  }
+ ],
+ "/images/IMG_9336.jpeg": [
+  {
+   "url": "/images/r/IMG_9336-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_9336-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_9336-1920.webp",
+   "width": 1920,
+   "height": 2560
+  }
+ ],
+ "/images/IMG_9832.jpeg": [
+  {
+   "url": "/images/r/IMG_9832-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_9832-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_9832-1920.webp",
+   "width": 1536,
+   "height": 2048
+  }
+ ],
+ "/images/IMG_9878.jpeg": [
+  {
+   "url": "/images/r/IMG_9878-640.webp",
+   "width": 640,
+   "height": 853
+  },
+  {
+   "url": "/images/r/IMG_9878-1080.webp",
+   "width": 1080,
+   "height": 1440
+  },
+  {
+   "url": "/images/r/IMG_9878-1920.webp",
+   "width": 1536,
+   "height": 2048
+  }
+ ],
+ "/images/winter-emerald-lake-dusk.webp": [
+  {
+   "url": "/images/r/winter-emerald-lake-dusk-640.webp",
+   "width": 640,
+   "height": 427
+  },
+  {
+   "url": "/images/r/winter-emerald-lake-dusk-1080.webp",
+   "width": 1080,
+   "height": 720
+  },
+  {
+   "url": "/images/r/winter-emerald-lake-dusk-1920.webp",
+   "width": 1920,
+   "height": 1280
+  }
+ ],
+ "/images/winter-emerald-lake-ice.webp": [
+  {
+   "url": "/images/r/winter-emerald-lake-ice-640.webp",
+   "width": 640,
+   "height": 480
+  },
+  {
+   "url": "/images/r/winter-emerald-lake-ice-1080.webp",
+   "width": 1080,
+   "height": 810
+  },
+  {
+   "url": "/images/r/winter-emerald-lake-ice-1920.webp",
+   "width": 1920,
+   "height": 1440
+  }
+ ],
+ "/images/winter-lake-louise.webp": [
+  {
+   "url": "/images/r/winter-lake-louise-640.webp",
+   "width": 640,
+   "height": 424
+  },
+  {
+   "url": "/images/r/winter-lake-louise-1080.webp",
+   "width": 1080,
+   "height": 715
+  },
+  {
+   "url": "/images/r/winter-lake-louise-1920.webp",
+   "width": 1920,
+   "height": 1271
+  }
+ ]
+}

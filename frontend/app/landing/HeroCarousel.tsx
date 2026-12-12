@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
+import LocalPhoto from "@/components/LocalPhoto";
 import { DEFAULT_HERO_SETTINGS, type HeroSettings, type LandingPhoto } from "@/lib/landingPhotos";
 import { createHeroRotation, heroMode, type HeroRotation } from "@/lib/heroRotation";
 import HeroCredit from "./HeroCredit";
@@ -149,12 +149,11 @@ export default function HeroCarousel({
             );
           }
           return (
-            <Image
+            <LocalPhoto
               key={photo.src}
               src={photo.src}
               alt={described ? photo.alt! : ""}
               aria-hidden={described ? undefined : true}
-              fill
               sizes="100vw"
               // Only the server's pick is preloaded; the rest load one at a
               // time, near their turn. No fetchPriority="high": the page's LCP

@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
+import { fileFor, srcSetOf, trailImageFiles } from "@/lib/storedImage";
 import { DEFAULT_TOPO_MAP, TOPO_MAPS } from "@/lib/topoMaps";
 import { photoCredit, routeMapCredit, shownTrailImage, trailImageAlt, type ShownTrailImage } from "@/lib/trailPhoto";
 import type { TrailPhoto as Photo, TrailRouteMap } from "@/lib/trailsApi";
@@ -61,21 +62,29 @@ export default function TrailPhoto({
     onShownChange?.(kind);
   }, [kind, onShownChange]);
 
+  // The hero is the page's LCP: its stored sizes as a srcset, preloaded at high priority.
+  const heroFiles = shown && variant === "hero" ? trailImageFiles({ ...shown.image, hero_url: shown.url }) : null;
+  const heroSrcSet = heroFiles ? srcSetOf(heroFiles) : undefined;
+  if (heroFiles) {
+    preload(fileFor(heroFiles, 1000), { as: "image", imageSrcSet: heroSrcSet, imageSizes: HERO_SIZES, fetchPriority: "high" });
+  }
+
   return (
     <div className={`${styles.frame} ${styles[variant]}`}>
       {shown && variant === "hero" ? (
         <>
-          {/* The page's LCP: resized for each screen and served as AVIF/WebP
-              (next.config.ts images), preloaded at high priority. */}
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element -- stored renditions, never /_next/image */}
+          <img
             key={shown.url}
             className={styles.image}
-            src={shown.url}
+            src={fileFor(heroFiles!, 1000)}
+            srcSet={heroSrcSet}
             alt={trailImageAlt(name, shown.kind, shown.kind === "photo" ? photo?.scope : null, place, winter && shown.kind === "photo", shown.kind === "photo" ? photo?.caption : null)}
             width={shown.image.width}
             height={shown.image.height}
             sizes={HERO_SIZES}
-            priority
+            fetchPriority="high"
+            decoding="async"
             onError={() => setFailed((list) => [...list, shown.url])}
           />
           {shown.kind === "map" && (
@@ -118,7 +127,7 @@ export default function TrailPhoto({
 
 /**
  * How wide the trail page hero shows: the page width up to 48rem
- * (app/trails/page.module.css .wrap). next/image picks the file from it.
+ * (app/trails/page.module.css .wrap). The browser picks the stored size from it.
  */
 const HERO_SIZES = "(max-width: 48rem) 100vw, 48rem";
 
