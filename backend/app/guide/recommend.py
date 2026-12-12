@@ -365,7 +365,7 @@ def _filters(profile: HikerProfile, request: GuideRequest):
          "\"avoid avalanche terrain\" adds trails that aren't rated yet; check avalanche.ca before you go."),
         ("length", lambda t: _length_ok(profile, request, t), "Try a different trip length."),
         ("ceiling", lambda t: not above_ceiling(profile, t),
-         "Everything that fits is a big jump from what you've done. Log a longer hike, or try a different length."),
+         BIG_JUMP_NOTE),
         ("ready", lambda t: blocker(profile, t, request.on_date) is None,
          "What fits is a big step for now (serious avalanche terrain, or a hard grade for your experience). "
          "Try \"easier\" or another area."),
@@ -374,6 +374,10 @@ def _filters(profile: HikerProfile, request: GuideRequest):
 
 
 # ---- reasons --------------------------------------------------------------
+
+BIG_JUMP_NOTE = "Everything that fits is a big jump from what you've done. Log a longer hike, or try a different length."
+# The same note for a visitor who isn't signed in: they have nothing to log yet.
+GUEST_BIG_JUMP_NOTE = "Everything that fits is a big jump for where you're at. Sign up to save trails and log hikes."
 
 UNMEASURED_CLIMB = "Climb not measured yet, so the time is from distance alone."
 

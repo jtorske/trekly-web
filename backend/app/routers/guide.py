@@ -27,7 +27,7 @@ from app.guide.estimate import SCENERY_KEYS, TrailFacts, format_hours, this_week
 from app.guide.profile import HikerProfile, StatedPreferences, build_profile, get_hiker_profile
 from app.guide.readiness import LABELS, readiness
 from app.guide.place import round_point
-from app.guide.recommend import GuideRequest, RecommendResult, recommend
+from app.guide.recommend import BIG_JUMP_NOTE, GUEST_BIG_JUMP_NOTE, GuideRequest, RecommendResult, recommend
 from app.guide.tools import ToolContext, planner_search
 from app.models.preferences import ProfilePreferences
 from app.models.trail import Trail
@@ -253,7 +253,10 @@ def recommend_trails(
     # named in the notes; safety filters never relax (app/guide/tools.find_trails).
     ctx = ToolContext(profile=profile, facts=facts, rows=catalogue, today=today, near=point)
     results, found = planner_search(ctx, request)
-    result = RecommendResult(results=results, matching=len(results), notes=found["said"] + found["notes"])
+    notes = found["said"] + found["notes"]
+    if user is None:
+        notes = [GUEST_BIG_JUMP_NOTE if n == BIG_JUMP_NOTE else n for n in notes]
+    result = RecommendResult(results=results, matching=len(results), notes=notes)
     alternatives = found["alternatives"]
     return RecommendOut(
         date=on_date,

@@ -209,3 +209,18 @@ def test_time_on_trail_is_saved_and_owner_only(client, world, alice):
     for bad in (5, 30000):
         assert client.put(f"/api/me/hike-logs/{trail.id}", json={"hiked_on": "2027-07-01", "duration_minutes": bad},
                           headers=headers).status_code == 422
+
+
+def test_signed_out_empty_state_asks_to_sign_up_and_keeps_the_ways_out(client, world, alice):
+    """Nothing fits a new hiker skiing with a dog: a visitor is told to sign up, not to log a hike."""
+    ask = {"date": "2028-01-15", "activity": "xc_ski", "dog": True, "length": "short", "difficulty": "easier",
+           "avoid_avalanche": True, "experience": "new", "province": "AB"}
+    guest = client.post("/api/guide/recommend", json=ask).json()
+    assert guest["results"] == []
+    assert "Sign up to save trails and log hikes." in " ".join(guest["notes"])
+    assert "Log a longer hike" not in " ".join(guest["notes"])
+    assert [a["label"] for a in guest["alternatives"]] == ["Pick another date", "Without the dog", "Try snowshoeing"]
+    _, headers = alice
+    member = client.post("/api/guide/recommend", json=ask, headers=headers).json()
+    if not member["results"]:
+        assert "Sign up" not in " ".join(member["notes"])
