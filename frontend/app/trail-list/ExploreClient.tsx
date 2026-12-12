@@ -75,6 +75,8 @@ import {
 } from "@/lib/trailsApi";
 import type { UnitSystem } from "@/lib/units";
 import { useUnits } from "@/lib/useUnits";
+import { useProfile } from "@/lib/useProfile";
+import { homeArea } from "@/lib/canadaMap";
 import { SEARCH_TABS, searchTab, type SearchTab } from "@/lib/hikerSearch";
 import { EXPLORE_SEARCH_ID, focusExploreSearch } from "@/lib/exploreSearchFocus";
 import HikerResults from "./HikerResults";
@@ -442,6 +444,7 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
   const savedTrails = useSavedTrails();
   const [units] = useUnits();
   const { status: authStatus } = useAuth();
+  const { profile, loading: profileLoading } = useProfile();
   const resumedSave = useRef(false);
   const saveParam = searchParams.get("save");
   const returnTo = `/trail-list${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
@@ -688,6 +691,14 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
   // The map greys these out.
   const offSeasonIds = useMemo(() => new Set((bySeason?.others ?? []).map((t) => t.id)), [bySeason]);
   const titles = trailTitles(trails ?? []);
+  // With no search or place of its own, the map opens on the hiker's home province.
+  const placeless = !filters.q && !filters.provinces.length && !filters.parks.length && !filters.near;
+  const homeBounds = useMemo(() => homeArea(profile?.home_province), [profile?.home_province]);
+  const mapDefaultArea = !placeless
+    ? null
+    : authStatus === "loading" || (authStatus === "signedIn" && profileLoading)
+      ? ("pending" as const)
+      : homeBounds;
   const othersTotal = result?.othersTotal ?? 0;
   const othersListed = Boolean(request.others) && offSeason.length > 0;
   // The count is the mode's own trails; the rest are counted in their link.
@@ -1270,6 +1281,9 @@ function ExploreContent({ initial, season }: { initial: ExploreInitial | null; s
               trails={sorted ?? []}
               offSeasonIds={offSeasonIds}
               winter={winterMode}
+              units={units}
+              defaultArea={mapDefaultArea}
+              nearPoint={filters.near && geo.status === "on" ? geo.position : null}
               titles={titles}
               hoveredId={hoveredId}
               selectedId={selectedId}

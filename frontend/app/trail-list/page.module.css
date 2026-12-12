@@ -724,9 +724,11 @@
   color: var(--tone-rust-text);
 }
 
+/* A dark fill in both seasons, so its text is the fixed cream (the cream
+   token turns navy in winter). */
 .extreme {
   background: color-mix(in srgb, var(--slate-deep) 85%, transparent);
-  color: var(--color-cream);
+  color: var(--summer-cream);
 }
 
 /* The photo credit: an ⓘ in the photo's corner. The button and its tip are
@@ -1026,12 +1028,45 @@
   box-shadow: 0 0 0 1px rgba(20, 28, 22, 0.2);
 }
 
-/* MapLibre's popup frame, restyled to match the cards. */
+/* MapLibre's popup frame, restyled to match the cards: their surface and
+   ink (global tokens: park pages show this map too), so it's light in summer and dark frosted in winter. */
+.mapPopup {
+  /* Over the "Search as I move the map" toggle and the legend (z-index 2). */
+  z-index: 3;
+  /* Also on park pages, which don't set the Explore page's own tokens. */
+  --slate-deep: #253947;
+  --popup-bg: color-mix(in srgb, var(--surface) 70%, var(--color-cream));
+}
+
 .mapPopup :global(.maplibregl-popup-content) {
   overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-dark-olive) 15%, transparent);
   border-radius: 0.85rem;
+  background: var(--popup-bg);
   padding: 0;
+  color: var(--color-dark-olive);
   box-shadow: 0 10px 28px -10px rgba(20, 28, 22, 0.45);
+}
+
+/* The arrow, in the popup's colour on whichever side it points from. */
+.mapPopup:global(.maplibregl-popup-anchor-top) :global(.maplibregl-popup-tip),
+.mapPopup:global(.maplibregl-popup-anchor-top-left) :global(.maplibregl-popup-tip),
+.mapPopup:global(.maplibregl-popup-anchor-top-right) :global(.maplibregl-popup-tip) {
+  border-bottom-color: var(--popup-bg);
+}
+
+.mapPopup:global(.maplibregl-popup-anchor-bottom) :global(.maplibregl-popup-tip),
+.mapPopup:global(.maplibregl-popup-anchor-bottom-left) :global(.maplibregl-popup-tip),
+.mapPopup:global(.maplibregl-popup-anchor-bottom-right) :global(.maplibregl-popup-tip) {
+  border-top-color: var(--popup-bg);
+}
+
+.mapPopup:global(.maplibregl-popup-anchor-left) :global(.maplibregl-popup-tip) {
+  border-right-color: var(--popup-bg);
+}
+
+.mapPopup:global(.maplibregl-popup-anchor-right) :global(.maplibregl-popup-tip) {
+  border-left-color: var(--popup-bg);
 }
 
 .mapPopup :global(.maplibregl-popup-close-button) {
@@ -1042,8 +1077,13 @@
   height: 1.6rem;
   border-radius: 9999px;
   background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--color-dark-olive);
   font-size: 1.1rem;
   line-height: 1;
+}
+
+.mapPopup :global(.maplibregl-popup-close-button):hover {
+  background: var(--surface-raised);
 }
 
 .popup {
@@ -1073,6 +1113,19 @@
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* Difficulty, distance, winter activities: the card's meta line, wrapped. */
+.popupMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.45rem;
+}
+
+.popupFacts {
+  color: color-mix(in srgb, var(--color-dark-olive) 72%, transparent);
+  font-size: 0.82rem;
 }
 
 .popupGroup {

@@ -7,6 +7,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Bounds, MapView } from "@/lib/exploreFilters";
 import { TERRAIN_COLORS, TERRAIN_LABELS, type Terrain } from "@/lib/terrain";
 import type { TrailSearchItem } from "@/lib/trailsApi";
+import { CANADA_BOUNDS, CANADA_PADDING, canadaMinZoom, constrainView, outsideCanada } from "@/lib/canadaMap";
+import { popupFacts } from "@/lib/mapPopup";
+import type { UnitSystem } from "@/lib/units";
 import styles from "./page.module.css";
 import { trailHref } from "@/lib/site";
 import { seasonPhoto } from "@/lib/trailPhoto";
@@ -25,18 +28,26 @@ const STYLE_URLS: Record<SeasonMode, string> = {
   winter: "https://tiles.openfreemap.org/styles/fiord",
 };
 
-/** Marker colours that read on each style (difficulty colours are the same in both). */
-const MARKER_PAINT: Record<SeasonMode, { cluster: string; clusterText: string; ring: string }> = {
-  summer: { cluster: "#283618", clusterText: "#fefae0", ring: "#ffffff" },
-  winter: { cluster: "#eef3f8", clusterText: "#0f1d33", ring: "#0f1d33" },
+/**
+ * Marker colours that read on each style (difficulty colours are the same in
+ * both), and the veil over everything outside Canada: the page's own cream
+ * or navy, so Canada stands out and the labels beyond it stay readable, dimmed.
+ */
+const MARKER_PAINT: Record<SeasonMode, { cluster: string; clusterText: string; ring: string; mask: string; maskOpacity: number }> = {
+  summer: { cluster: "#283618", clusterText: "#fefae0", ring: "#ffffff", mask: "#fefae0", maskOpacity: 0.78 },
+  winter: { cluster: "#eef3f8", clusterText: "#0f1d33", ring: "#0f1d33", mask: "#0f1d33", maskOpacity: 0.6 },
 };
 
 /** Our own sources and layers, carried over when the theme swaps the base style. */
-const OWN_SOURCES = ["trails", "off-season", "focus"];
-const OWN_LAYERS = ["off-points", "clusters", "cluster-count", "points", "focus"];
+const OWN_SOURCES = ["outside-canada", "trails", "off-season", "focus"];
+const OWN_LAYERS = ["outside-canada", "off-points", "clusters", "cluster-count", "points", "focus"];
+/** Canada's outline, cut out of the veil (Natural Earth, public domain). */
+const CANADA_OUTLINE_URL = "/geo/canada-outline.json";
 
 function paintMarkers(map: MapLibreMap, theme: SeasonMode) {
   const paint = MARKER_PAINT[theme];
+  map.setPaintProperty("outside-canada", "fill-color", paint.mask);
+  map.setPaintProperty("outside-canada", "fill-opacity", paint.maskOpacity);
   map.setPaintProperty("clusters", "circle-color", paint.cluster);
   map.setPaintProperty("clusters", "circle-stroke-color", paint.clusterText);
   map.setPaintProperty("cluster-count", "text-color", paint.clusterText);
@@ -44,10 +55,17 @@ function paintMarkers(map: MapLibreMap, theme: SeasonMode) {
   map.setPaintProperty("off-points", "circle-stroke-color", paint.ring);
 }
 /** Canada, for a first load with nothing to fit to yet. */
-const CANADA: LngLatBoundsLike = [
-  [-141, 41.7],
-  [-52.6, 70],
+const toLngLat = (b: Bounds): LngLatBoundsLike => [
+  [b.west, b.south],
+  [b.east, b.north],
 ];
+const CANADA = toLngLat(CANADA_BOUNDS);
+/** Near me: about 150 km across on a phone, more on a wide screen. */
+const NEAR_ZOOM = 8;
+/** A home province never opens closer than this (Prince Edward Island). */
+const AREA_MAX_ZOOM = 7.5;
+/** After a focus moves the map, the next results are for that area: don't fit them elsewhere. */
+const FOCUS_HOLD_MS = 1500;
 const FIT_PADDING = 56;
 const CLUSTER_MAX_ZOOM = 11;
 /** Trails this close (about 300 m) share a trailhead: zooming won't part them. */
@@ -103,7 +121,12 @@ const TERRAIN_COLOR: ExpressionSpecification = [
 ];
 
 /** The marker popup, built from DOM nodes so trail data never becomes HTML. */
-function popupContent(trail: TrailSearchItem, title: string, onOpen: (id: string) => void, winter = false): HTMLElement {
+function popupContent(
+  trail: TrailSearchItem,
+  title: string,
+  onOpen: (id: string) => void,
+  { winter, units }: { winter: boolean; units: UnitSystem },
+): HTMLElement {
   const root = document.createElement("div");
   root.className = styles.popup;
   const href = trailHref(trail);
@@ -124,9 +147,27 @@ function popupContent(trail: TrailSearchItem, title: string, onOpen: (id: string
   const name = document.createElement("p");
   name.className = styles.popupName;
   name.textContent = title;
-  const chip = document.createElement("span");
-  chip.className = `${styles.terrainTag} ${styles[trail.terrain]}`;
-  chip.textContent = TERRAIN_LABELS[trail.terrain];
+  body.append(name);
+  // Difficulty, distance and winter activities: only what's known, and no row at all without any.
+  const { terrain, facts } = popupFacts(trail, { winter, units });
+  if (terrain || facts.length) {
+    const meta = document.createElement("p");
+    meta.className = styles.popupMeta;
+    if (terrain) {
+      const chip = document.createElement("span");
+      chip.className = `${styles.terrainTag} ${styles[terrain]}`;
+      chip.textContent = TERRAIN_LABELS[terrain];
+      meta.append(chip);
+    }
+    if (facts.length) {
+      // One run of text, so a wrapped line never starts with a separator.
+      const item = document.createElement("span");
+      item.className = styles.popupFacts;
+      item.textContent = facts.join(" · ");
+      meta.append(item);
+    }
+    body.append(meta);
+  }
   const link = document.createElement("a");
   link.className = styles.popupLink;
   link.href = href;
@@ -137,7 +178,7 @@ function popupContent(trail: TrailSearchItem, title: string, onOpen: (id: string
     event.preventDefault();
     onOpen(trail.id);
   });
-  body.append(name, chip, link);
+  body.append(link);
   root.append(body);
   return root;
 }
@@ -157,10 +198,13 @@ function groupContent(trails: TrailSearchItem[], titles: Map<string, string>, on
     button.className = styles.popupGroupItem;
     const name = document.createElement("span");
     name.textContent = titles.get(trail.id) ?? trail.name;
-    const chip = document.createElement("span");
-    chip.className = `${styles.terrainTag} ${styles[trail.terrain]}`;
-    chip.textContent = TERRAIN_LABELS[trail.terrain];
-    button.append(name, chip);
+    button.append(name);
+    if (trail.terrain in TERRAIN_LABELS) {
+      const chip = document.createElement("span");
+      chip.className = `${styles.terrainTag} ${styles[trail.terrain]}`;
+      chip.textContent = TERRAIN_LABELS[trail.terrain];
+      button.append(chip);
+    }
     button.addEventListener("click", () => onPick(trail.id));
     item.append(button);
     list.append(item);
@@ -173,8 +217,18 @@ export interface ExploreMapProps {
   trails: TrailSearchItem[];
   /** Trails shown after the season's own ones ("Show them"): greyed out. */
   offSeasonIds?: ReadonlySet<string>;
-  /** Winter mode: popups show a trail's winter photo when it has one. */
+  /** Winter mode: popups show a trail's winter photo and activities when it has them. */
   winter?: boolean;
+  /** For the popup's distance. */
+  units?: UnitSystem;
+  /**
+   * Where to open when there's no map= in the URL: the hiker's home
+   * province. "pending" while it's still loading (the first fit waits for
+   * it); null or left out for none. Used once, and only if the map hasn't moved yet.
+   */
+  defaultArea?: Bounds | null | "pending";
+  /** Near me: the hiker's position. The map moves there when it's new. */
+  nearPoint?: { lat: number; lng: number } | null;
   titles: Map<string, string>;
   /** The card under the pointer or keyboard focus. */
   hoveredId: string | null;
@@ -222,6 +276,11 @@ export default function ExploreMap(props: ExploreMapProps) {
     latest.current = props;
   });
   const fittedKey = useRef<string | null>(null);
+  // Still on the view it opened on (no map= link, not moved by hand or by a fit).
+  const atDefault = useRef(false);
+  // Fits wait until then: a focus just moved the map, and its area's results are coming.
+  const holdFitsUntil = useRef(0);
+  const nearKey = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   // Read once, so the first fit knows whether a position was given.
@@ -235,15 +294,29 @@ export default function ExploreMap(props: ExploreMapProps) {
     if (!container) return;
     const initial = latest.current.getInitialView();
     initialViewRef.current = initial;
+    atDefault.current = !initial;
     // Straight from <html>: on the first render the hook still says summer (hydration).
     styledFor.current = document.documentElement.dataset.season === "winter" ? "winter" : "summer";
     if (maplibregl.getWorkerUrl() !== WORKER_URL) maplibregl.setWorkerUrl(WORKER_URL);
+    // Kept to Canada: no further out than the whole country, and never
+    // panned off it. Not maxBounds: fixed edge limits wide enough for all of
+    // Canada on a square pane would reach Texas when zoomed in.
+    let minZoom = canadaMinZoom(container.clientWidth, container.clientHeight);
     let map: MapLibreMap;
     try {
       map = new maplibregl.Map({
         container,
         style: STYLE_URLS[styledFor.current],
-        ...(initial ? { center: [initial.lng, initial.lat], zoom: initial.zoom } : { bounds: CANADA }),
+        ...(initial
+          ? { center: [initial.lng, initial.lat], zoom: initial.zoom }
+          : { bounds: CANADA, fitBoundsOptions: { padding: CANADA_PADDING } }),
+        minZoom,
+        renderWorldCopies: false,
+        // Replaces MapLibre's own constrain, which is also what applies minZoom.
+        transformConstrain: (lngLat, zoom) => {
+          const view = constrainView(lngLat.lng, lngLat.lat, zoom, container.clientWidth, container.clientHeight, minZoom);
+          return { center: new maplibregl.LngLat(view.lng, view.lat), zoom: view.zoom };
+        },
         attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,
@@ -262,6 +335,20 @@ export default function ExploreMap(props: ExploreMapProps) {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
     map.on("load", () => {
+      // The veil outside Canada, under our markers; its outline comes in on its own.
+      map.addSource("outside-canada", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({
+        id: "outside-canada",
+        type: "fill",
+        source: "outside-canada",
+        paint: { "fill-color": MARKER_PAINT.summer.mask, "fill-opacity": MARKER_PAINT.summer.maskOpacity },
+      });
+      fetch(CANADA_OUTLINE_URL)
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+        .then((outline: { rings: [number, number][][] }) => {
+          map.getSource<GeoJSONSource>("outside-canada")?.setData(outsideCanada(outline.rings));
+        })
+        .catch(() => undefined); // Only the fade is lost.
       map.addSource("trails", {
         type: "geojson",
         data: toFeatures(bySeason(latest.current.trails, latest.current.offSeasonIds ?? NONE).main),
@@ -387,6 +474,10 @@ export default function ExploreMap(props: ExploreMapProps) {
     // can search this area straight away.
     latest.current.onBoundsChange(visibleBounds(map));
     let areaTimer: number | undefined;
+    map.on("movestart", (event) => {
+      // Dragged, scrolled or pinched: the hiker has picked their own view.
+      if ((event as { originalEvent?: Event }).originalEvent) atDefault.current = false;
+    });
     map.on("moveend", () => {
       const center = map.getCenter();
       latest.current.onViewChange({ lat: center.lat, lng: center.lng, zoom: map.getZoom() });
@@ -402,6 +493,8 @@ export default function ExploreMap(props: ExploreMapProps) {
     // A resize changes the visible area without a moveend.
     const observer = new ResizeObserver(() => {
       map.resize();
+      minZoom = canadaMinZoom(container.clientWidth, container.clientHeight);
+      map.setMinZoom(minZoom);
       window.clearTimeout(areaTimer);
       areaTimer = window.setTimeout(() => latest.current.onBoundsChange(visibleBounds(map)), AREA_DEBOUNCE_MS);
     });
@@ -437,6 +530,7 @@ export default function ExploreMap(props: ExploreMapProps) {
 
   // New results: update the markers, and fit to them when it's a new search.
   const { trails, offSeasonIds, fitKey, fitToResults } = props;
+  const defaultArea = props.defaultArea ?? null;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
@@ -445,16 +539,52 @@ export default function ExploreMap(props: ExploreMapProps) {
     map.getSource<GeoJSONSource>("off-season")?.setData(toFeatures(off));
     if (fitKey === null || fitKey === fittedKey.current) return;
     const first = fittedKey.current === null;
+    // Waiting to hear whether there's a home province to open on.
+    if (atDefault.current && defaultArea === "pending") return;
     fittedKey.current = fitKey;
     // A shared or reloaded link keeps its map position, and results from
-    // the map's own area are on screen already.
-    if ((first && initialViewRef.current) || !fitToResults) return;
+    // the map's own area are on screen already, as are a focus's.
+    if ((first && initialViewRef.current) || !fitToResults || Date.now() < holdFitsUntil.current) return;
+    // Opening on the home province instead (its own effect moves there).
+    if (atDefault.current && defaultArea) return;
+    atDefault.current = false;
     const located = trails.filter((t) => t.latitude != null && t.longitude != null);
     if (!located.length) return;
     const bounds = new maplibregl.LngLatBounds();
     for (const trail of located) bounds.extend([trail.longitude!, trail.latitude!]);
     map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: CLUSTER_MAX_ZOOM, duration: first ? 0 : 600 });
-  }, [trails, offSeasonIds, fitKey, fitToResults, ready]);
+  }, [trails, offSeasonIds, fitKey, fitToResults, defaultArea, ready]);
+
+  // The home province, once known: where the map opens, unless it has moved already.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !defaultArea || defaultArea === "pending" || !atDefault.current) return;
+    atDefault.current = false;
+    holdFitsUntil.current = Date.now() + FOCUS_HOLD_MS;
+    map.fitBounds(toLngLat(defaultArea), { padding: FIT_PADDING, maxZoom: AREA_MAX_ZOOM, duration: 0 });
+  }, [defaultArea, ready]);
+
+  // Near me: to the hiker's position when it's new. A reloaded link with
+  // map= keeps its place for the position it was saved with.
+  const { nearPoint } = props;
+  const nearLat = nearPoint?.lat;
+  const nearLng = nearPoint?.lng;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    if (nearLat == null || nearLng == null) {
+      nearKey.current = null;
+      return;
+    }
+    const key = `${nearLat.toFixed(3)},${nearLng.toFixed(3)}`;
+    if (key === nearKey.current) return;
+    const firstSeen = nearKey.current === null && fittedKey.current === null;
+    nearKey.current = key;
+    if (firstSeen && initialViewRef.current) return;
+    atDefault.current = false;
+    holdFitsUntil.current = Date.now() + FOCUS_HOLD_MS;
+    map.easeTo({ center: [nearLng, nearLat], zoom: NEAR_ZOOM, duration: 600 });
+  }, [nearLat, nearLng, ready]);
 
   // Hover and selection: the focus layer, and the selected trail's popup.
   const { hoveredId, selectedId } = props;
@@ -482,7 +612,7 @@ export default function ExploreMap(props: ExploreMapProps) {
           trail,
           latest.current.titles.get(trail.id) ?? trail.name,
           (id) => latest.current.onOpen(id),
-          latest.current.winter,
+          { winter: Boolean(latest.current.winter), units: latest.current.units ?? "metric" },
         ),
       )
       .addTo(map);
