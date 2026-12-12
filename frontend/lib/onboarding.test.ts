@@ -129,7 +129,7 @@ test("an email sign-up's confirmation link lands in /welcome the same way", () =
   assert.equal(welcomeHref("/trails/abc?save=1"), "/welcome?next=%2Ftrails%2Fabc%3Fsave%3D1");
 });
 
-test("/welcome, sign-in plumbing and the legal pages stay open", () => {
+test("/welcome, login plumbing and the legal pages stay open", () => {
   for (const pathname of ["/welcome", "/auth/callback", "/login", "/signup", "/privacy", "/terms", "/reset-password"]) {
     assert.equal(pathIsOpen(pathname), true, pathname);
     assert.equal(onboardingGate({ ...signedIn, pathname }), "pass", pathname);
@@ -167,7 +167,7 @@ test("a profile that can't load doesn't lock the user out", () => {
   assert.equal(onboardingGate({ ...signedIn, profileError: "We couldn't reach Trekly." }), "pass");
 });
 
-test("next can't point back into /welcome or the sign-in pages", () => {
+test("next can't point back into /welcome or the login pages", () => {
   assert.equal(safeNextPath("/welcome"), DEFAULT_AFTER_LOGIN);
   assert.equal(safeNextPath("/welcome?next=/gear"), DEFAULT_AFTER_LOGIN);
   assert.equal(safeNextPath("/trail-list"), "/trail-list");

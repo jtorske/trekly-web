@@ -71,7 +71,7 @@ export function GuestCover() {
         <div className={styles.coverGuest}>
           <p>Every trail you hike earns a stamp in this book.</p>
           <Link href="/login?next=%2Fjournal" className={styles.coverButton}>
-            Sign in to start your journal
+            Log in to start your journal
           </Link>
           <p className={styles.coverSmall}>
             New to Trekly? <Link href="/signup?next=%2Fjournal">Create an account</Link>

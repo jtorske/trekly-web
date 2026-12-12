@@ -302,7 +302,7 @@ function GearContent() {
       {authStatus === "signedOut" && (
         <div className={`${ui.notice} ${styles.banner}`}>
           <p>
-            <strong>Sign in to save your setup.</strong>{" "}Browse the catalogue now; your gear is saved to your
+            <strong>Log in to save your setup.</strong>{" "}Browse the catalogue now; your gear is saved to your
             account so it&apos;s there on every device.
           </p>
           <div className={styles.bannerActions}>
@@ -310,7 +310,7 @@ function GearContent() {
               Create account
             </Link>
             <Link href={`/login${nextQuery("/gear")}`} className={ui.secondary}>
-              Sign in
+              Log in
             </Link>
           </div>
         </div>

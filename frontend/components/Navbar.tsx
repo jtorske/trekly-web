@@ -92,7 +92,7 @@ export default function Navbar() {
           Sign up
         </Link>
         <Link href={`/login${returnTo}`} className={`${styles.link} ${styles.login}`}>
-          Sign in
+          Log in
         </Link>
       </>
     );
@@ -100,8 +100,9 @@ export default function Navbar() {
   // Sign-up and the /welcome setup flow are full-page screens with their own header.
   if (isFullPage(pathname)) return null;
 
-  // The landing page: the logo, Explore and Log in (or the avatar), at every
-  // width, straight on the photo (the page's own scrim darkens behind them).
+  // The landing page: the logo, Explore and Log in (or the bell and avatar),
+  // at every width, straight on the photo (the page's own scrim darkens
+  // behind them). Phones get the avatar with its unread badge, as elsewhere.
   if (hasHero) {
     return (
       <nav className={`${styles.navbar} ${styles.hero} ${styles.landing}`}>
@@ -115,6 +116,7 @@ export default function Navbar() {
           {status === "signedIn" ? (
             <>
               <span className={styles.landingDesktop}>
+                <NotificationBell unread={unread} />
                 <AccountMenu identity={identity} triggerClassName={styles.avatarLink} />
               </span>
               <button
@@ -128,6 +130,11 @@ export default function Navbar() {
                 onClick={openMenu}
               >
                 <Avatar path={identity.avatarPath} name={displayName} email={email} size={34} />
+                {unreadBadge && (
+                  <span className={`${bellStyles.badge} ${bellStyles.avatarBadge}`} aria-hidden="true">
+                    {unreadBadge}
+                  </span>
+                )}
               </button>
             </>
           ) : status === "loading" ? (

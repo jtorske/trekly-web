@@ -56,7 +56,7 @@ export default function AuthConfirmPage() {
         (): Outcome => ({
           kind: "problem",
           problem: confirmProblem(link.type, false),
-          detail: "We couldn't reach the sign-in service. Check your connection and open the link again.",
+          detail: "We couldn't reach the login service. Check your connection and open the link again.",
         }),
       );
       attempts.set(link.tokenHash, attempt);
@@ -80,7 +80,7 @@ export default function AuthConfirmPage() {
     return (
       <AuthShell title="Checking your link…" subtitle="One moment.">
         <p className={ui.hint} role="status">
-          If nothing happens, <Link href="/login">sign in here</Link>.
+          If nothing happens, <Link href="/login">log in here</Link>.
         </p>
       </AuthShell>
     );

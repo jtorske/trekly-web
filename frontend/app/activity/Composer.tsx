@@ -203,10 +203,10 @@ export default function Composer({
       <section className={`${styles.composer} ${styles.composerGuest}`} aria-label="Log a hike">
         <Mountain size={20} aria-hidden="true" className={styles.composerIcon} />
         <p>
-          <strong>Been out on the trail?</strong> Sign in to log your hikes, earn badges and share them here.
+          <strong>Been out on the trail?</strong> Log in to log your hikes, earn badges and share them here.
         </p>
         <Link href={signInHref} className={ui.primary}>
-          Sign in
+          Log in
         </Link>
       </section>
     );

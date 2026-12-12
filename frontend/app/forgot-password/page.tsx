@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
       <AuthShell title="Check your email" subtitle={`If an account exists for ${email.trim()}, a reset link is on its way.`}>
         <p>Open the link in this browser to choose a new password. It expires after a while and works once.</p>
         <Link href="/login" className={ui.secondary}>
-          Back to sign in
+          Back to login
         </Link>
       </AuthShell>
     );
@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
         </button>
       </form>
       <p style={{ textAlign: "center", fontSize: "0.9rem" }}>
-        Remembered it? <Link href="/login" style={{ color: "var(--color-rust-text)", fontWeight: 600 }}>Sign in</Link>
+        Remembered it? <Link href="/login" style={{ color: "var(--color-rust-text)", fontWeight: 600 }}>Log in</Link>
       </p>
     </AuthShell>
   );

@@ -40,7 +40,7 @@ export function useSavedTrails() {
 
   const toggle = useCallback(
     async function run(trailId: string, makeSaved: boolean): Promise<void> {
-      if (!userId) throw new Error("Sign in to save trails.");
+      if (!userId) throw new Error("Log in to save trails.");
       const key = savedKey(trailId);
       if (!makeSaved) {
         // Hidden now; the delete waits for the Undo toast to close.

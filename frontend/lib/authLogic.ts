@@ -68,7 +68,7 @@ export function friendlyAuthError(error: unknown): string {
     return "That email and password don't match. Check them and try again.";
   }
   if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
-    return "Confirm your email before signing in. We can send the link again.";
+    return "Confirm your email before logging in. We can send the link again.";
   }
   if (code === "weak_password" || message.includes("password should")) {
     return `Choose a stronger password: at least ${PASSWORD_MIN_LENGTH} characters with a letter and a number or symbol.`;
@@ -87,16 +87,16 @@ export function friendlyAuthError(error: unknown): string {
   }
   if (code === "access_denied" && !message.includes("link")) {
     // The person backed out of the Google consent screen.
-    return "Google sign-in was cancelled. Try again, or use your email and password.";
+    return "Google login was cancelled. Try again, or use your email and password.";
   }
   if (code === "provider_disabled" || message.includes("provider is not enabled")) {
-    return "Google sign-in isn't available right now. Use your email and password instead.";
+    return "Google login isn't available right now. Use your email and password instead.";
   }
   if (message.includes("failed to fetch") || message.includes("network")) {
-    return "We couldn't reach the sign-in service. Check your connection and try again.";
+    return "We couldn't reach the login service. Check your connection and try again.";
   }
   if (message.includes("missing next_public_supabase")) {
-    return "Sign-in isn't configured for this site yet.";
+    return "Login isn't configured for this site yet.";
   }
   return raw || "Something went wrong. Please try again.";
 }

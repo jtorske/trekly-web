@@ -134,7 +134,7 @@ export default function ReadinessCard({ slug, onClose }: { slug: string; onClose
       {(status === "signedOut" || status === "unconfigured") && (
         <p className={styles.signIn}>
           <Link href={`/login${nextQuery(trailHref({ slug, id: slug }))}`} className={ui.primary}>
-            Sign in
+            Log in
           </Link>
           <span>to check against your hiking history.</span>
         </p>

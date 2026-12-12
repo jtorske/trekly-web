@@ -114,7 +114,7 @@ def child_safety_email(db: Session, item: ModerationItem) -> Email:
         "",
         "What Trekly has already done:",
         f"- The {KIND_LABELS.get(item.kind, item.kind).lower()} is hidden from everyone else. If the author",
-        "  could still sign in, they'd see it marked \"being reviewed\", like any held post, so",
+        "  could still log in, they'd see it marked \"being reviewed\", like any held post, so",
         "  they aren't tipped off.",
         "- It has NOT been deleted. " + (
             f"The photo was copied to the private moderation-quarantine bucket ({item.quarantine_path}) "
@@ -125,7 +125,7 @@ def child_safety_email(db: Session, item: ModerationItem) -> Email:
                 f"{item.photo_path}. Don't delete it." if item.photo_path else ""
             )
         ),
-        "- The account is locked: it can't post, its profile is hidden, and sign-in is blocked.",
+        "- The account is locked: it can't post, its profile is hidden, and login is blocked.",
         "- The author has NOT been told.",
         "",
         "Details for the report (no content is attached to this email):",
@@ -195,7 +195,7 @@ def warning_email(to: str, reason: str) -> Email:
 
 def suspension_email(to: str, reason: str, until_label: str) -> Email:
     return _author_email(to, "Your Trekly account is suspended", [
-        f"Hi, a Trekly moderator suspended your account until {until_label}. You can't sign in "
+        f"Hi, a Trekly moderator suspended your account until {until_label}. You can't log in "
         "or post until then.",
         f"Reason: {reason}",
         _appeal(),

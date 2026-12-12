@@ -101,7 +101,7 @@ def get_verifier_dependency() -> TokenVerifier:
     except AuthConfigurationError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Sign-in isn't configured on the server.",
+            detail="Login isn't configured on the server.",
         ) from error
 
 
@@ -110,16 +110,16 @@ def get_current_user(
     verifier: TokenVerifier = Depends(get_verifier_dependency),
 ) -> CurrentUser:
     if credentials is None or credentials.scheme.lower() != "bearer":
-        raise _unauthorized("Sign in to continue.")
+        raise _unauthorized("Log in to continue.")
     try:
         return verifier.verify_user(credentials.credentials)
     except jwt.PyJWKClientConnectionError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Couldn't reach the sign-in service. Try again shortly.",
+            detail="Couldn't reach the login service. Try again shortly.",
         ) from error
     except jwt.PyJWTError as error:
-        raise _unauthorized("Your session has expired or is invalid. Sign in again.") from error
+        raise _unauthorized("Your session has expired or is invalid. Log in again.") from error
 
 
 def get_current_user_id(user: CurrentUser = Depends(get_current_user)) -> UUID:

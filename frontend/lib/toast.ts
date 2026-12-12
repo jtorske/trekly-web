@@ -96,7 +96,7 @@ export function failureHint(error: unknown): string {
   // fetch() rejects with a TypeError when the network is down.
   if (status === 0 || error instanceof TypeError) return "Check your connection and try again.";
   if (typeof status !== "number") return "Try again.";
-  if (status === 401) return "Your session has ended. Sign in again.";
+  if (status === 401) return "Your session has ended. Log in again.";
   if (status === 429) return "Wait a moment and try again.";
   if (status >= 500) return "Trekly is having trouble right now. Try again in a moment.";
   return "Try again.";

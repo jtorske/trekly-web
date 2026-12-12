@@ -192,7 +192,7 @@ export default function Comments({
       ) : !signedIn ? (
         <p className={styles.commentHint}>
           <Link href={signInHref} className={styles.inlineLink}>
-            Sign in to comment
+            Log in to comment
           </Link>
         </p>
       ) : canWrite ? (

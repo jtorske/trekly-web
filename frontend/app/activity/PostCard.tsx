@@ -226,7 +226,7 @@ export default function PostCard({
       ) : !signedIn ? (
         <Link href={signInHref} className={styles.highFive}>
           {highFiveLabel}
-          <span className={ui.srOnly}> (sign in)</span>
+          <span className={ui.srOnly}> (log in)</span>
         </Link>
       ) : null}
       {!post.only_you && <HighFiveCount post={post} signedIn={signedIn} viewer={viewer} />}

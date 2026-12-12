@@ -28,7 +28,7 @@ function messageFor(status: number, body: unknown): string {
   if (Array.isArray(detail) && detail[0]?.msg) {
     return String(detail[0].msg).replace(/^Value error, /, "");
   }
-  if (status === 401) return "Your session has ended. Sign in again.";
+  if (status === 401) return "Your session has ended. Log in again.";
   if (status >= 500) return "Trekly is having trouble right now. Try again in a moment.";
   return "That request didn't work. Try again.";
 }
@@ -59,7 +59,7 @@ export async function apiFetch<T>(
   let response: Response;
   try {
     let token = auth ? await accessToken() : null;
-    if (auth && !token) throw new ApiError("Sign in to continue.", 401);
+    if (auth && !token) throw new ApiError("Log in to continue.", 401);
     response = await send(token);
     if (auth && response.status === 401) {
       token = await accessToken(true);

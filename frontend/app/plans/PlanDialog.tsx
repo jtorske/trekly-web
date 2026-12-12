@@ -170,7 +170,7 @@ export default function PlanDialog({
           className={ui.primary}
           onClick={() => onBeforeSignIn?.(draft)}
         >
-          Sign in to save plan
+          Log in to save plan
         </Link>
       </>
     );
@@ -342,7 +342,7 @@ export default function PlanDialog({
               </span>
             )
           ) : (
-            <span className={ui.hint}>Sign in to attach one of your gear setups.</span>
+            <span className={ui.hint}>Log in to attach one of your gear setups.</span>
           )}
         </label>
 
@@ -369,7 +369,7 @@ export default function PlanDialog({
         </label>
 
         {!signedIn && (
-          <p className={ui.hint}>Planning is free. You&apos;ll sign in to save it to your account.</p>
+          <p className={ui.hint}>Planning is free. You&apos;ll log in to save it to your account.</p>
         )}
         {confirming && (
           <p className={ui.notice} role="alert">

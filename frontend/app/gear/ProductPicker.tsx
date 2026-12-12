@@ -271,7 +271,7 @@ export default function ProductPicker({
   const authPrompt = needsAuth && (
     <div className={ui.notice} role="status">
       <p>
-        <strong>Sign in to save your gear.</strong>{" "}We&apos;ll keep your selection and bring you
+        <strong>Log in to save your gear.</strong>{" "}We&apos;ll keep your selection and bring you
         back to finish adding it.
       </p>
       <div className={styles.authActions}>
@@ -279,7 +279,7 @@ export default function ProductPicker({
           Create account
         </Link>
         <Link href={`/login${nextQuery("/gear?resume=1")}`} className={ui.secondary}>
-          Sign in
+          Log in
         </Link>
       </div>
     </div>
@@ -843,14 +843,14 @@ function CustomItemForm({
       {needsAuth && (
         <div className={ui.notice} role="status">
           <p>
-            <strong>Sign in to save your gear.</strong>{" "}We&apos;ll keep what you&apos;ve entered.
+            <strong>Log in to save your gear.</strong>{" "}We&apos;ll keep what you&apos;ve entered.
           </p>
           <div className={styles.authActions}>
             <Link href={`/signup${nextQuery("/gear?resume=1")}`} className={ui.primary}>
               Create account
             </Link>
             <Link href={`/login${nextQuery("/gear?resume=1")}`} className={ui.secondary}>
-              Sign in
+              Log in
             </Link>
           </div>
         </div>

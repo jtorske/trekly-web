@@ -54,7 +54,7 @@ function actionFor(key: ActionKey, item: ModerationItem, author: string): Modera
     case "suspend":
       return {
         title: `Suspend ${author}?`,
-        body: "They can't sign in or post until it ends. They're emailed the reason and the end date.",
+        body: "They can't log in or post until it ends. They're emailed the reason and the end date.",
         confirm: "Suspend",
         danger: true,
         days: true,
@@ -63,7 +63,7 @@ function actionFor(key: ActionKey, item: ModerationItem, author: string): Modera
     case "ban":
       return {
         title: `Ban ${author}?`,
-        body: "They can't sign in or post again until you lift it. A session already open ends within the hour.",
+        body: "They can't log in or post again until you lift it. A session already open ends within the hour.",
         confirm: "Ban",
         danger: true,
         reason: { label: "Reason (only admins see it)" },
@@ -71,7 +71,7 @@ function actionFor(key: ActionKey, item: ModerationItem, author: string): Modera
     case "unlock":
       return {
         title: `Lift ${author}'s restriction?`,
-        body: "They can sign in and post again. A profile hidden by the lock stays hidden until you unhide it on their page.",
+        body: "They can log in and post again. A profile hidden by the lock stays hidden until you unhide it on their page.",
         confirm: "Lift it",
         danger: false,
       };

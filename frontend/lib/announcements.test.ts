@@ -95,7 +95,7 @@ test("blocked or broken storage never throws", () => {
   assert.deepEqual(parseSeen('["a", 2, "b"]'), ["a", "b"]);
 });
 
-test("the card stays out of the landing page, sign-in, set-up, shared trip plans and What's new itself", () => {
+test("the card stays out of the landing page, login, set-up, shared trip plans and What's new itself", () => {
   for (const path of ["/", "/login", "/signup", "/welcome", "/welcome/pack", "/auth/confirm", "/reset-password", "/forgot-password", "/share/trip/abc", "/whats-new"]) {
     assert.equal(cardAllowedOn(path), false, path);
   }

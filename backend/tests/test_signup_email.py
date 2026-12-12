@@ -144,7 +144,7 @@ def test_a_confirmed_password_account_gets_the_already_registered_email(ready, o
     sign_in = "https://trekly.example/login?next=%2Ftrails%3Fid%3D7"
     reset = "https://trekly.example/forgot-password?next=%2Ftrails%3Fid%3D7"
     for body in (email.text, email.html):
-        assert "Sign in" in body and sign_in in body.replace("&amp;", "&")
+        assert "Log in" in body and sign_in in body.replace("&amp;", "&")
         assert reset in body.replace("&amp;", "&")
     assert "Reset your password</a>" in email.html
     assert "Reset your password: " + reset in email.text
@@ -164,8 +164,8 @@ def test_a_google_only_account_is_told_to_continue_with_google(ready, outbox, su
     assert email.to == GOOGLE
     for body in (email.text, email.html):
         assert "You signed up with Google" in body
-    assert "Use 'Continue with Google' to sign in" in email.text
-    assert "<strong>Continue with Google</strong> to sign in" in email.html
+    assert "Use 'Continue with Google' to log in" in email.text
+    assert "<strong>Continue with Google</strong> to log in" in email.html
     assert "https://trekly.example/login?next=%2Fprofile" in email.text
 
 

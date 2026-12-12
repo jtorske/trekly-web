@@ -66,21 +66,21 @@ export function confirmProblem(type: ConfirmType | null, signedIn: boolean): Lin
         subtitle,
         action: signedIn
           ? { label: "Change your email again", href: EMAIL_SETTINGS_PATH }
-          : { label: "Sign in", href: `/login?next=${encodeURIComponent(EMAIL_SETTINGS_PATH)}` },
+          : { label: "Log in", href: `/login?next=${encodeURIComponent(EMAIL_SETTINGS_PATH)}` },
       };
     case "signup":
       return {
         title,
         subtitle: signedIn
           ? "You're already signed in, so your email is confirmed. Carry on where you left off."
-          : `${subtitle} Sign in and we can send a new confirmation link.`,
-        action: signedIn ? { label: "Continue to Trekly", href: "/welcome" } : { label: "Sign in", href: "/login" },
+          : `${subtitle} Log in and we can send a new confirmation link.`,
+        action: signedIn ? { label: "Continue to Trekly", href: "/welcome" } : { label: "Log in", href: "/login" },
       };
     default:
       return {
         title,
         subtitle,
-        action: signedIn ? { label: "Continue to Trekly", href: "/profile" } : { label: "Sign in", href: "/login" },
+        action: signedIn ? { label: "Continue to Trekly", href: "/profile" } : { label: "Log in", href: "/login" },
       };
   }
 }

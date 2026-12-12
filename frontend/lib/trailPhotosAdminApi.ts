@@ -93,7 +93,7 @@ export const trailPhotosAdminApi = {
   async upload(trailId: string, file: File, season: PhotoSeason = "summer"): Promise<TrailPhoto> {
     const { data } = await getSupabaseClient().auth.getSession();
     const token = data.session?.access_token;
-    if (!token) throw new ApiError("Sign in to continue.", 401);
+    if (!token) throw new ApiError("Log in to continue.", 401);
     let response: Response;
     try {
       response = await fetch(`${API_BASE}${BASE}/${trailId}/upload${slot(season)}`, {

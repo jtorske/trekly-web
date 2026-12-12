@@ -26,7 +26,7 @@ test("the remembered page wins over the referrer; the referrer fills in on a fre
   assert.equal(backLink(null, `${ORIGIN}/u/ben`, ORIGIN).href, "/u/ben");
 });
 
-test("other sites, Settings itself and sign-in pages are never targets", () => {
+test("other sites, Settings itself and login pages are never targets", () => {
   assert.equal(returnablePath("https://evil.example/u/ana", ORIGIN), null);
   assert.equal(returnablePath("//evil.example/u/ana", ORIGIN), null);
   assert.equal(returnablePath("/settings/privacy", ORIGIN), null);

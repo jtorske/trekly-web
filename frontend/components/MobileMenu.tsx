@@ -311,7 +311,7 @@ export default function MobileMenu({
               onClick={requestClose}
             >
               <RowIcon icon={LogIn} />
-              Sign in
+              Log in
             </Link>
             <Link
               href={`/signup${returnTo}`}

@@ -118,9 +118,9 @@ export function confirmationFor(action: UserAction, who: string, email: string |
     case "clear-username":
       return { title: `Clear ${who}'s username?`, body: "Their profile address stops working, and the app asks them to choose a new username the next time they open it.", confirm: "Clear username", reason: true, danger: true };
     case "ban":
-      return { title: `Ban ${who}?`, body: "They can't sign in or refresh a session. A session that's already open lasts until its token expires, up to an hour. Their data isn't deleted.", confirm: "Ban account", reason: true, danger: true };
+      return { title: `Ban ${who}?`, body: "They can't log in or refresh a session. A session that's already open lasts until its token expires, up to an hour. Their data isn't deleted.", confirm: "Ban account", reason: true, danger: true };
     case "unban":
-      return { title: `Unban ${who}?`, body: "They can sign in again.", confirm: "Unban account", reason: false, danger: false };
+      return { title: `Unban ${who}?`, body: "They can log in again.", confirm: "Unban account", reason: false, danger: false };
     case "password-reset":
       return { title: `Send ${who} a password reset?`, body: `Supabase emails a reset link to ${email ?? "their address"}. Their current password keeps working until they change it.`, confirm: "Send reset email", reason: false, danger: false };
   }

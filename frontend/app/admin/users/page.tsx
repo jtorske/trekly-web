@@ -28,9 +28,9 @@ import styles from "../admin.module.css";
 const COLUMNS: { key: UserSort | null; label: string; num?: boolean }[] = [
   { key: "name", label: "User" },
   { key: "email", label: "Email" },
-  { key: null, label: "Sign-in" },
+  { key: null, label: "Login" },
   { key: "joined", label: "Joined" },
-  { key: "last_sign_in", label: "Last sign-in" },
+  { key: "last_sign_in", label: "Last login" },
   { key: "hikes", label: "Hikes", num: true },
   { key: "gear", label: "Gear", num: true },
   { key: "alerts", label: "Alerts", num: true },

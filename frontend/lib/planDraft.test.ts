@@ -99,7 +99,7 @@ test("describing a night names its date and campground", () => {
   assert.equal(listPhrase(["a", "b", "c"]), "a, b and c");
 });
 
-test("a guest's itinerary survives the sign-in round trip", () => {
+test("a guest's itinerary survives the login round trip", () => {
   const itinerary = [camp("site-1"), OUTSIDE, UNDECIDED];
   const code = encodeItinerary(itinerary);
   assert.equal(code, "site-1.o.u");

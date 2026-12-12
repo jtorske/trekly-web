@@ -176,15 +176,15 @@ export default function LoginForm() {
   };
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to see your gear, saved trails and profile.">
+    <AuthShell title="Welcome back" subtitle="Log in to see your gear, saved trails and profile.">
       {searchParams.get("expired") === "1" && (
         <p className={ui.notice} role="status">
-          Your session ended. Sign in again to pick up where you left off.
+          Your session ended. Log in again to pick up where you left off.
         </p>
       )}
       <GoogleButton next={nextPath} disabled={submitting || status === "unconfigured"} onError={setError} />
       <p className={styles.divider}>
-        <span>or sign in with email</span>
+        <span>or log in with email</span>
       </p>
       <form className={styles.form} onSubmit={submit} noValidate>
         <label className={ui.field}>
@@ -238,9 +238,9 @@ export default function LoginForm() {
         {unconfirmed && <ResendConfirmation email={email.trim()} next={nextPath} />}
 
         <button className={`${ui.primary} ${styles.submit}`} type="submit" disabled={submitting || status === "unconfigured"}>
-          {submitting ? "One moment…" : "Sign in"}
+          {submitting ? "One moment…" : "Log in"}
         </button>
-        {status === "unconfigured" && <p className={ui.error}>Sign-in isn&apos;t configured for this site yet.</p>}
+        {status === "unconfigured" && <p className={ui.error}>Login isn&apos;t configured for this site yet.</p>}
       </form>
 
       <p className={styles.switch}>

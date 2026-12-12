@@ -120,7 +120,7 @@ export async function uploadAvatar(
   const supabase = getSupabaseClient();
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error("Your session has expired. Sign in again to upload a photo.");
+  if (!token) throw new Error("Your session has expired. Log in again to upload a photo.");
   const path = `${userId}/${crypto.randomUUID()}.${image.extension}`;
   const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/avatars/${path}`;
 

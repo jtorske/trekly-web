@@ -103,7 +103,7 @@ export default function AlertDialog({
   } else {
     body = (
       <p className={styles.lead}>
-        Sign in and we&apos;ll email you as soon as every night of this stay opens up. Checking
+        Log in and we&apos;ll email you as soon as every night of this stay opens up. Checking
         availability stays free without an account.
       </p>
     );
@@ -113,7 +113,7 @@ export default function AlertDialog({
           Not now
         </button>
         <Link href={`/login${nextQuery(returnTo)}`} className={ui.primary} data-autofocus>
-          Sign in to set alert
+          Log in to set alert
         </Link>
       </>
     );

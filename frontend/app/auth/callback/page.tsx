@@ -56,9 +56,9 @@ function CallbackContent() {
 
   if (!problem) {
     return (
-      <AuthShell title="Signing you in…" subtitle="One moment while we check your sign-in.">
+      <AuthShell title="Logging you in…" subtitle="One moment while we check your login.">
         <p className={ui.hint} role="status">
-          If nothing happens, <Link href="/login">sign in here</Link>.
+          If nothing happens, <Link href="/login">log in here</Link>.
         </p>
       </AuthShell>
     );
@@ -74,7 +74,7 @@ function CallbackContent() {
           </Link>
         ) : (
           <Link href={`/login${nextQuery(next)}`} className={ui.primary}>
-            Sign in or resend confirmation
+            Log in or resend confirmation
           </Link>
         )}
       </AuthShell>
@@ -87,10 +87,10 @@ function CallbackContent() {
     return (
       <AuthShell
         title="Nothing to finish here"
-        subtitle="This page completes sign-in from an email link. Open the link from your email, or sign in."
+        subtitle="This page completes login from an email link. Open the link from your email, or log in."
       >
         <Link href={`/login${nextQuery(next)}`} className={ui.primary}>
-          Sign in
+          Log in
         </Link>
       </AuthShell>
     );
@@ -102,7 +102,7 @@ function CallbackContent() {
       subtitle={
         isRecovery
           ? "For security, password reset links only work in the browser where you requested them."
-          : "Sign in to continue — this browser didn't start the signup, so we can't sign you in automatically."
+          : "Log in to continue — this browser didn't start the signup, so we can't log you in automatically."
       }
     >
       {isRecovery ? (
@@ -111,7 +111,7 @@ function CallbackContent() {
         </Link>
       ) : (
         <Link href={`/login${nextQuery(next)}`} className={ui.primary}>
-          Sign in
+          Log in
         </Link>
       )}
     </AuthShell>

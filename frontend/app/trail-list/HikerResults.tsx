@@ -62,10 +62,10 @@ export default function HikerResults({ q }: { q: string }) {
     return (
       <div className={styles.hint}>
         <UserRound size={28} aria-hidden="true" className={styles.hintIcon} />
-        <p>Sign in to find other hikers and follow them.</p>
+        <p>Log in to find other hikers and follow them.</p>
         <div className={styles.hintActions}>
           <Link href={`/login${nextQuery(searchHref("hikers", q))}`} className={ui.primary}>
-            Sign in
+            Log in
           </Link>
           <Link href="/signup" className={ui.secondary}>
             Create an account

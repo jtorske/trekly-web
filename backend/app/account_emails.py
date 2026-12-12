@@ -2,10 +2,10 @@
 helper (app/routers/signup_email.py) when someone signs up with an address
 that already has an account:
 
-- already_registered_email: the account has a password. A "Sign in" button
+- already_registered_email: the account has a password. A "Log in" button
   and a "Reset your password" link.
 - google_account_email: the account only signs in with Google. A "Go to
-  sign in" button and a "Set a password" link (a one-time reset link).
+  log in" button and a "Set a password" link (a one-time reset link).
 
 And account_deleted_email, sent by DELETE /api/me (app/routers/me_account.py)
 after the deletion commits: what went, that it can't be undone, and the
@@ -59,14 +59,14 @@ def already_registered_email(to: str, *, sign_in_url: str, reset_url: str) -> Em
     heading = "You already have a Trekly account"
     text = _text([
         INTRO,
-        f"Sign in: {sign_in_url}",
+        f"Log in: {sign_in_url}",
         f"Forgotten your password? Reset your password: {reset_url}",
     ])
     html = _html(
-        preheader="Sign in instead, or reset your password if you've forgotten it.",
+        preheader="Log in instead, or reset your password if you've forgotten it.",
         heading=heading,
-        paragraphs=[f"{INTRO} Sign in to pick up where you left off."],
-        button=("Sign in", sign_in_url),
+        paragraphs=[f"{INTRO} Log in to pick up where you left off."],
+        button=("Log in", sign_in_url),
         after=[
             f'Forgotten your password? <a href="{escape(reset_url)}" style="color:{OLIVE}">'
             "Reset your password</a>"
@@ -82,7 +82,7 @@ def google_account_email(to: str, *, sign_in_url: str, set_password_url: str, on
     expiry = f" {EXPIRY}" if one_time_link else ""
     text = _text([
         INTRO,
-        "You signed up with Google. Use 'Continue with Google' to sign in:",
+        "You signed up with Google. Use 'Continue with Google' to log in:",
         f"  {sign_in_url}",
         f"Prefer email and password? Set a password: {set_password_url}{expiry}",
     ])
@@ -93,13 +93,13 @@ def google_account_email(to: str, *, sign_in_url: str, set_password_url: str, on
     if one_time_link:
         after += f'<br><span style="color:{MUTED};font-size:13px">{EXPIRY}</span>'
     html = _html(
-        preheader="Use 'Continue with Google' to sign in.",
+        preheader="Use 'Continue with Google' to log in.",
         heading=heading,
-        paragraphs=[INTRO, "You signed up with Google. Use <strong>Continue with Google</strong> to sign in."],
-        button=("Go to sign in", sign_in_url),
+        paragraphs=[INTRO, "You signed up with Google. Use <strong>Continue with Google</strong> to log in."],
+        button=("Go to login", sign_in_url),
         after=[after],
     )
-    return Email(to=to, subject="Sign in to Trekly with Google", text=text, html=html)
+    return Email(to=to, subject="Log in to Trekly with Google", text=text, html=html)
 
 
 DELETED_ITEMS = [

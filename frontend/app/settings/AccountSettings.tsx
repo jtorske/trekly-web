@@ -195,7 +195,7 @@ export function UnitsSetting() {
       </div>
       <p className={ui.hint}>
         For example {formatDistance(6.6, units)}, {formatWeight(1300, units)} and {formatTemperature(-5, units)}. Applies on
-        every device you sign in on.
+        every device you log in on.
       </p>
       {error && (
         <p className={ui.error} role="alert">

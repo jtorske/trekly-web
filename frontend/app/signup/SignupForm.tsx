@@ -97,9 +97,9 @@ export default function SignupForm() {
           <p className={styles.lead}>
             We sent a link to <strong>{sentTo}</strong>. Click it to confirm your email, and we&apos;ll get your account set up.
           </p>
-          <p className={styles.lead}>If you already have an account, we&apos;ve emailed you a sign-in link instead.</p>
+          <p className={styles.lead}>If you already have an account, we&apos;ve emailed you a login link instead.</p>
           <ul className={styles.tips}>
-            <li>Open it in this browser: the link signs you in here.</li>
+            <li>Open it in this browser: the link logs you in here.</li>
             <li>Nothing after a few minutes? Check your spam folder, or send it again.</li>
           </ul>
           <ResendConfirmation email={sentTo} next={nextPath} />
@@ -221,7 +221,7 @@ export default function SignupForm() {
             <button className={styles.submit} type="submit" disabled={submitting || status === "unconfigured"}>
               {submitting ? "One moment…" : "Create account"}
             </button>
-            {status === "unconfigured" && <p className={ui.error}>Sign-in isn&apos;t configured for this site yet.</p>}
+            {status === "unconfigured" && <p className={ui.error}>Login isn&apos;t configured for this site yet.</p>}
           </form>
 
           <p className={styles.legal}>
@@ -229,7 +229,7 @@ export default function SignupForm() {
             <Link href="/privacy">Privacy Policy</Link>.
           </p>
           <p className={styles.switch}>
-            Already have an account? <Link href={`/login${carryNext}`}>Sign in</Link>
+            Already have an account? <Link href={`/login${carryNext}`}>Log in</Link>
           </p>
         </div>
       </main>

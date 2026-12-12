@@ -89,7 +89,7 @@ const BASE = "/api/admin/landing-hero";
 async function token(): Promise<string> {
   const { data } = await getSupabaseClient().auth.getSession();
   const value = data.session?.access_token;
-  if (!value) throw new ApiError("Sign in to continue.", 401);
+  if (!value) throw new ApiError("Log in to continue.", 401);
   return value;
 }
 

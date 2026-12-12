@@ -73,7 +73,7 @@ test("auth redirect errors are read from query or hash", () => {
   assert.equal(authRedirectError("?code=abc", ""), null);
 });
 
-test("authRedirectError explains a cancelled Google sign-in", () => {
+test("authRedirectError explains a cancelled Google login", () => {
   assert.match(
     authRedirectError("?error=access_denied&error_description=The+user+denied+the+request", "") ?? "",
     /cancelled/,

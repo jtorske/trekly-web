@@ -37,7 +37,7 @@ export default function PrivacyPage() {
             plain text.
           </li>
           <li>
-            <strong>Google sign-in:</strong>{" "}if you choose &ldquo;Sign in with Google,&rdquo; Google
+            <strong>Google login:</strong>{" "}if you choose &ldquo;Continue with Google,&rdquo; Google
             shares your name, email address, and profile picture with us. We don&apos;t receive your
             Google password or access to your Google account.
           </li>
@@ -88,7 +88,7 @@ export default function PrivacyPage() {
 
         <h2>How we use your information</h2>
         <ul>
-          <li>To create and secure your account and sign you in.</li>
+          <li>To create and secure your account and log you in.</li>
           <li>To save and show your trails, trip plans, and gear.</li>
           <li>
             To check reservation availability and email you when a campsite you&apos;re watching
@@ -253,7 +253,7 @@ export default function PrivacyPage() {
             <tbody>
               <tr>
                 <td>Supabase</td>
-                <td>Accounts, sign-in, database, photo storage, and account emails</td>
+                <td>Accounts, login, database, photo storage, and account emails</td>
                 <td>Account, profile, photos, trip and gear data, email address</td>
               </tr>
               <tr>
@@ -278,7 +278,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td>Google</td>
-                <td>&ldquo;Sign in with Google&rdquo; (only if you use it)</td>
+                <td>&ldquo;Continue with Google&rdquo; (only if you use it)</td>
                 <td>Name, email, profile picture</td>
               </tr>
               <tr>
@@ -345,7 +345,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           Trekly&apos;s administrator can view account information, such as your email address,
-          sign-in history, and activity counts, only to provide support, review reports, and keep
+          login history, and activity counts, only to provide support, review reports, and keep
           Trekly secure. Every administrative action is recorded in an audit log.
         </p>
 

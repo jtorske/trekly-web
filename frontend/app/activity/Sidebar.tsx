@@ -55,7 +55,7 @@ export function ProfileCard({
         <h2 className={styles.sideTitle}>Hike, stamp, share</h2>
         <p className={styles.sideText}>Log the trails you hike, earn badges and ranks, and cheer on other hikers.</p>
         <Link href={signInHref} className={`${ui.primary} ${styles.logButton}`}>
-          Sign in
+          Log in
         </Link>
         <Link href="/signup" className={`${ui.secondary} ${styles.logButton}`}>
           Create an account

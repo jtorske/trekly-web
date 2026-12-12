@@ -115,7 +115,7 @@ function Detail({ user, reload }: { user: AdminUserDetail; reload: () => void })
             <dd>{user.email ?? "—"}</dd>
           </div>
           <div className={styles.fact}>
-            <dt>Sign-in</dt>
+            <dt>Login</dt>
             <dd>{user.providers.map(providerLabel).join(", ") || "—"}</dd>
           </div>
           <div className={styles.fact}>
@@ -123,7 +123,7 @@ function Detail({ user, reload }: { user: AdminUserDetail; reload: () => void })
             <dd>{formatDate(user.joined_at)}</dd>
           </div>
           <div className={styles.fact}>
-            <dt>Last sign-in</dt>
+            <dt>Last login</dt>
             <dd title={formatDateTime(user.last_sign_in_at)}>{user.last_sign_in_at ? timeAgo(user.last_sign_in_at) : "Never"}</dd>
           </div>
           <div className={styles.fact}>
