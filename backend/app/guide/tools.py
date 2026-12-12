@@ -389,7 +389,7 @@ def _climb_ladder(ctx: ToolContext, request: GuideRequest, place: Place, keep) -
             label = place.steps[entry["used"]].label
             label = label.split(" of ")[0] if place.source in ("location", "city") else label
             if not any(label in s for s in said):
-                note += f" They're {label}."
+                note += f" Includes trails {label}."
         said.append(note)
     return results, said
 
