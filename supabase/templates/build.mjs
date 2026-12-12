@@ -7,12 +7,16 @@
 // wordmark, cream background, a white card with a heading, one short
 // paragraph and one button, a fallback link, and a short footer.
 //
+// Footer: why you got it ("if this wasn't you, ignore it"), the support
+// address and the Privacy Policy. Supabase sends these as HTML only: the
+// dashboard has no plain-text field.
+//
 // Every link goes through our own site ({{ .SiteURL }}/auth/confirm), never
 // {{ .ConfirmationURL }} (which points at supabase.co). Subjects live in
 // supabase/config.toml for local and are pasted into the dashboard for hosted.
 // The files are Go templates: {{ ... }} is filled in by Supabase Auth.
 
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -140,7 +144,8 @@ ${card(t)}
 </td></tr>
 <tr><td style="padding:18px 8px 0;color:${MUTED};font-size:12px;line-height:1.5">
 ${t.why}<br>
-Questions? Email <a href="mailto:${SUPPORT}" style="color:${OLIVE}">${SUPPORT}</a>.
+Questions? Email <a href="mailto:${SUPPORT}" style="color:${OLIVE}">${SUPPORT}</a>.<br>
+<a href="{{ .SiteURL }}/privacy" style="color:${OLIVE}">Privacy Policy</a>
 </td></tr>
 </table>
 </td></tr>
@@ -150,10 +155,21 @@ Questions? Email <a href="mailto:${SUPPORT}" style="color:${OLIVE}">${SUPPORT}</
 `;
 }
 
+// The copies pasted into the hosted dashboard (hosted/*.html) have every
+// site link written out as https://trekly.ca, so they can't point anywhere
+// else whatever the project's Site URL says. Local keeps {{ .SiteURL }}.
+export const HOSTED_SITE = "https://trekly.ca";
+
+export function renderHosted(t) {
+  return render(t).replaceAll("{{ .SiteURL }}", HOSTED_SITE);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const here = dirname(fileURLToPath(import.meta.url));
+  mkdirSync(join(here, "hosted"), { recursive: true });
   for (const t of TEMPLATES) {
     writeFileSync(join(here, t.file), render(t));
+    writeFileSync(join(here, "hosted", t.file), renderHosted(t));
     console.log(`${t.file.padEnd(22)} ${t.subject}`);
   }
 }

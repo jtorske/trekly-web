@@ -2,31 +2,26 @@
 up" (the whole stay is available) and "Your alert has ended" (the dates
 passed without an opening).
 
-Each has a plain-text and a simple HTML version. The HTML uses inline styles
-and no images, web fonts or tracking: nothing loads from a server when it's
-opened. Every email ends with a link to manage alerts.
+Each has a plain-text and an HTML version in the shared layout
+(app/email_layout.py): inline styles, no web fonts or tracking; the only
+thing loaded is the logo from our own site. Every email ends with a link to
+manage alerts, the support address and the Privacy Policy.
 """
 
 from __future__ import annotations
 
-import os
 from datetime import timedelta
 from html import escape
 from urllib.parse import urlencode
 
 from app.backcountry.availability import RESULTS_URL, group_of
 from app.models.availability import AvailabilityAlert
+from app.email_layout import CREAM, INK, MUTED, OLIVE, app_url, button_html, page, text_footer
 from app.notify import Email
 
-APP_URL = os.getenv("APP_URL", "http://localhost:3000").rstrip("/")
 # How often the poller looks (.github/workflows/alert-poller.yml).
 CHECK_EVERY = "about every 30 minutes"
 
-INK = "#283618"
-MUTED = "#5b6450"
-CREAM = "#fefae0"
-OLIVE = "#606c38"
-BUTTON = "#a25d20"  # the site's rust fill; white text on it passes 4.5:1
 
 
 def booking_url_for(alert: AvailabilityAlert) -> str | None:
@@ -46,7 +41,7 @@ def booking_url_for(alert: AvailabilityAlert) -> str | None:
 
 
 def manage_url() -> str:
-    return f"{APP_URL}/alerts"
+    return f"{app_url()}/alerts"
 
 
 def _day(value) -> str:
@@ -69,52 +64,26 @@ def _trail_url(alert: AvailabilityAlert) -> str | None:
         return None
     if not alert.trail or not alert.trail.slug:
         return None
-    return f"{APP_URL}/trails/{alert.trail.slug}?" + urlencode({
+    return f"{app_url()}/trails/{alert.trail.slug}?" + urlencode({
         "start": alert.start_date.isoformat(),
         "nights": alert.nights, "party": alert.party_size,
     })
 
 
 def _text(paragraphs: list[str], footer: str) -> str:
-    return "\n\n".join(paragraphs + ["--", footer, f"Manage your alerts: {manage_url()}"]) + "\n"
+    return "\n\n".join(paragraphs + text_footer(footer, f"Manage or cancel your alerts: {manage_url()}")) + "\n"
 
 
 def _html(*, preheader: str, heading: str, alert: AvailabilityAlert, intro: str,
           button: tuple[str, str] | None, after: list[str], footer: str) -> str:
-    """One branded layout: wordmark, heading, the stay as a card, a button."""
+    """The shared layout (app/email_layout.py) with the stay as a card."""
     park = alert.site.park.name if alert.site.park else None
     card_meta = " · ".join(escape(part) for part in (park, alert.trail.name if alert.trail else None) if part)
-    button_html = ""
-    if button:
-        label, url = button
-        button_html = (
-            f'<tr><td style="padding:8px 0 4px">'
-            f'<a href="{escape(url)}" style="display:inline-block;background:{BUTTON};color:#ffffff;'
-            f'font-weight:600;text-decoration:none;padding:12px 22px;border-radius:999px">{escape(label)}</a>'
-            f"</td></tr>"
-        )
     after_html = "".join(
-        f'<tr><td style="padding:10px 0 0;color:{INK};font-size:15px;line-height:1.55">{line}</td></tr>'
+        f'\n<tr><td style="padding:10px 0 0;color:{INK};font-size:15px;line-height:1.55">{line}</td></tr>'
         for line in after
     )
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>{escape(heading)}</title>
-</head>
-<body style="margin:0;padding:0;background:{CREAM};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:{INK}">
-<div style="display:none;max-height:0;overflow:hidden">{escape(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{CREAM}">
-<tr><td align="center" style="padding:28px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td style="padding:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:700;color:{INK}">Trekly</td></tr>
-<tr><td style="background:#ffffff;border:1px solid #e3e0c8;border-radius:16px;padding:26px 24px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;font-weight:600;color:{INK};padding:0 0 12px">{escape(heading)}</td></tr>
-<tr><td style="color:{INK};font-size:15px;line-height:1.55;padding:0 0 16px">{intro}</td></tr>
+    body = f"""<tr><td style="color:{INK};font-size:15px;line-height:1.55;padding:0 0 16px">{intro}</td></tr>
 <tr><td style="padding:0 0 18px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{CREAM};border-radius:12px">
 <tr><td style="padding:14px 16px">
@@ -124,23 +93,16 @@ def _html(*, preheader: str, heading: str, alert: AvailabilityAlert, intro: str,
 </td></tr>
 </table>
 </td></tr>
-{button_html}
-{after_html}
-</table>
-</td></tr>
-<tr><td style="padding:18px 8px 0;color:{MUTED};font-size:12px;line-height:1.5">
-{escape(footer)}<br>
-<a href="{escape(manage_url())}" style="color:{OLIVE}">Manage or cancel your alerts</a>
-</td></tr>
-</table>
-</td></tr>
-</table>
-</body>
-</html>
-"""
+{button_html(*button) if button else ""}{after_html}"""
+    manage = f'<a href="{escape(manage_url())}" style="color:{OLIVE}">Manage or cancel your alerts</a>'
+    return page(title=heading, preheader=preheader, heading=heading, body=body, why=footer,
+                extra_footer=manage)
 
 
-FOOTER = "You're getting this because you set a campground alert on Trekly."
+FOOTER = (
+    "You're getting this because a campground alert was set on Trekly with this address. "
+    "If that wasn't you, you can ignore this email or cancel the alert below."
+)
 
 
 def watching_email(alert: AvailabilityAlert) -> Email:
@@ -203,7 +165,7 @@ def opened_email(alert: AvailabilityAlert) -> Email:
 
 def ended_email(alert: AvailabilityAlert) -> Email:
     subject = f"Your alert has ended: {alert.site.name}, {_day(alert.start_date)}"
-    explore = f"{APP_URL}/trail-list"
+    explore = f"{app_url()}/trail-list"
     text = _text([
         f"Your alert for {_place(alert)} has ended. The first night of the stay has passed "
         "and no opening came up for every night, so we've stopped checking.",

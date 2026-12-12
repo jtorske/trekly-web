@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error -- plain ESM build script, no type declarations
-import { TEMPLATES, render } from "../../supabase/templates/build.mjs";
+import { TEMPLATES, render, renderHosted } from "../../supabase/templates/build.mjs";
 import { CONFIRM_TYPES } from "./emailLinks.ts";
 
 /** The Supabase Auth email templates in supabase/templates (see build.mjs). */
@@ -33,6 +33,8 @@ for (const t of templates) {
     for (const href of hrefs) {
       assert.match(href, /^(\{\{ \.SiteURL \}\}|mailto:treklyusersupport@gmail\.com$)/, href);
     }
+    assert.match(html, /href="\{\{ \.SiteURL \}\}\/privacy"[^>]*>Privacy Policy</);
+    assert.match(html, /If (this wasn't you|you weren't expecting it)/);
     if (t.code) {
       assert.match(html, /\{\{ \.Token \}\}/);
     } else {
@@ -55,6 +57,15 @@ for (const t of templates) {
     }
     assert.match(html, /treklyusersupport@gmail\.com/);
     assert.doesNotMatch(html, /click here|act now|free|limited time|!!/i);
+  });
+
+  test(`hosted/${t.file} links only to https://trekly.ca`, () => {
+    const hosted = readFileSync(join(dir, "hosted", t.file), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(hosted, renderHosted(t), "run: node supabase/templates/build.mjs");
+    assert.doesNotMatch(hosted, /SiteURL|localhost|vercel\.app|onrender|jordantorske/);
+    for (const [, url] of hosted.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      assert.match(url, /^(https:\/\/trekly\.ca(\/|$)|mailto:treklyusersupport@gmail\.com$)/, url);
+    }
   });
 
   test(`${t.file} is wired into config.toml with its subject`, () => {

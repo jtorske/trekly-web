@@ -7,25 +7,17 @@ that already has an account:
 - google_account_email: the account only signs in with Google. A "Go to
   sign in" button and a "Set a password" link (a one-time reset link).
 
-Same look as Supabase's auth emails (supabase/templates/build.mjs): the
-logo and wordmark header, a white card, the rust button, inline styles, and
-the support address in the footer. The only thing loaded from a server is
-the logo, from our own site.
-
-Sent from RESEND_ACCOUNT_FROM_EMAIL (app/notify.py), not the alerts address.
+The shared layout is app/email_layout.py (same look as the Supabase auth
+emails). Sent from RESEND_ACCOUNT_FROM_EMAIL (app/notify.py), not the
+alerts address.
 """
 
 from __future__ import annotations
 
-import os
 from html import escape
 
-from app.alert_emails import BUTTON, CREAM, INK, MUTED, OLIVE
+from app.email_layout import INK, MUTED, OLIVE, button_html, page, text_footer
 from app.notify import Email
-
-BORDER = "#e3e0c8"
-SERIF = "Georgia,'Times New Roman',serif"
-SUPPORT = "treklyusersupport@gmail.com"  # as in supabase/templates/build.mjs
 
 FOOTER = (
     "You're getting this because someone tried to create a Trekly account with this address. "
@@ -34,73 +26,23 @@ FOOTER = (
 EXPIRY = "This link works once and expires in an hour."
 
 
-def _app_url() -> str:
-    return os.getenv("APP_URL", "http://localhost:3000").rstrip("/")
-
-
-def _header() -> str:
-    """The logo and wordmark, linked to the site, as in the auth templates."""
-    site = escape(_app_url())
-    return f"""<tr><td style="padding:0 0 18px">
-<a href="{site}" style="text-decoration:none;color:{INK}">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td style="padding:0 10px 0 0;vertical-align:middle"><img src="{site}/email/trekly-mark.png" width="32" height="32" alt="Trekly logo" style="display:block;border:0;border-radius:7px"></td>
-<td style="vertical-align:middle;font-family:{SERIF};font-size:22px;font-weight:700;color:{INK}">Trekly</td>
-</tr></table>
-</a>
-</td></tr>"""
-
-
 def _html(*, preheader: str, heading: str, paragraphs: list[str], button: tuple[str, str],
           after: list[str]) -> str:
     """`paragraphs` and `after` are already-escaped HTML."""
-    label, url = button
     body = "".join(
-        f'<tr><td style="color:{INK};font-size:15px;line-height:1.55;padding:0 0 14px">{p}</td></tr>'
+        f'<tr><td style="color:{INK};font-size:15px;line-height:1.55;padding:0 0 14px">{p}</td></tr>\n'
         for p in paragraphs
     )
-    after_html = "".join(
-        f'<tr><td style="padding:14px 0 0;color:{INK};font-size:15px;line-height:1.55">{line}</td></tr>'
+    body += button_html(*button)
+    body += "".join(
+        f'\n<tr><td style="padding:14px 0 0;color:{INK};font-size:15px;line-height:1.55">{line}</td></tr>'
         for line in after
     )
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>{escape(heading)}</title>
-</head>
-<body style="margin:0;padding:0;background:{CREAM};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:{INK}">
-<div style="display:none;max-height:0;overflow:hidden">{escape(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{CREAM}">
-<tr><td align="center" style="padding:28px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-{_header()}
-<tr><td style="background:#ffffff;border:1px solid {BORDER};border-radius:16px;padding:26px 24px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="font-family:{SERIF};font-size:24px;line-height:1.25;font-weight:600;color:{INK};padding:0 0 12px">{escape(heading)}</td></tr>
-{body}
-<tr><td style="padding:4px 0 4px">
-<a href="{escape(url)}" style="display:inline-block;background:{BUTTON};color:#ffffff;font-weight:600;font-size:15px;text-decoration:none;padding:12px 22px;border-radius:999px">{escape(label)}</a>
-</td></tr>
-{after_html}
-</table>
-</td></tr>
-<tr><td style="padding:18px 8px 0;color:{MUTED};font-size:12px;line-height:1.5">
-{escape(FOOTER)}<br>
-Questions? Email <a href="mailto:{SUPPORT}" style="color:{OLIVE}">{SUPPORT}</a>.
-</td></tr>
-</table>
-</td></tr>
-</table>
-</body>
-</html>
-"""
+    return page(title=heading, preheader=preheader, heading=heading, body=body, why=FOOTER)
 
 
 def _text(paragraphs: list[str]) -> str:
-    return "\n\n".join(paragraphs + ["--", FOOTER, f"Questions? Email {SUPPORT}."]) + "\n"
+    return "\n\n".join(paragraphs + text_footer(FOOTER)) + "\n"
 
 
 INTRO = (

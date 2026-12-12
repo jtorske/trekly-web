@@ -3,6 +3,7 @@ responses (tests/fixtures/parks_canada_availability.json). No test makes a
 network call."""
 
 import json
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -782,7 +783,11 @@ def test_alert_emails_link_to_manage_alerts_and_load_nothing(session_factory, wo
         assert email.html and email.text
         assert "/alerts" in email.text and "/alerts" in email.html
         lowered = email.html.lower()
-        assert "<img" not in lowered and "<link" not in lowered and "url(" not in lowered
+        assert "<link" not in lowered and "url(" not in lowered
+        # The only image is our own logo.
+        assert re.findall(r"<img [^>]*src=\"([^\"]+)\"", email.html) == ["http://localhost:3000/email/trekly-mark.png"]
+        assert "Privacy Policy" in email.html and "/privacy" in email.text
+        assert "If that wasn't you" in email.text
     assert "Book on Parks Canada" in opened_email(alert).html
     assert "startDate=2026-10-20&amp;endDate=2026-10-22" in opened_email(alert).html
     db.close()
