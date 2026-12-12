@@ -114,35 +114,35 @@ export default async function LandingPage() {
           start={start}
           settings={settings}
           legal={
-            <nav aria-label="Legal" className={styles.legal}>
+            // Keyed: it crosses to the client carousel, which lists it beside
+            // the photo credit, and React warns about an unkeyed element there.
+            <nav key="legal" aria-label="Legal" className={styles.legal}>
               <Link href="/privacy">Privacy</Link>
               <span aria-hidden="true"> · </span>
               <Link href="/terms">Terms</Link>
             </nav>
           }
         >
-          <>
-            <div aria-hidden="true" className={styles.scrim} />
-            <section className={styles.center}>
-              {/* The soft radial shade sits behind this block only (.lead::before). */}
-              <div className={styles.lead}>
-                <h1 className={styles.headline}>
-                  Find your{" "}
-                  <span className={styles.seasonWord}>
-                    {winter ? "winter" : "next"}
-                    <Squiggle />
-                  </span>{" "}
-                  trail
-                </h1>
-                {/* The page's crawlable summary (the meta description), for search engines and screen readers. */}
-                <p className={ui.srOnly}>{DESCRIPTION}</p>
-                <TrailSearch />
-                <Link href="/trail-list?view=map" className={styles.mapLink}>
-                  Explore the map <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            </section>
-          </>
+          <div aria-hidden="true" className={styles.scrim} />
+          <section className={styles.center}>
+            {/* The soft radial shade sits behind this block only (.lead::before). */}
+            <div className={styles.lead}>
+              <h1 className={styles.headline}>
+                Find your{" "}
+                <span className={styles.seasonWord}>
+                  {winter ? "winter" : "next"}
+                  <Squiggle />
+                </span>{" "}
+                trail
+              </h1>
+              {/* The page's crawlable summary (the meta description), for search engines and screen readers. */}
+              <p className={ui.srOnly}>{DESCRIPTION}</p>
+              <TrailSearch />
+              <Link href="/trail-list?view=map" className={styles.mapLink}>
+                Explore the map <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </section>
         </HeroCarousel>
       </div>
       <Suspense fallback={<TrendingTrailsFallback />}>

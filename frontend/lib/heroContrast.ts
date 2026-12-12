@@ -47,6 +47,9 @@ export const SCRIM = {
   /** rem: the band's feathered edge (5rem under 640 px). */
   feather: 6,
   phoneFeather: 5,
+  /** rem: how far the radial shade reaches past the block on each side (6rem under 640 px). */
+  spread: 12,
+  phoneSpread: 6,
   foot: 0.58,
   footSolid: 2.5,
   footHeight: 7,
@@ -99,14 +102,18 @@ export interface HeroText {
 export interface Preview {
   name: "desktop" | "phone";
   viewport: Viewport;
-  /** Where the dark band sits, before feathering. */
+  /** Where the dark band sits, before feathering: the page's .lead block. */
   band: TextBox;
   texts: HeroText[];
+  /** The model: every layer as one top-to-bottom profile (for the checks). */
   scrim: Scrim;
+  /** The scrim as the page draws it, as a CSS background (the admin preview). */
+  background: string;
 }
 
 interface ScrimSizes {
   feather: number;
+  spread: number;
   footSolid: number;
   footHeight: number;
 }
@@ -120,12 +127,17 @@ function edge(d: number, solid: number, height: number): number {
  * The layers as one top-to-bottom gradient. `band` is in fractions of
  * `height` (px); between samples it's linear, like CSS.
  */
-export function heroScrim(height: number, band: { top: number; bottom: number }, sizes: ScrimSizes): Scrim {
+export function heroScrim(
+  height: number,
+  band: { top: number; bottom: number },
+  sizes: Omit<ScrimSizes, "spread">,
+  { withBand = true }: { withBand?: boolean } = {},
+): Scrim {
   const rem = (y: number) => (y * height) / REM;
   const feather = (sizes.feather * REM) / height;
   const bandAlpha = (y: number) => {
     const into = Math.min(y - (band.top - feather), band.bottom + feather - y);
-    if (into <= 0) return 0;
+    if (!withBand || into <= 0) return 0;
     return into >= feather ? SCRIM.band : SCRIM.band * ease(1 - into / feather);
   };
   const steps = 480;
@@ -152,7 +164,7 @@ interface Boxes {
 /** Where each text sits on the page (measured in headless Chrome, 2026-12-12, after the larger headline). */
 const BOXES: Record<Preview["name"], Boxes> = {
   desktop: {
-    band: { left: 0, top: 0.347, right: 1, bottom: 0.599 },
+    band: { left: 0.144, top: 0.347, right: 0.856, bottom: 0.599 },
     headline: { left: 0.222, top: 0.339, right: 0.778, bottom: 0.453 },
     nav: { left: 0.9, top: 0.033, right: 0.983, bottom: 0.058 },
     map: { left: 0.453, top: 0.575, right: 0.547, bottom: 0.598 },
@@ -160,7 +172,7 @@ const BOXES: Record<Preview["name"], Boxes> = {
     credit: { left: 0.75, top: 0.963, right: 0.983, bottom: 0.981 },
   },
   phone: {
-    band: { left: 0, top: 0.327, right: 1, bottom: 0.587 },
+    band: { left: 0.062, top: 0.327, right: 0.938, bottom: 0.587 },
     headline: { left: 0.13, top: 0.324, right: 0.87, bottom: 0.445 },
     nav: { left: 0.63, top: 0.023, right: 0.949, bottom: 0.049 },
     map: { left: 0.327, top: 0.562, right: 0.673, bottom: 0.585 },
@@ -181,8 +193,34 @@ function texts(b: Boxes): HeroText[] {
   ];
 }
 
+/** The radial shade's inner share at full strength (page.module.css .lead::before). */
+const SHADE_CORE = 0.6;
+
+/**
+ * The radial shade behind the headline block, as on the page: an ellipse
+ * over the block grown by `spread` sideways and `feather` up and down, full
+ * strength over its inner 60%, then the eased fade. Positioned in px.
+ */
+export function radialShade(viewport: Viewport, band: TextBox, sizes: Pick<ScrimSizes, "feather" | "spread">): string {
+  const feather = sizes.feather * REM;
+  const spread = sizes.spread * REM;
+  const left = band.left * viewport.width - spread;
+  const top = band.top * viewport.height - feather;
+  const width = (band.right - band.left) * viewport.width + 2 * spread;
+  const height = (band.bottom - band.top) * viewport.height + 2 * feather;
+  const stops = [
+    `rgb(0 0 0 / ${SCRIM.band}) 0%`,
+    ...EASE.map(([t, k]) => `rgb(0 0 0 / ${+(SCRIM.band * k).toFixed(3)}) ${+((SHADE_CORE + (1 - SHADE_CORE) * t) * 100).toFixed(2)}%`),
+  ];
+  const px = (n: number) => `${+n.toFixed(1)}px`;
+  return `radial-gradient(closest-side, ${stops.join(", ")}) ${px(left)} ${px(top)} / ${px(width)} ${px(height)} no-repeat`;
+}
+
 function preview(name: Preview["name"], viewport: Viewport, band: TextBox, sizes: ScrimSizes, texts: HeroText[]): Preview {
-  return { name, viewport, band, texts, scrim: heroScrim(viewport.height, band, sizes) };
+  // The page: the edge layers as one gradient, the radial shade on top.
+  const edges = heroScrim(viewport.height, band, sizes, { withBand: false });
+  const background = `${radialShade(viewport, band, sizes)}, ${scrimGradient(edges, 160)}`;
+  return { name, viewport, band, texts, scrim: heroScrim(viewport.height, band, sizes), background };
 }
 
 /**
@@ -195,14 +233,14 @@ export const PREVIEWS: Preview[] = [
     "desktop",
     { width: 1440, height: 900 },
     BOXES.desktop.band,
-    { feather: SCRIM.feather, footSolid: SCRIM.footSolid, footHeight: SCRIM.footHeight },
+    { feather: SCRIM.feather, spread: SCRIM.spread, footSolid: SCRIM.footSolid, footHeight: SCRIM.footHeight },
     texts(BOXES.desktop),
   ),
   preview(
     "phone",
     { width: 390, height: 844 },
     BOXES.phone.band,
-    { feather: SCRIM.phoneFeather, footSolid: SCRIM.phoneFootSolid, footHeight: SCRIM.phoneFootHeight },
+    { feather: SCRIM.phoneFeather, spread: SCRIM.phoneSpread, footSolid: SCRIM.phoneFootSolid, footHeight: SCRIM.phoneFootHeight },
     texts(BOXES.phone),
   ),
 ];

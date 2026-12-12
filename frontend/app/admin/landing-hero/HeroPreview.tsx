@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import HeroCredit from "@/app/landing/HeroCredit";
 import type { LandingPhoto } from "@/lib/landingPhotos";
-import { scrimGradient, type Scrim, type Viewport } from "@/lib/heroContrast";
+import type { Viewport } from "@/lib/heroContrast";
 import styles from "./page.module.css";
 
 /**
@@ -15,14 +15,14 @@ import styles from "./page.module.css";
 export default function HeroPreview({
   photo,
   viewport,
-  scrim,
+  scrimBackground,
   variant,
   winter,
 }: {
   photo: LandingPhoto;
   viewport: Viewport;
-  /** The landing page's scrim at this size (lib/heroContrast). */
-  scrim: Scrim;
+  /** The landing page's scrim at this size, as the page draws it: edge fades plus the radial headline shade (lib/heroContrast). */
+  scrimBackground: string;
   variant: "desktop" | "phone";
   winter: boolean;
 }) {
@@ -53,7 +53,7 @@ export default function HeroPreview({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- a scaled mock, not a page image */}
           <img src={photo.src} alt="" className={styles.previewImage} style={{ objectPosition: photo.position }} />
-          <div className={styles.previewScrim} style={{ background: scrimGradient(scrim) }} />
+          <div className={styles.previewScrim} style={{ background: scrimBackground }} />
           <div className={styles.previewContent}>
             <p className={styles.previewHeadline}>{winter ? "Find your winter trail" : "Find your next trail"}</p>
             <div className={styles.previewSearch}>

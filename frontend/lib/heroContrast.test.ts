@@ -68,6 +68,8 @@ test("the scrim's numbers are the landing page's", () => {
   assert.equal(cssLength("scrim-foot-solid"), SCRIM.footSolid);
   assert.equal(cssLength("scrim-foot-height"), SCRIM.footHeight);
   assert.equal(cssLength("scrim-feather", PHONE_CSS), SCRIM.phoneFeather);
+  assert.equal(cssLength("scrim-spread"), SCRIM.spread);
+  assert.equal(cssLength("scrim-spread", PHONE_CSS), SCRIM.phoneSpread);
   assert.equal(cssLength("scrim-foot-solid", PHONE_CSS), SCRIM.phoneFootSolid);
   assert.equal(cssLength("scrim-foot-height", PHONE_CSS), SCRIM.phoneFootHeight);
   // The CSS fades on the same eased stops as the model.
@@ -160,4 +162,19 @@ test("every built-in hero photo keeps the hero text at WCAG AA", async () => {
     }
   }
   assert.deepEqual(failures, []);
+});
+
+test("the admin preview draws the radial headline shade, placed on the text block", () => {
+  for (const { background, viewport, band } of PREVIEWS) {
+    const [radial] = background.split(" no-repeat, ");
+    assert.match(radial, /^radial-gradient\(closest-side, rgb\(0 0 0 \/ 0\.56\) 0%, rgb\(0 0 0 \/ 0\.56\) 60%,/);
+    const [, left, top, width, height] = radial.match(/\) (-?[\d.]+)px (-?[\d.]+)px \/ ([\d.]+)px ([\d.]+)px$/)!.map(Number);
+    // The ellipse is centred on the block and reaches past it on every side.
+    assert.ok(Math.abs(left + width / 2 - ((band.left + band.right) / 2) * viewport.width) < 1);
+    assert.ok(Math.abs(top + height / 2 - ((band.top + band.bottom) / 2) * viewport.height) < 1);
+    assert.ok(width > (band.right - band.left) * viewport.width && height > (band.bottom - band.top) * viewport.height);
+    // Below it, the edge fades only: no full-width band.
+    assert.match(background, /no-repeat, linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.620\) 0\.0%/);
+    assert.ok(!background.includes(`/ ${SCRIM.band}) 50`), "no band in the edge gradient");
+  }
 });

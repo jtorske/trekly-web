@@ -285,7 +285,7 @@ export default function PhotoEditor({
             key={preview.name}
             photo={{ ...draft, position: focalPosition(focal.x, focal.y) }}
             viewport={preview.viewport}
-            scrim={preview.scrim}
+            scrimBackground={preview.background}
             variant={preview.name}
             winter={winter}
           />
