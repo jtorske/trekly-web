@@ -340,6 +340,10 @@ DRAFT_SIZE = (LANDSCAPE_WIDTHS[-1], round(PORTRAIT_SIZES[-1][1] * 0.9))
 # (still over DRAFT_SIZE); a larger PNG / WebP is refused (a Commons one is
 # then fetched as its 3840 px JPEG thumbnail).
 MAX_DECODED_PIXELS = 30_000_000
+# Longest side kept after decoding: anything bigger is scaled down first, so
+# the API (512 MB on Render) never holds more than ~24 MP of pixels. The
+# admin page downscales to this before uploading too (frontend lib/heroUpload.ts).
+MAX_EDGE = 6000
 
 
 def _decode_lean(data: bytes) -> Image.Image:
@@ -362,6 +366,8 @@ def _decode_lean(data: bytes) -> Image.Image:
                              "Export a JPEG, or one under 30 megapixels.")
         image.load()
         profile = image.info.get("icc_profile")
+        if max(image.size) > MAX_EDGE:
+            image.thumbnail((MAX_EDGE, MAX_EDGE), Image.Resampling.LANCZOS)
         if image.mode != "RGB":
             image = image.convert("RGB")
         ImageOps.exif_transpose(image, in_place=True)

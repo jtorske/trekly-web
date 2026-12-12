@@ -620,6 +620,15 @@ def test_removing_a_photo_deletes_its_renditions_and_original(client, auth_heade
     assert setup["storage"].files == {} and setup["originals"].files == {}
 
 
+def test_photos_over_6000_px_are_scaled_down_right_after_decoding():
+    # 6400 x 4000 (25.6 MP): too small for half-scale JPEG decoding, so the cap does it.
+    made = hero.make_renditions(jpeg(width=6400, height=4000))
+    assert (made.width, made.height) == (6000, 3750)
+    png = io.BytesIO()
+    Image.new("RGB", (6400, 4000), (90, 130, 160)).save(png, "PNG")
+    assert hero.decode_hero(png.getvalue()).size == (6000, 3750)
+
+
 def test_huge_jpegs_decode_at_half_scale_and_huge_pngs_are_refused():
     big = io.BytesIO()
     Image.new("RGB", (8000, 5333), (90, 130, 160)).save(big, "JPEG")
