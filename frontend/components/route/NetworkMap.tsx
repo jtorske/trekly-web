@@ -16,6 +16,9 @@ const STYLE_URLS: Record<SeasonMode, string> = {
 /** See ExploreMap: the bundler moves MapLibre's worker, so point it at the emitted file. */
 const WORKER_URL = new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href;
 
+/** Room for the legend (top left) and the note (bottom). */
+const FIT_PADDING = { top: 40, right: 50, bottom: 110, left: 50 };
+
 const CASING: Record<SeasonMode, string> = { summer: "#fefae0", winter: "#e2e9f3" };
 const LABEL: Record<SeasonMode, { text: string; halo: string }> = {
   summer: { text: "#283618", halo: "#fefae0" },
@@ -60,8 +63,7 @@ export default function NetworkMap({ network, season }: { network: TrailNetwork;
         container,
         style: STYLE_URLS[season],
         bounds,
-        // Room for the legend (top left) and the note (bottom).
-        fitBoundsOptions: { padding: { top: 40, right: 50, bottom: 110, left: 50 } },
+        fitBoundsOptions: { padding: FIT_PADDING },
         attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,
@@ -73,6 +75,9 @@ export default function NetworkMap({ network, season }: { network: TrailNetwork;
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
+      // The dialog may still have been laying out when the map was made: fit again at its real size.
+      map.resize();
+      map.fitBounds(bounds, { padding: FIT_PADDING, duration: 0 });
       map.addSource("network", {
         type: "geojson",
         data: networkGeoJSON(network),
