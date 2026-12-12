@@ -127,9 +127,11 @@ export default function TrailPhoto({
 
 /**
  * How wide the trail page hero shows: the page width up to 48rem
- * (app/trails/page.module.css .wrap). The browser picks the stored size from it.
+ * (app/trails/page.module.css .wrap). The browser picks the stored size from
+ * it. Phones (up to 30rem) are given as 330px so 2x and 3x screens both pick
+ * the 1000 px medium, sharp at that size, rather than the 1600 px hero.
  */
-const HERO_SIZES = "(max-width: 48rem) 100vw, 48rem";
+const HERO_SIZES = "(max-width: 30rem) 330px, (max-width: 48rem) 100vw, 48rem";
 
 /**
  * The photo's credit; `place` (the park, or the region) is named for a photo
