@@ -312,8 +312,7 @@
   left: 0;
   overflow: hidden;
   transform-origin: top left;
-  color: var(--summer-cream);
-  text-align: center;
+  color: #ffffff;
 }
 
 .previewImage {
@@ -324,44 +323,70 @@
   object-fit: cover;
 }
 
-/* The landing page's scrim: drawn from lib/heroContrast (HeroPreview). */
+/* The landing page's shade: drawn from lib/heroContrast (HeroPreview). */
 .previewScrim {
   position: absolute;
   inset: 0;
 }
 
-/* A mock of app/landing at the preview's size (sizes as on the page). */
+/* A mock of app/landing at the preview's size: the page's sizes in px at
+   1440 x 900 (7vw headline, 6vw gutter) and at a 390 x 844 phone. */
+.previewNav {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+  display: flex;
+  gap: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 9999px;
+  background: rgb(12 16 10 / 0.58);
+  padding: 0.5rem 1.25rem;
+  color: var(--summer-cream);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
 .previewContent {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 86px;
   display: flex;
+  width: 518px;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 5rem 1.5rem 8rem;
+  padding: 5rem 0 12rem;
 }
 
 .previewPhone .previewContent {
-  padding: 4.5rem 1.5rem 9rem;
+  right: 0;
+  left: 0;
+  width: auto;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 101px 1.5rem 0;
+  text-align: center;
 }
 
 .previewHeadline {
   margin: 0;
   font-family: var(--display);
-  font-size: 4.5rem;
+  font-size: 101px;
   font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
 }
 
 .previewPhone .previewHeadline {
-  font-size: 2.75rem;
-  line-height: 1.1;
+  font-size: 45px;
+  line-height: 1.02;
 }
 
 .previewSearch {
   display: flex;
-  width: min(100%, 40rem);
+  width: 100%;
   height: 3.75rem;
   align-items: center;
   gap: 0.75rem;
@@ -401,27 +426,104 @@
 }
 
 .previewMapLink {
-  margin: 1.5rem 0 0;
+  margin: 1.25rem 0 0;
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: underline;
 }
 
-.previewFoot {
+.previewBottom {
   position: absolute;
   right: 1.5rem;
-  bottom: 1rem;
-  left: 1.5rem;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.75rem;
+  bottom: 1.5rem;
+  left: 86px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 1.5rem;
 }
 
-.previewFoot p {
-  margin: 0;
+.previewPhone .previewBottom {
+  right: 1rem;
+  bottom: 0.75rem;
+  left: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.previewCard > * {
+  max-width: 22rem;
+}
+
+.previewPhone .previewCard > * {
+  max-width: none;
+}
+
+.previewBars {
+  display: flex;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.6rem 0;
+}
+
+.previewBars i {
+  width: 2.75rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.38);
+}
+
+.previewBars i[data-done] {
+  background: #ffffff;
+}
+
+.previewMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  font-size: 0.75rem;
   text-align: right;
+}
+
+.previewPhone .previewMeta {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+.previewMeta p {
+  margin: 0;
+}
+
+.linkedTrail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.trailResults {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 0.5rem;
+  list-style: none;
+}
+
+.trailResults button {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trailResults button:hover,
+.trailResults button:focus-visible {
+  background: rgb(40 54 24 / 0.07);
 }
 
 .previewCaption {

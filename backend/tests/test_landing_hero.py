@@ -639,3 +639,62 @@ def test_huge_jpegs_decode_at_half_scale_and_huge_pngs_are_refused():
     Image.new("RGB", (7000, 4667), (90, 130, 160)).save(png, "PNG")
     with pytest.raises(PhotoError, match="30 megapixels"):
         hero.make_renditions(png.getvalue())
+
+
+# ---------------------------------------------------------------- linked trail
+
+def _trail(session_factory, name="Emerald Lake Loop", **overrides):
+    session = session_factory()
+    trail = Trail(name=name, slug=name.lower().replace(" ", "-"), region="Yoho National Park, BC", country_code="CA",
+                  province_code="BC", park_name="Yoho National Park", park_type="national", terrain_difficulty="easy",
+                  distance_km=5.2, route_type="loop", latitude=51.44, longitude=-116.53, max_elevation_m=1310,
+                  winter_activities=["snowshoe", "xc_ski"], popularity_rank=1, **overrides)
+    session.add(trail)
+    session.commit()
+    trail_id = trail.id
+    session.close()
+    return trail_id
+
+
+def test_a_photo_links_to_a_trail_whose_facts_reach_the_landing_page(client, auth_headers, setup, session_factory):
+    image = add_row(session_factory)
+    trail = _trail(session_factory)
+    headers = auth_headers(ADMIN)
+    done = client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": str(trail)})
+    assert done.status_code == 200
+    assert done.json()["trail_id"] == str(trail)
+    (action, details), = audit_actions(session_factory)
+    assert action == "landing_hero_update" and details["changes"] == {"trail_id": str(trail)}
+
+    card = client.get("/api/landing-hero").json()["winter"]["images"][0]["trail"]
+    assert card["name"] == "Emerald Lake Loop" and card["slug"] == "emerald-lake-loop"
+    assert (card["park_name"], card["terrain"], card["distance_km"]) == ("Yoho National Park", "easy", 5.2)
+    assert card["winter_activities"] == ["snowshoe", "xc_ski"]
+    assert (card["latitude"], card["longitude"], card["max_elevation_m"]) == (51.44, -116.53, 1310)
+
+    # Null unlinks it.
+    assert client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": None}).json()["trail_id"] is None
+    assert client.get("/api/landing-hero").json()["winter"]["images"][0]["trail"] is None
+
+
+def test_only_live_catalogue_trails_can_be_linked_and_a_retired_one_drops_off_the_card(
+        client, auth_headers, setup, session_factory):
+    from datetime import datetime, timezone
+
+    image = add_row(session_factory)
+    headers = auth_headers(ADMIN)
+    missing = client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": str(uuid.uuid4())})
+    assert missing.status_code == 422
+    retired = _trail(session_factory, "Old Trail", retired_at=datetime.now(timezone.utc))
+    assert client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": str(retired)}).status_code == 422
+
+    live = _trail(session_factory)
+    client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": str(live)})
+    session = session_factory()
+    session.get(Trail, live).retired_at = datetime.now(timezone.utc)
+    session.commit()
+    session.close()
+    assert client.get("/api/landing-hero").json()["winter"]["images"][0]["trail"] is None
+    # The editor still sees the link, so it can be cleared.
+    admin_row = client.get(BASE, headers=headers).json()["images"][0]
+    assert admin_row["trail_id"] == str(live) and admin_row["trail"] is None

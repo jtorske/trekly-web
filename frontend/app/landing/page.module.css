@@ -13,50 +13,52 @@
 }
 
 /*
- * The landing page: one screen. A full-bleed rotating photo, one headline,
- * one search bar, a quiet map link, and a foot with Privacy · Terms and the
- * photo credit. The same layout in both seasons; only the photos and the
- * headline change. Spacing is on an 8 px scale; one centre column.
+ * The landing page: one screen, no scrolling. A full-bleed rotating photo
+ * that is also a real trail; the headline, search and map link in the left
+ * third (centred near the top on phones); at the foot, the trail card for
+ * the photo on show (bottom left), story bars (centre) and the credit with
+ * Privacy · Terms (right).
  *
- * The scrim (WCAG AA, modelled by lib/heroContrast.ts and checked by its test
- * against every built-in photo; the admin page warns about any other) is
- * dark only where text sits, so the rest of the photo stays untouched:
- * - base: none (kept as a variable for the model);
- * - top: a soft fade behind the navbar, gone ~120 px down;
- * - band: a radial shade behind the headline, search and map link, full
- *   strength across the text and fading to nothing around it;
- * - foot: behind Privacy · Terms and the credit.
- * The search bar is solid white, so the photo can't affect it. Keep these
- * numbers in step with SCRIM in lib/heroContrast.ts (the test reads them).
+ * Shade (WCAG AA, modelled by lib/heroContrast.ts and checked by its test
+ * against every built-in photo; the admin page warns about any other) sits
+ * only where text does, so most of the photo stays untouched:
+ * - side (desktop): a soft fade from the left edge behind the headline column;
+ * - top (phones, instead): a fade from the top behind the centred headline;
+ * - foot: from the bottom edge, behind the card, the bars and the credit.
+ * The trail card adds its own frosted tint, and the search bar is solid
+ * white, so the photo can't affect either. Keep these numbers in step with
+ * SCRIM in lib/heroContrast.ts (the test reads them).
  */
 .page {
   position: relative;
   display: flex;
+  height: 100svh;
   flex: 1 1 0%;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .hero {
-  --scrim-base: 0;
-  --scrim-top: 0.62;
-  --scrim-top-solid: 2rem;
-  --scrim-top-height: 7.5rem;
-  --scrim-band: 0.56;
-  --scrim-feather: 6rem;
-  /* How far the radial shade reaches past the text block on each side. */
-  --scrim-spread: 12rem;
-  --scrim-foot: 0.58;
-  --scrim-foot-solid: 2.5rem;
-  --scrim-foot-height: 7rem;
+  --scrim-side: 0.55;
+  --scrim-side-solid: 30%;
+  --scrim-side-end: 56%;
+  --scrim-top: 0;
+  --scrim-top-solid: 0%;
+  --scrim-top-end: 1%;
+  --scrim-foot: 0.56;
+  --scrim-foot-solid: 4rem;
+  --scrim-foot-end: 9rem;
+  --card-tint: 0.58;
+  /* The headline column's left edge; the trail card lines up with it. */
+  --hero-gutter: clamp(1.5rem, 6vw, 7rem);
 
   position: relative;
   display: flex;
-  min-height: 100svh;
+  height: 100svh;
   flex-direction: column;
-  /* The band runs edge to edge; clip it sideways only, so the suggestions
-     can still hang below the search bar. */
+  /* Clip sideways only, so the suggestions can still hang below the search bar. */
   overflow-x: clip;
-  color: var(--summer-cream);
+  color: #ffffff;
 }
 
 .backdropContainer {
@@ -127,100 +129,74 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  /* Each edge layer: full strength, then the eased fade (EASE in lib/heroContrast.ts). */
+  /* Each layer: full strength, then the eased fade (EASE in lib/heroContrast.ts). */
   background:
+    linear-gradient(
+      to right,
+      rgb(0 0 0 / var(--scrim-side)) 0,
+      rgb(0 0 0 / var(--scrim-side)) var(--scrim-side-solid),
+      rgb(0 0 0 / calc(var(--scrim-side) * 0.95)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.15),
+      rgb(0 0 0 / calc(var(--scrim-side) * 0.84)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.3),
+      rgb(0 0 0 / calc(var(--scrim-side) * 0.66)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.45),
+      rgb(0 0 0 / calc(var(--scrim-side) * 0.45)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.6),
+      rgb(0 0 0 / calc(var(--scrim-side) * 0.24)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.75),
+      rgb(0 0 0 / calc(var(--scrim-side) * 0.07)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.9),
+      transparent var(--scrim-side-end)
+    ),
     linear-gradient(
       to bottom,
       rgb(0 0 0 / var(--scrim-top)) 0,
       rgb(0 0 0 / var(--scrim-top)) var(--scrim-top-solid),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.95)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.15),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.84)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.3),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.66)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.45),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.45)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.6),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.24)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.75),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.07)) calc(var(--scrim-top-solid) + (var(--scrim-top-height) - var(--scrim-top-solid)) * 0.9),
-      transparent var(--scrim-top-height)
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.95)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.15),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.84)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.3),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.66)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.45),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.45)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.6),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.24)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.75),
+      rgb(0 0 0 / calc(var(--scrim-top) * 0.07)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.9),
+      transparent var(--scrim-top-end)
     ),
     linear-gradient(
       to top,
       rgb(0 0 0 / var(--scrim-foot)) 0,
       rgb(0 0 0 / var(--scrim-foot)) var(--scrim-foot-solid),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.95)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.15),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.84)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.3),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.66)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.45),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.45)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.6),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.24)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.75),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.07)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-height) - var(--scrim-foot-solid)) * 0.9),
-      transparent var(--scrim-foot-height)
-    ),
-    rgb(0 0 0 / var(--scrim-base));
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.95)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.15),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.84)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.3),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.66)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.45),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.45)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.6),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.24)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.75),
+      rgb(0 0 0 / calc(var(--scrim-foot) * 0.07)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.9),
+      transparent var(--scrim-foot-end)
+    );
   pointer-events: none;
 }
 
-/* The centre column: a little above the middle, so the suggestions have room
-   below and the photo shows more sky than ground around the text. */
-.center {
+/* The headline column: the left third, a little above the middle. */
+.lead {
   position: relative;
   z-index: 10;
   display: flex;
+  width: calc(var(--hero-gutter) + clamp(24rem, 36vw, 44rem));
   flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: calc(5rem + env(safe-area-inset-top, 0px)) 1.5rem 8rem;
-  text-align: center;
-}
-
-.lead {
-  position: relative;
-  display: flex;
-  width: 100%;
-  max-width: 64rem;
   flex-direction: column;
-  align-items: center;
-}
-
-/* The shade: an ellipse round the text block, at full strength over the
-   text itself and easing to nothing --scrim-feather above and below and
-   --scrim-spread to the sides. Its inner 60% covers the whole block as long
-   as the feather is at least 2/3 of half the block's height, and its fade
-   then ends where the model's does: so lib/heroContrast.ts, which models
-   the vertical profile through the centre (a full band over the block, the
-   eased fade beyond), never claims more shade than there is. */
-.lead::before {
-  position: absolute;
-  top: calc(-1 * var(--scrim-feather));
-  bottom: calc(-1 * var(--scrim-feather));
-  left: calc(-1 * var(--scrim-spread));
-  right: calc(-1 * var(--scrim-spread));
-  z-index: -1;
-  background: radial-gradient(
-    closest-side,
-    rgb(0 0 0 / var(--scrim-band)) 0,
-    rgb(0 0 0 / var(--scrim-band)) 60%,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.95)) 66%,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.84)) 72%,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.66)) 78%,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.45)) 84%,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.24)) 90%,
-    rgb(0 0 0 / calc(var(--scrim-band) * 0.07)) 96%,
-    transparent 100%
-  );
-  content: "";
-  pointer-events: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(5rem + env(safe-area-inset-top, 0px)) 0 12rem var(--hero-gutter);
 }
 
 .headline {
   margin: 0;
+  color: #ffffff;
   font-family: "Trekly Headline", var(--display);
-  font-size: 5.25rem;
+  /* ~7vw, held back on short screens so the column always fits. */
+  font-size: clamp(3.5rem, min(7vw, 12.5svh), 9rem);
   font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
   /* A tight shadow for the letter edges and a wide soft one, so the words
-     hold up over bright snow without a heavier scrim. */
+     hold up over bright snow without heavier shade. */
   text-shadow:
-    0 1px 2px rgb(0 0 0 / 0.35),
-    0 2px 18px rgb(0 0 0 / 0.35);
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 2px 24px rgb(0 0 0 / 0.3);
   text-wrap: balance;
 }
 
@@ -231,6 +207,7 @@
   white-space: nowrap;
 }
 
+/* A thin pen line, drawn in once. */
 .squiggle {
   position: absolute;
   top: 100%;
@@ -239,7 +216,7 @@
   height: auto;
   /* The viewBox's aspect (104 x 13), so the stroke isn't stretched. */
   aspect-ratio: 8;
-  margin-top: -0.04em;
+  margin-top: -0.06em;
   overflow: visible;
   fill: none;
   /* The brand tan, as on the active navbar link over the photo. */
@@ -248,9 +225,9 @@
   stroke-dashoffset: 1;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 2.4;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4));
-  animation: drawSquiggle 1.2s cubic-bezier(0.5, 0, 0.3, 1) 0.4s forwards;
+  stroke-width: 1.05;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+  animation: drawSquiggle 1.4s cubic-bezier(0.45, 0, 0.25, 1) 0.4s forwards;
 }
 
 @keyframes drawSquiggle {
@@ -412,49 +389,272 @@
 
 /* "Explore the map →": quiet, under the search. */
 .mapLink {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
   border-radius: 0.25rem;
-  color: var(--summer-cream);
+  color: #ffffff;
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: rgb(254 250 224 / 0.4);
+  text-decoration-color: rgb(255 255 255 / 0.45);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   text-underline-offset: 4px;
   transition: text-decoration-color 150ms ease;
 }
 
 .mapLink:hover {
-  text-decoration-color: var(--summer-cream);
+  text-decoration-color: #ffffff;
 }
 
 .mapLink:focus-visible,
 .legal a:focus-visible,
-.credit a:focus-visible {
-  outline: 2px solid var(--summer-cream);
+.credit a:focus-visible,
+.cardCredit a:focus-visible,
+.seoLinks a:focus-visible {
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
-/* The foot: Privacy · Terms on the left, the photo credit on the right. */
-.foot {
+/* The crawlable summary and park hub links: visually hidden, shown as a
+   small panel if a keyboard user tabs into them. */
+.seoLinks {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.seoLinks:focus-within {
+  top: 5rem;
+  left: var(--hero-gutter);
+  z-index: 30;
+  width: auto;
+  height: auto;
+  max-width: 24rem;
+  clip-path: none;
+  border-radius: 0.75rem;
+  background: rgb(12 16 10 / 0.92);
+  padding: 1rem 1.25rem;
+  font-size: 0.875rem;
+  white-space: normal;
+}
+
+.seoLinks p {
+  margin: 0 0 0.5rem;
+}
+
+.seoLinks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seoLinks a {
+  color: #ffffff;
+}
+
+/* The foot: the trail card (left), the story bars (centre), the credit
+   and Privacy · Terms (right). */
+.bottom {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 1.5rem;
+  padding: 0 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px)) var(--hero-gutter);
+}
+
+/* The card and the one fading out share one cell, so they crossfade in place. */
+.cardStack {
+  display: grid;
+  justify-items: start;
+  align-items: end;
+}
+
+.card {
   display: flex;
+  max-width: 22rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  grid-area: 1 / 1;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 1rem;
+  /* Frosted: the photo blurred behind a dark tint, so the text reads over any photo. */
+  background: rgb(12 16 10 / var(--card-tint));
+  padding: 1rem 1.25rem 1.125rem;
+  color: #ffffff;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  /* Half the photo's crossfade each way, so the two cards' text never overlaps. */
+  transition: opacity calc(var(--card-fade, 1s) / 2) ease-in-out;
+}
+
+.cardShown {
+  z-index: 1;
+  opacity: 1;
+  transition-delay: calc(var(--card-fade, 1s) / 2);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.cardLeaving {
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cardLink {
+  text-decoration: none;
+}
+
+.cardLink:hover .cardCta {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cardLink:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.cardPark {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cardName {
+  font-family: var(--display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.cardFacts,
+.cardWeather {
+  font-weight: 500;
+}
+
+.cardCta {
+  margin-top: 0.375rem;
+  font-weight: 600;
+}
+
+.cardCredit {
+  font-size: 0.75rem;
+}
+
+.cardCredit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.4);
+  text-underline-offset: 2px;
+}
+
+/* Story bars: thin segments, the current one filling over its turn. Each
+   is a button with a taller hit area than the line it draws. */
+.progress {
+  display: flex;
+  justify-content: center;
+  gap: 0.375rem;
+  padding-bottom: 0.25rem;
+}
+
+.segment {
+  position: relative;
+  display: block;
+  width: 2.75rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.segment::before,
+.segmentFill {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 9999px;
+  content: "";
+}
+
+.segment::before {
+  background: rgb(255 255 255 / 0.38);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.segmentFill {
+  background: #ffffff;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.segmentFill[data-state="done"] {
+  transform: scaleX(1);
+}
+
+.segmentFill[data-state="active"] {
+  animation-name: fillSegment;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes fillSegment {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.segment:hover::before {
+  background: rgb(255 255 255 / 0.6);
+}
+
+.segment:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmentFill[data-state="active"] {
+    transform: scaleX(1);
+    animation: none;
+  }
+
+  .card {
+    transition: none;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0 1.5rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  gap: 0.25rem;
   font-size: 0.75rem;
   line-height: 1.5;
+  text-align: right;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
 }
 
 .legal {
   flex: none;
-  color: var(--summer-cream);
 }
 
 .legal a,
@@ -469,45 +669,81 @@
   text-underline-offset: 2px;
 }
 
-/* The photo on show: where, who and the licence (HeroCredit.tsx). Nothing for
-   Jordan's own built-in photos. */
+/* The photo on show: where and who. Nothing for Jordan's own built-in photos. */
 .credit {
-  margin: 0 0 0 auto;
-  color: var(--summer-cream);
-  text-align: right;
-}
-
-@media (max-width: 1099px) {
-  .headline {
-    font-size: 4.25rem;
-  }
+  margin: 0;
 }
 
 @media (max-width: 899px) {
+  /* Phones and portrait tablets: the headline and search centred near the
+     top third, shade from the top instead of the side, and the card across
+     the foot with the bars under it. */
+  .hero {
+    --scrim-side: 0;
+    --scrim-side-solid: 0%;
+    --scrim-side-end: 1%;
+    --scrim-top: 0.55;
+    --scrim-top-solid: 38%;
+    --scrim-top-end: 60%;
+    --scrim-foot: 0.56;
+    --scrim-foot-solid: 4.5rem;
+    --scrim-foot-end: 10rem;
+    --hero-gutter: 1rem;
+  }
+
+  .lead {
+    width: 100%;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    padding: calc(max(5rem, 12svh) + env(safe-area-inset-top, 0px)) 1.5rem 0;
+    text-align: center;
+  }
+
   .headline {
-    font-size: 3.5rem;
+    font-size: clamp(2.5rem, 11.5vw, 4.5rem);
+    line-height: 1.02;
+  }
+
+  .search {
+    width: min(100%, 32rem);
+  }
+
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The bars under the card, in the foot's shade (over open photo they'd vanish on snow). */
+  .cardStack {
+    grid-row: 1;
+  }
+
+  .progress {
+    grid-row: 2;
+    padding-bottom: 0;
+  }
+
+  .card {
+    width: 100%;
+    max-width: none;
+  }
+
+  .meta {
+    grid-row: 3;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+
+  .meta .credit {
+    text-align: left;
   }
 }
 
 @media (max-width: 639px) {
-  /* Phones: the text a little higher (the keyboard takes the lower half), a
-     two-line headline at most, a shorter bar, and the foot on two lines. */
-  .hero {
-    --scrim-feather: 5rem;
-    --scrim-spread: 6rem;
-    --scrim-foot-solid: 3.5rem;
-    --scrim-foot-height: 8rem;
-  }
-
-  .center {
-    padding: calc(4.5rem + env(safe-area-inset-top, 0px)) 1.5rem 9rem;
-  }
-
-  .headline {
-    font-size: 2.75rem;
-    line-height: 1.1;
-  }
-
   .search {
     --search-height: 3.25rem;
 
@@ -529,12 +765,8 @@
     font-size: 0.8125rem;
   }
 
-  .foot {
-    padding: 0 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  .credit {
-    max-width: 75%;
+  .segment {
+    width: 2.25rem;
   }
 
   /* Where it was taken: the credit's optional part, dropped for room. */
@@ -555,157 +787,5 @@
 @media (max-aspect-ratio: 4/5) {
   .art {
     object-position: var(--hero-position-portrait, center);
-  }
-}
-
-/* Below the photo: the one section, "Trending this week" / "Popular winter
-   trails" (TrendingTrails.tsx). Photo-led cards: the photo fills the card,
-   the name and facts sit on a dark fade at its foot. A grid from 640 px, a
-   sideways row on phones. */
-.trending {
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-  /* Tall enough at the foot that the photo can scroll fully under the bar
-     (which then turns paper) instead of stopping with the photo's foot
-     line behind the logo. */
-  padding: 3.5rem 1.5rem 6.5rem;
-}
-
-.trendingPlaceholder {
-  min-height: 40rem;
-}
-
-.trendingTitle {
-  margin: 0 0 1.5rem;
-  color: var(--color-dark-olive);
-  font-family: var(--display);
-  font-size: 2rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.trendingRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.trendingCard {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: 1rem;
-  /* Under a card without a picture: dark olive, so the cream text still reads. */
-  background: var(--summer-ink);
-  color: var(--summer-cream);
-  isolation: isolate;
-}
-
-.trendingPhoto {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 400ms ease;
-}
-
-.trendingCard:hover .trendingPhoto {
-  transform: scale(1.04);
-}
-
-.trendingCard:focus-visible {
-  outline: 3px solid var(--color-rust);
-  outline-offset: 3px;
-}
-
-/* The fade is dark (0.72+) wherever text sits, so cream passes AA over any photo. */
-.trendingBody {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  padding: 4.5rem 1.25rem 1.125rem;
-  background: linear-gradient(
-    to top,
-    rgb(0 0 0 / 0.78) 0,
-    rgb(0 0 0 / 0.72) 55%,
-    rgb(0 0 0 / 0.4) 75%,
-    transparent 100%
-  );
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-}
-
-.trendingName {
-  font-family: var(--display);
-  font-size: 1.375rem;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.trendingFacts {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  opacity: 0.92;
-}
-
-@media (max-width: 1023px) {
-  .trendingRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .trending {
-    padding: 2.5rem 0 3rem;
-  }
-
-  .trendingTitle {
-    padding: 0 1rem;
-    font-size: 1.625rem;
-  }
-
-  /* A sideways row, a peek of the next card showing. */
-  .trendingRow {
-    display: flex;
-    gap: 0.75rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding: 0 1rem 0.5rem;
-    scroll-padding-inline: 1rem;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .trendingRow::-webkit-scrollbar {
-    display: none;
-  }
-
-  .trendingRow li {
-    flex: 0 0 78%;
-    scroll-snap-align: start;
-  }
-
-  .trendingCard {
-    aspect-ratio: 4 / 5;
-  }
-
-  .trendingPlaceholder {
-    min-height: 32rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trendingPhoto {
-    transition: none;
   }
 }

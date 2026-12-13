@@ -105,7 +105,7 @@ export default function Navbar() {
   if (isFullPage(pathname)) return null;
 
   // The landing page, signed out: the logo, Explore and Log in at every
-  // width, straight on the photo (the page's own scrim darkens behind them),
+  // width, on the photo (the links on a frosted backing, Navbar.module.css),
   // then the usual paper bar once the photo has scrolled away. Signed in, the
   // landing page gets the same bar as every other page (below).
   if (hasHero && status !== "signedIn") {

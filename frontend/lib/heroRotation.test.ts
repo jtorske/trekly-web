@@ -1,22 +1,23 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
-import { createHeroRotation, shuffledCycle } from "./heroRotation.ts";
+import { createHeroRotation, nextIndex, previousIndex } from "./heroRotation.ts";
 
 // The landing hero rotates (HeroCarousel drives this controller). Guarding it
 // here because 5f2b75d once replaced the slideshow with a single photo.
 
-function setup(count: number, start = 0, random = Math.random) {
-  mock.timers.enable({ apis: ["setTimeout"] });
+function setup(count: number, start = 0) {
+  mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const preloaded: number[] = [];
   const shown: number[] = [];
+  let changes = 0;
   const rotation = createHeroRotation({
     count,
     start,
-    random,
     onPreload: (i) => preloaded.push(i),
     onShow: (i) => shown.push(i),
+    onChange: () => changes++,
   });
-  return { rotation, preloaded, shown };
+  return { rotation, preloaded, shown, changes: () => changes };
 }
 
 test.afterEach(() => mock.timers.reset());
@@ -27,36 +28,32 @@ function advance(ms: number) {
   for (; ms > 0; ms -= 100) mock.timers.tick(Math.min(100, ms));
 }
 
-test("crossfades to a new photo every 7 seconds", () => {
+test("crossfades to the next photo every 7 seconds", () => {
   const { rotation, preloaded, shown } = setup(4, 2);
   rotation.play();
   advance(4999);
   assert.deepEqual(preloaded, [], "nothing loads ahead early");
   advance(1);
-  assert.equal(preloaded.length, 1, "the next photo loads 2 s before its turn");
-  rotation.loaded(preloaded[0]);
+  assert.deepEqual(preloaded, [3], "the next photo loads 2 s before its turn");
+  rotation.loaded(3);
   advance(1999);
   assert.deepEqual(shown, []);
   advance(1);
-  assert.deepEqual(shown, [preloaded[0]]);
-  assert.notEqual(shown[0], 2);
-  assert.equal(rotation.current(), shown[0]);
+  assert.deepEqual(shown, [3]);
+  assert.equal(rotation.current(), 3);
 });
 
-test("cycles the whole pool in a shuffled order without immediate repeats", () => {
-  const { rotation, preloaded, shown } = setup(5, 3);
+test("steps through the set in order, wrapping round", () => {
+  const { rotation, preloaded, shown } = setup(4, 2);
   rotation.play();
-  for (let turn = 0; turn < 20; turn++) {
+  for (let turn = 0; turn < 6; turn++) {
     advance(5000);
     rotation.loaded(preloaded.at(-1)!);
     advance(2000);
   }
-  assert.equal(shown.length, 20);
-  const sequence = [3, ...shown];
-  for (let i = 1; i < sequence.length; i++) assert.notEqual(sequence[i], sequence[i - 1]);
-  // The first cycle (start photo + 4 more) covers every photo once.
-  assert.deepEqual([...sequence.slice(0, 5)].sort(), [0, 1, 2, 3, 4]);
-  assert.deepEqual([...shown.slice(4, 9)].sort(), [0, 1, 2, 3, 4]);
+  assert.deepEqual(shown, [3, 0, 1, 2, 3, 0]);
+  assert.equal(nextIndex(3, 4), 0);
+  assert.equal(previousIndex(0, 4), 3);
 });
 
 test("preloads only one photo at a time", () => {
@@ -75,34 +72,77 @@ test("waits for a slow photo, then shows it as soon as it loads", () => {
   assert.deepEqual(shown, [preloaded[0]]);
 });
 
-test("holds still while paused (hidden tab) and resumes with a full turn", () => {
-  const { rotation, preloaded, shown } = setup(3);
+test("pausing (hover, hidden tab) keeps the time spent, and resumes from there", () => {
+  const { rotation, shown } = setup(3);
   rotation.play();
-  advance(6000);
-  rotation.loaded(preloaded[0]);
+  advance(3000);
   rotation.pause();
+  assert.equal(rotation.elapsed(), 3000);
+  assert.equal(rotation.playing(), false);
   advance(30_000);
+  assert.equal(rotation.elapsed(), 3000, "the clock stops while paused");
   assert.deepEqual(shown, []);
   rotation.play();
-  advance(6999);
+  advance(2000);
+  rotation.loaded(1);
+  advance(1999);
   assert.deepEqual(shown, []);
   advance(1);
-  assert.deepEqual(shown, [preloaded[0]]);
+  assert.deepEqual(shown, [1], "4 s after resuming: the remaining time");
+  assert.equal(rotation.elapsed(), 0);
+});
+
+test("a photo that comes due while paused and loading waits for play", () => {
+  const { rotation, shown } = setup(3);
+  rotation.play();
+  advance(7000);
+  rotation.pause();
+  rotation.loaded(1);
+  assert.deepEqual(shown, []);
+  rotation.play();
+  assert.deepEqual(shown, [1]);
+});
+
+test("goTo jumps to a photo once it loads, even while paused, then counts a full turn", () => {
+  const { rotation, preloaded, shown } = setup(5, 0);
+  rotation.play();
+  advance(1000);
+  rotation.goTo(3);
+  assert.deepEqual(preloaded, [3]);
+  assert.deepEqual(shown, []);
+  rotation.loaded(3);
+  assert.deepEqual(shown, [3]);
+  assert.equal(rotation.elapsed(), 0);
+  advance(5000);
+  assert.deepEqual(preloaded, [3, 4], "then on in order from there");
+
+  rotation.pause();
+  rotation.goTo(1);
+  rotation.loaded(1);
+  assert.deepEqual(shown, [3, 1], "a click still works while hovering");
+  assert.equal(rotation.playing(), false);
+});
+
+test("goTo the photo on show cancels a jump still loading; bad indexes are ignored", () => {
+  const { rotation, preloaded, shown } = setup(4, 0);
+  rotation.play();
+  rotation.goTo(2);
+  rotation.goTo(0);
+  rotation.loaded(2);
+  assert.deepEqual(shown, []);
+  rotation.goTo(-1);
+  rotation.goTo(4);
+  rotation.goTo(1.5);
+  assert.deepEqual(preloaded, [2]);
+  advance(7000);
+  rotation.loaded(1);
+  assert.deepEqual(shown, [1], "the countdown carried on");
 });
 
 test("a single photo never rotates", () => {
   const { rotation, preloaded, shown } = setup(1);
   rotation.play();
+  rotation.goTo(0);
   advance(60_000);
   assert.deepEqual([preloaded, shown], [[], []]);
-});
-
-test("shuffledCycle never opens with the photo on screen", () => {
-  for (const r of [0, 0.2, 0.5, 0.8, 0.999999]) {
-    for (let avoid = 0; avoid < 4; avoid++) {
-      const order = shuffledCycle(4, avoid, () => r);
-      assert.notEqual(order[0], avoid);
-      assert.deepEqual([...order].sort(), [0, 1, 2, 3]);
-    }
-  }
 });

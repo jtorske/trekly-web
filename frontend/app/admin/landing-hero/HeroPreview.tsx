@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import HeroCredit from "@/app/landing/HeroCredit";
+import HeroTrailCard from "@/app/landing/HeroTrailCard";
 import type { LandingPhoto } from "@/lib/landingPhotos";
 import type { Viewport } from "@/lib/heroContrast";
 import styles from "./page.module.css";
 
 /**
- * The landing hero drawn at its real size (1440 x 900, or 390 x 844 on a phone) and
- * scaled down to fit: the photo cropped around its focal point, the scrim,
- * the headline, search box and credit on top, so readability can be judged.
+ * The landing hero drawn at its real size (1440 x 900, or 390 x 844 on a
+ * phone) and scaled down to fit: the photo cropped around its focal point,
+ * the page's shade, the headline column, the navbar's links, the trail card,
+ * the story bars and the credit, so readability can be judged.
  */
 export default function HeroPreview({
   photo,
@@ -21,7 +23,7 @@ export default function HeroPreview({
 }: {
   photo: LandingPhoto;
   viewport: Viewport;
-  /** The landing page's scrim at this size, as the page draws it: edge fades plus the radial headline shade (lib/heroContrast). */
+  /** The landing page's shade at this size, as the page draws it (lib/heroContrast). */
   scrimBackground: string;
   variant: "desktop" | "phone";
   winter: boolean;
@@ -46,6 +48,7 @@ export default function HeroPreview({
         className={styles.previewFrame}
         style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}
         aria-hidden="true"
+        inert
       >
         <div
           className={`${styles.previewHero} ${variant === "phone" ? styles.previewPhone : ""}`}
@@ -54,6 +57,10 @@ export default function HeroPreview({
           {/* eslint-disable-next-line @next/next/no-img-element -- a scaled mock, not a page image */}
           <img src={photo.src} alt="" className={styles.previewImage} style={{ objectPosition: photo.position }} />
           <div className={styles.previewScrim} style={{ background: scrimBackground }} />
+          <div className={styles.previewNav}>
+            <span>Explore</span>
+            <span>Log in</span>
+          </div>
           <div className={styles.previewContent}>
             <p className={styles.previewHeadline}>{winter ? "Find your winter trail" : "Find your next trail"}</p>
             <div className={styles.previewSearch}>
@@ -65,9 +72,19 @@ export default function HeroPreview({
             </div>
             <p className={styles.previewMapLink}>Explore the map →</p>
           </div>
-          <div className={styles.previewFoot}>
-            <span>Privacy · Terms</span>
-            <HeroCredit photo={photo} />
+          <div className={styles.previewBottom}>
+            <div className={styles.previewCard}>
+              <HeroTrailCard photo={photo} winter={winter} ready={false} />
+            </div>
+            <div className={styles.previewBars}>
+              <i data-done="" />
+              <i />
+              <i />
+            </div>
+            <div className={styles.previewMeta}>
+              {photo.trail && <HeroCredit photo={photo} />}
+              <span>Privacy · Terms</span>
+            </div>
           </div>
         </div>
       </div>

@@ -12,8 +12,6 @@ import {
   relativeLuminance,
   SCRIM,
   EASE,
-  scrimAlpha,
-  scrimGradient,
   visibleRect,
 } from "./heroContrast.ts";
 import { LANDING_PHOTOS, WINTER_LANDING_PHOTOS } from "./landingPhotos.ts";
@@ -55,26 +53,38 @@ function cssLength(name: string, scope = CSS): number {
   return Number(match[1]);
 }
 
-const PHONE_CSS = CSS.slice(CSS.indexOf("@media (max-width: 639px) {"));
+const PHONE_CSS = CSS.slice(CSS.indexOf("@media (max-width: 899px) {"));
+const NAVBAR_CSS = readFileSync(new URL("../components/Navbar.module.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
-test("the scrim's numbers are the landing page's", () => {
-  assert.equal(cssVar("scrim-base"), SCRIM.base);
-  assert.equal(cssVar("scrim-top"), SCRIM.top);
-  assert.equal(cssLength("scrim-top-solid"), SCRIM.topSolid);
-  assert.equal(cssLength("scrim-top-height"), SCRIM.topHeight);
-  assert.equal(cssVar("scrim-band"), SCRIM.band);
-  assert.equal(cssLength("scrim-feather"), SCRIM.feather);
+function cssPercent(name: string, scope = CSS): number {
+  const match = scope.match(new RegExp(`--${name}:\\s*([\\d.]+)%`));
+  assert.ok(match, `--${name} in page.module.css`);
+  return Number(match[1]) / 100;
+}
+
+test("the shade's numbers are the landing page's", () => {
+  assert.equal(cssVar("scrim-side"), SCRIM.side);
+  assert.equal(cssPercent("scrim-side-solid"), SCRIM.sideSolid);
+  assert.equal(cssPercent("scrim-side-end"), SCRIM.sideEnd);
+  assert.equal(cssVar("scrim-top"), 0, "no top shade on desktop");
   assert.equal(cssVar("scrim-foot"), SCRIM.foot);
   assert.equal(cssLength("scrim-foot-solid"), SCRIM.footSolid);
-  assert.equal(cssLength("scrim-foot-height"), SCRIM.footHeight);
-  assert.equal(cssLength("scrim-feather", PHONE_CSS), SCRIM.phoneFeather);
-  assert.equal(cssLength("scrim-spread"), SCRIM.spread);
-  assert.equal(cssLength("scrim-spread", PHONE_CSS), SCRIM.phoneSpread);
+  assert.equal(cssLength("scrim-foot-end"), SCRIM.footEnd);
+  assert.equal(cssVar("card-tint"), SCRIM.card);
+  assert.equal(cssVar("scrim-side", PHONE_CSS), 0, "no side shade on phones");
+  assert.equal(cssVar("scrim-top", PHONE_CSS), SCRIM.phoneTop);
+  assert.equal(cssPercent("scrim-top-solid", PHONE_CSS), SCRIM.phoneTopSolid);
+  assert.equal(cssPercent("scrim-top-end", PHONE_CSS), SCRIM.phoneTopEnd);
+  assert.equal(cssVar("scrim-foot", PHONE_CSS), SCRIM.phoneFoot);
   assert.equal(cssLength("scrim-foot-solid", PHONE_CSS), SCRIM.phoneFootSolid);
-  assert.equal(cssLength("scrim-foot-height", PHONE_CSS), SCRIM.phoneFootHeight);
+  assert.equal(cssLength("scrim-foot-end", PHONE_CSS), SCRIM.phoneFootEnd);
+  // The navbar's links on / sit on the card's frosted tint.
+  assert.ok(NAVBAR_CSS.includes(`background: rgb(12 16 10 / ${SCRIM.card});`), "navbar tint");
+  // No oval and no grey wash: only the three edge fades.
+  assert.ok(!CSS.includes("radial-gradient"), "no radial shade");
   // The CSS fades on the same eased stops as the model.
   for (const [, k] of EASE.slice(1, -1)) {
-    for (const layer of ["top", "foot", "band"]) {
+    for (const layer of ["side", "top", "foot"]) {
       assert.ok(CSS.includes(`calc(var(--scrim-${layer}) * ${k})`), `${layer} stop ${k}`);
     }
   }
@@ -87,18 +97,33 @@ test("the search placeholder and icon pass AA on the white bar", () => {
   assert.ok(ratio >= 4.5, `placeholder ${ratio.toFixed(2)}:1`);
 });
 
-test("the scrim is dark behind the text and faint over the open photo", () => {
-  const full = (alpha: number) => 1 - (1 - SCRIM.base) * (1 - alpha);
-  for (const { scrim, band } of PREVIEWS) {
-    const middle = (band.top + band.bottom) / 2;
-    assert.ok(Math.abs(scrimAlpha(middle, scrim) - full(SCRIM.band)) < 1e-3);
-    assert.ok(Math.abs(scrimAlpha(0, scrim) - full(SCRIM.top)) < 1e-3);
-    assert.ok(Math.abs(scrimAlpha(1, scrim) - full(SCRIM.foot)) < 1e-3);
-  }
-  // Between the navbar and the band, and between the band and the foot: the wash only.
-  assert.ok(Math.abs(scrimAlpha(0.2, DESKTOP.scrim) - SCRIM.base) < 1e-3);
-  assert.ok(Math.abs(scrimAlpha(0.8, DESKTOP.scrim) - SCRIM.base) < 1e-3);
-  assert.match(scrimGradient(PHONE.scrim), /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.620\) 0\.0%/);
+test("the shade is dark behind the text and leaves most of the photo untouched", () => {
+  const { scrim: desktop } = DESKTOP;
+  assert.ok(Math.abs(desktop(0.1, 0.4) - SCRIM.side) < 1e-6, "full behind the headline column");
+  assert.ok(Math.abs(desktop(0.1, 1) - (1 - (1 - SCRIM.side) * (1 - SCRIM.foot))) < 1e-6, "side and foot stack");
+  assert.ok(Math.abs(desktop(0.95, 1) - SCRIM.foot) < 1e-6, "foot alone on the right");
+  assert.equal(desktop(0.8, 0.4), 0, "the right of the photo, mid-height: nothing");
+  assert.equal(desktop(0.8, 0.05), 0, "no top fade");
+  // The right of the photo above the foot strip has no shade at all, and
+  // past the headline column the shade is light.
+  let clear = 0;
+  let light = 0;
+  for (let i = 0; i < 100; i++)
+    for (let j = 0; j < 100; j++) {
+      const alpha = desktop((i + 0.5) / 100, (j + 0.5) / 100);
+      if (alpha === 0) clear++;
+      if (alpha < 0.15) light++;
+    }
+  assert.ok(clear > 3600, `${clear / 100}% untouched`);
+  assert.ok(light > 4300, `${light / 100}% under 0.15`);
+
+  const { scrim: phone } = PHONE;
+  assert.ok(Math.abs(phone(0.5, 0.2) - SCRIM.phoneTop) < 1e-6, "full behind the centred headline");
+  assert.equal(phone(0.5, 0.65), 0, "open photo between the search and the card");
+  assert.ok(Math.abs(phone(0.5, 1) - SCRIM.phoneFoot) < 1e-6);
+  assert.match(DESKTOP.background, /^linear-gradient\(to right, rgb\(0 0 0 \/ 0\.55\) 0px/);
+  assert.match(PHONE.background, /^linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.55\) 0px/);
+  assert.ok(!PHONE.background.includes("to right"), "no side fade on phones");
 });
 
 test("object-fit cover: the focal point picks which part of a wide photo a phone sees", () => {
@@ -112,7 +137,7 @@ test("object-fit cover: the focal point picks which part of a wide photo a phone
 test("every text passes AA even over a pure white photo: any photo is readable", () => {
   const white = solid(SIZE.width, SIZE.height, [255, 255, 255]);
   const checks = heroTextChecks(white, SIZE, 50, 50);
-  assert.equal(checks.length, 10);
+  assert.equal(checks.length, 14);
   for (const check of checks) assert.ok(check.passes, `${check.preview} ${check.text}: ${check.contrast.toFixed(2)}`);
   assert.deepEqual(readabilityWarnings(white, SIZE, 50, 50), []);
   assert.deepEqual(readabilityWarnings(solid(SIZE.width, SIZE.height, [40, 50, 60]), SIZE, 50, 50), []);
@@ -132,8 +157,8 @@ test("busy texture warns", () => {
 test("on a phone the result follows the focal point", () => {
   const data = split(SIZE.width, SIZE.height, [20, 30, 30], [250, 250, 245]);
   const { viewport, scrim } = PHONE;
-  // Open photo (the wash only), between the navbar and the band.
-  const open = { left: 0.1, top: 0.15, right: 0.9, bottom: 0.2 };
+  // Open photo, between the search and the card: no shade there.
+  const open = { left: 0.1, top: 0.62, right: 0.9, bottom: 0.66 };
   const at = (x: number) => checkReadability(data, SIZE, viewport, open, x, 50, scrim).contrast;
   assert.ok(at(0) >= 4.5);
   assert.ok(at(100) < 4.5);
@@ -164,17 +189,25 @@ test("every built-in hero photo keeps the hero text at WCAG AA", async () => {
   assert.deepEqual(failures, []);
 });
 
-test("the admin preview draws the radial headline shade, placed on the text block", () => {
-  for (const { background, viewport, band } of PREVIEWS) {
-    const [radial] = background.split(" no-repeat, ");
-    assert.match(radial, /^radial-gradient\(closest-side, rgb\(0 0 0 \/ 0\.56\) 0%, rgb\(0 0 0 \/ 0\.56\) 60%,/);
-    const [, left, top, width, height] = radial.match(/\) (-?[\d.]+)px (-?[\d.]+)px \/ ([\d.]+)px ([\d.]+)px$/)!.map(Number);
-    // The ellipse is centred on the block and reaches past it on every side.
-    assert.ok(Math.abs(left + width / 2 - ((band.left + band.right) / 2) * viewport.width) < 1);
-    assert.ok(Math.abs(top + height / 2 - ((band.top + band.bottom) / 2) * viewport.height) < 1);
-    assert.ok(width > (band.right - band.left) * viewport.width && height > (band.bottom - band.top) * viewport.height);
-    // Below it, the edge fades only: no full-width band.
-    assert.match(background, /no-repeat, linear-gradient\(to bottom, rgb\(0 0 0 \/ 0\.620\) 0\.0%/);
-    assert.ok(!background.includes(`/ ${SCRIM.band}) 50`), "no band in the edge gradient");
+test("the admin preview draws the same edge fades as the page", () => {
+  for (const { background, layers } of PREVIEWS) {
+    const gradients = background.split(/, (?=linear-gradient)/);
+    assert.equal(gradients.length, layers.filter((layer) => layer.alpha > 0).length);
+    for (const gradient of gradients) {
+      // Full strength from the edge, then the eased fade to nothing.
+      assert.match(gradient, /^linear-gradient\(to (right|bottom|top), rgb\(0 0 0 \/ 0\.\d+\) 0px, /);
+      assert.match(gradient, /rgb\(0 0 0 \/ 0\) [\d.]+px\)$/);
+    }
+  }
+});
+
+test("the card and nav backing alone carry their text over a white photo", () => {
+  const white = solid(SIZE.width, SIZE.height, [255, 255, 255]);
+  const none = () => 0;
+  for (const { viewport, texts } of PREVIEWS) {
+    for (const text of texts.filter((t) => t.tint)) {
+      const { contrast } = checkReadability(white, SIZE, viewport, text.box, 50, 50, none, text);
+      assert.ok(contrast >= text.min, `${text.name}: ${contrast.toFixed(2)}`);
+    }
   }
 });

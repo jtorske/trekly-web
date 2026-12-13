@@ -10,6 +10,7 @@ import { landingHeroAdminApi, type AdminHeroImage, type ImageSeason } from "@/li
 import { toast } from "@/lib/toast";
 import CreditFields, { creditDraft, creditDraftProblem, draftLicenseName, type CreditDraft } from "./CreditFields";
 import HeroPreview from "./HeroPreview";
+import TrailPicker, { type LinkedTrail } from "./TrailPicker";
 import styles from "./page.module.css";
 
 type Pixels = { data: Uint8ClampedArray; width: number; height: number };
@@ -66,8 +67,9 @@ function sameDraft(a: CreditDraft, b: CreditDraft): boolean {
 
 /**
  * Edits one photo: alt text (required before it can go live), where it is,
- * which season, and its focal point (click the photo), with the hero
- * previewed at desktop and phone width and a readability warning.
+ * the trail it shows (the landing page's trail card), which season, and its
+ * focal point (click the photo), with the hero previewed at desktop and
+ * phone width and a warning when the text can't be read over it.
  */
 export default function PhotoEditor({
   image,
@@ -82,6 +84,7 @@ export default function PhotoEditor({
   const [title, setTitle] = useState(image.title ?? "");
   const [season, setSeason] = useState<ImageSeason>(image.season);
   const [focal, setFocal] = useState({ x: image.focal_x, y: image.focal_y });
+  const [linked, setLinked] = useState<LinkedTrail>(image.trail_id ? { id: image.trail_id, trail: image.trail ?? null } : null);
   const savedCredit = useMemo(() => creditDraft(image), [image]);
   const [credit, setCredit] = useState<CreditDraft>(savedCredit);
   const [source, setSource] = useState(image.source);
@@ -103,8 +106,9 @@ export default function PhotoEditor({
         license: draftLicenseName(credit),
         license_url: credit.licenseUrl.trim() || null,
         source_url: credit.sourceUrl.trim() || null,
+        trail: linked?.trail ?? null,
       }),
-    [image, alt, title, focal, source, credit],
+    [image, alt, title, focal, source, credit, linked],
   );
   const warnings = useMemo(
     () =>
@@ -114,9 +118,10 @@ export default function PhotoEditor({
     [pixels, focal],
   );
   const creditDirty = source !== image.source || !sameDraft(credit, savedCredit);
+  const trailDirty = (linked?.id ?? null) !== (image.trail_id ?? null);
   const dirty =
     alt !== image.alt || title !== (image.title ?? "") || season !== image.season ||
-    focal.x !== image.focal_x || focal.y !== image.focal_y || creditDirty;
+    focal.x !== image.focal_x || focal.y !== image.focal_y || creditDirty || trailDirty;
   const creditIssue = creditDirty
     ? creditDraftProblem(credit, {
         needsSource: source !== "owner",
@@ -152,6 +157,7 @@ export default function PhotoEditor({
         season,
         focal_x: focal.x,
         focal_y: focal.y,
+        ...(trailDirty ? { trail_id: linked?.id ?? null } : {}),
         ...(creditDirty
           ? {
               ...(source !== image.source ? { source: source as "owner" | "external" } : {}),
@@ -204,8 +210,10 @@ export default function PhotoEditor({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Emerald Lake, Yoho"
           />
-          <p className={ui.hint}>Shown quietly beside the credit.</p>
+          <p className={ui.hint}>Shown with the credit (and as the card&apos;s title when no trail is linked).</p>
         </div>
+
+        <TrailPicker value={linked} onChange={setLinked} />
 
         <fieldset className={styles.seasonPick}>
           <legend className={ui.label}>Credit</legend>

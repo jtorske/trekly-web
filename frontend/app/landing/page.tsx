@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Suspense } from "react";
 import { preload } from "react-dom";
 import Link from "next/link";
 import { LANDING_PHOTO_COOKIE, heroSetFor, pickLandingPhoto } from "@/lib/landingPhotos";
@@ -8,10 +7,10 @@ import { getHeroSets } from "@/lib/landingHeroServer";
 import { getSeasonOnServer } from "@/lib/trailsServer";
 import { absoluteUrl, OFFICIAL_PROFILES, SITE_ALTERNATE_NAME, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { jsonLdScript } from "@/lib/trailSeo";
+import { parkHref } from "@/lib/places";
 import ui from "@/components/ui.module.css";
 import HeroCarousel from "./HeroCarousel";
 import TrailSearch from "./TrailSearch";
-import TrendingTrails, { TrendingTrailsFallback } from "./TrendingTrails";
 import styles from "./page.module.css";
 
 const DESCRIPTION =
@@ -59,6 +58,31 @@ const SITE_JSON_LD = {
 };
 
 /**
+ * The page is one screen with no scrolling, so its crawlable text is a
+ * visually hidden paragraph and links to the park hubs (shown if a keyboard
+ * user tabs into them). Each park name is a hub at /parks/<slug>
+ * (checked live, 2026-12-13).
+ */
+const ABOUT =
+  "Trekly lists hikes across Canada's national and provincial parks, with each trail's difficulty, distance, " +
+  "route map, current conditions, campsites and the gear to bring, in summer and in winter.";
+
+const PARK_HUBS = [
+  "Banff National Park",
+  "Jasper National Park",
+  "Yoho National Park",
+  "Kootenay National Park",
+  "Kananaskis Country",
+  "Waterton Lakes National Park",
+  "Mount Revelstoke National Park",
+  "Garibaldi Provincial Park",
+  "Pacific Rim National Park Reserve",
+  "Gros Morne National Park",
+  "Cape Breton Highlands National Park",
+  "Fundy National Park",
+];
+
+/**
  * The headline's face (Fraunces upright, Latin), preloaded on / only: the
  * headline is the page's LCP element. The site-wide Fraunces (app/fonts.ts)
  * isn't preloaded, and next/font can't scope a preload to one route, so this
@@ -70,7 +94,7 @@ const HEADLINE_FONT = "/fonts/fraunces-latin-v1.woff2";
 /**
  * The trail squiggle from the Trekly logo (public/TreklyLogoW.svg, its
  * stroke path), flattened to a 10:1 box to sit under the headline's
- * seasonal word, and drawn in once on load (static under
+ * seasonal word, and drawn in once on load like a pen stroke (static under
  * prefers-reduced-motion). The CSS keeps the same aspect, so the stroke
  * scales evenly.
  */
@@ -113,6 +137,7 @@ export default async function LandingPage() {
           photos={photos}
           start={start}
           settings={settings}
+          winter={winter}
           legal={
             // Keyed: it crosses to the client carousel, which lists it beside
             // the photo credit, and React warns about an unkeyed element there.
@@ -124,30 +149,38 @@ export default async function LandingPage() {
           }
         >
           <div aria-hidden="true" className={styles.scrim} />
-          <section className={styles.center}>
-            {/* The soft radial shade sits behind this block only (.lead::before). */}
-            <div className={styles.lead}>
-              <h1 className={styles.headline}>
-                Find your{" "}
-                <span className={styles.seasonWord}>
-                  {winter ? "winter" : "next"}
-                  <Squiggle />
-                </span>{" "}
-                trail
-              </h1>
-              {/* The page's crawlable summary (the meta description), for search engines and screen readers. */}
-              <p className={ui.srOnly}>{DESCRIPTION}</p>
-              <TrailSearch />
-              <Link href="/trail-list?view=map" className={styles.mapLink}>
-                Explore the map <span aria-hidden="true">→</span>
-              </Link>
-            </div>
+          {/* Left third on desktop, centred near the top third on phones. */}
+          <section className={styles.lead}>
+            <h1 className={styles.headline}>
+              Find your{" "}
+              <span className={styles.seasonWord}>
+                {winter ? "winter" : "next"}
+                <Squiggle />
+              </span>{" "}
+              trail
+            </h1>
+            {/* The page's crawlable summary (the meta description), for search engines and screen readers. */}
+            <p className={ui.srOnly}>{DESCRIPTION}</p>
+            <TrailSearch />
+            <Link href="/trail-list?view=map" className={styles.mapLink}>
+              Explore the map <span aria-hidden="true">→</span>
+            </Link>
           </section>
+          <nav aria-label="Parks" className={styles.seoLinks}>
+            <p>{ABOUT}</p>
+            <ul>
+              {PARK_HUBS.map((park) => (
+                <li key={park}>
+                  <Link href={parkHref(park)}>Hiking in {park}</Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/parks">Every park and province</Link>
+              </li>
+            </ul>
+          </nav>
         </HeroCarousel>
       </div>
-      <Suspense fallback={<TrendingTrailsFallback />}>
-        <TrendingTrails winter={winter} />
-      </Suspense>
     </main>
   );
 }

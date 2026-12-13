@@ -35,6 +35,29 @@ export interface HeroSources {
   portraitPosition: string;
 }
 
+/**
+ * The trail a hero photo shows (linked on /admin/landing-hero): what the
+ * landing page's trail card says, and where to read today's weather.
+ */
+export interface HeroTrail {
+  id: string;
+  slug: string;
+  name: string;
+  park_name: string | null;
+  terrain: "easy" | "moderate" | "difficult" | "extreme";
+  distance_km: number | null;
+  route_type: string | null;
+  typical_duration_nights: number | null;
+  /** Any of winter_hike, snowshoe, xc_ski. */
+  winter_activities: string[];
+  /** Set when only part of the trail is a winter route. */
+  winter_route_ends: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  max_elevation_m: number | null;
+  trailhead: { latitude: number; longitude: number; elevation_m: number | null } | null;
+}
+
 export interface LandingPhoto {
   /** Image URL (Supabase Storage, or a path under public/). Also what the "last photo" cookie stores. */
   src: string;
@@ -50,6 +73,8 @@ export interface LandingPhoto {
   credit?: LandingCredit | null;
   /** Admin photos' AVIF / WebP renditions; without them, the public/images WebP copies (components/LocalPhoto). */
   sources?: HeroSources | null;
+  /** The trail it shows, for the trail card; none for an unlinked photo. */
+  trail?: HeroTrail | null;
 }
 
 export interface HeroSettings {
@@ -142,6 +167,8 @@ export interface ApiHeroImage {
     portrait_x: number;
     portrait_y: number;
   } | null;
+  /** The linked trail (GET /api/landing-hero); null when none, or it was retired. */
+  trail?: HeroTrail | null;
 }
 
 export interface ApiHeroSettings {
@@ -195,6 +222,7 @@ export function photoFromApi(image: ApiHeroImage): LandingPhoto {
       site: image.source === "external" ? sourceSite(image.source_url) : null,
     },
     sources: sourcesFromApi(image.sources),
+    trail: image.trail?.slug && image.trail.name ? image.trail : null,
   };
 }
 

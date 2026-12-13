@@ -2,14 +2,15 @@
 
 Rows are written only by the API after the admin check
 (app/routers/admin_landing_hero.py); clients may read active photos and the
-settings (migrations b7e2c4a9f1d3, c3e9f2a7b5d1, d1f7b3a9c5e2). Renditions live in the
+settings (migrations b7e2c4a9f1d3, c3e9f2a7b5d1, d1f7b3a9c5e2, e2a8c4f6b1d9). Renditions live in the
 public trail-photos bucket under landing/; originals in the private
 landing-originals bucket (app/landing_hero.py).
 """
 
 import uuid
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Float, Integer, Text, Uuid
+from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, Index, Integer, Text, Uuid
+from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
 
@@ -35,6 +36,7 @@ class LandingHeroImage(Base):
             name="landing_hero_images_credit_check",
         ),
         CheckConstraint("not active or length(trim(alt_text)) > 0", name="landing_hero_images_active_alt_check"),
+        Index("landing_hero_images_trail_id_idx", "trail_id"),
     )
 
     id = Column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -64,6 +66,10 @@ class LandingHeroImage(Base):
     source_url = Column(Text)
     source = Column(Text, nullable=False)
     alt_text = Column(Text, nullable=False, default="", server_default="")
+    # The trail the photo shows (optional): the landing page's trail card
+    # links to it. Unlinked if the trail row ever goes.
+    trail_id = Column(Uuid, ForeignKey("trails.id", ondelete="SET NULL"))
+    trail = relationship("Trail", lazy="selectin", viewonly=True)
     sort_order = Column(Integer, nullable=False, default=0, server_default="0")
     active = Column(Boolean, nullable=False, default=False, server_default="false")
     created_by = Column(Uuid, nullable=False)

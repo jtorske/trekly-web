@@ -32,6 +32,8 @@ export interface ExternalCredit {
 }
 
 export interface AdminHeroImage extends ApiHeroImage {
+  /** The linked trail's id, kept even when that trail is retired (then `trail` is null). */
+  trail_id: string | null;
   season: ImageSeason;
   source: "commons" | "openverse" | "owner" | "external";
   active: boolean;
@@ -82,6 +84,8 @@ export interface ImageChanges {
   license?: string;
   license_url?: string | null;
   source_url?: string | null;
+  /** The trail the photo shows (the landing page's trail card); null unlinks it. */
+  trail_id?: string | null;
 }
 
 const BASE = "/api/admin/landing-hero";

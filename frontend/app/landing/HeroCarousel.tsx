@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 import LocalPhoto from "@/components/LocalPhoto";
 import { DEFAULT_HERO_SETTINGS, type HeroSettings, type LandingPhoto } from "@/lib/landingPhotos";
-import { createHeroRotation, heroMode, type HeroRotation } from "@/lib/heroRotation";
+import { createHeroRotation, heroMode, nextIndex, previousIndex, type HeroRotation } from "@/lib/heroRotation";
 import HeroCredit from "./HeroCredit";
 import HeroPicture from "./HeroPicture";
+import HeroProgress from "./HeroProgress";
+import HeroTrailCard from "./HeroTrailCard";
 import RememberPhoto from "./RememberPhoto";
 import styles from "./page.module.css";
 
@@ -34,71 +36,104 @@ function whenIdle(callback: () => void): () => void {
 }
 
 /**
- * The landing hero's backdrop. It opens on the photo the server picked for
- * this visit (the page's LCP image), then, once the page is idle, crossfades
- * through the rest of the season's set, loading only the next photo shortly
- * before its turn. It holds still while the tab is hidden or the hero is off
- * screen, and never moves under prefers-reduced-motion. The credit line
- * (in the foot, beside `legal`) always belongs to the photo on show.
+ * Arrow keys step through the photos, except while typing (the search box
+ * uses them for its suggestions) or with a modifier held.
+ */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
+/**
+ * The landing hero: a full-screen photo that is also a real trail. It opens
+ * on the photo the server picked for this visit (the page's LCP image), then,
+ * once the page is idle, crossfades through the rest of the season's set in
+ * order, loading only the next photo shortly before its turn. Story bars at
+ * the foot show where it is (click one to jump, arrow keys step); resting
+ * the pointer on the bars or the trail card pauses it, as does a hidden tab
+ * or the hero being off screen, and it never moves by itself under
+ * prefers-reduced-motion (the bars and keys still work). The trail card and
+ * the credit always belong to the photo on show.
  */
 export default function HeroCarousel({
   photos,
   start,
   settings = DEFAULT_HERO_SETTINGS,
+  winter,
   legal,
   children,
 }: {
   photos: LandingPhoto[];
   start: number;
   settings?: HeroSettings;
-  /** The foot's left side (Privacy · Terms); the photo credit takes the right. */
+  winter: boolean;
+  /** Privacy · Terms, at the foot beside the credit. */
   legal?: ReactNode;
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(start);
   const [incoming, setIncoming] = useState<number | null>(null);
   const [leaving, setLeaving] = useState<number | null>(null);
+  // The page has settled: the trail card's weather may load.
+  const [ready, setReady] = useState(false);
+  // The active bar: running or paused, how far it had got, and a counter that
+  // restarts its animation from there.
+  const [bar, setBar] = useState({ playing: false, elapsed: 0, epoch: 0 });
   const rotation = useRef<HeroRotation | null>(null);
   const shownRef = useRef(start);
   const heroRef = useRef<HTMLDivElement>(null);
+  const syncRef = useRef<() => void>(() => {});
+  const hoverRef = useRef(false);
   const { intervalMs, fadeMs, rotate } = settings;
   // The drift lasts the photo's whole time on screen: fading in, shown, fading out.
   const driftMs = intervalMs + 2 * fadeMs;
+  // With rotation off, one photo per visit: no bars, no keys.
+  const stepping = rotate && photos.length > 1;
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const conditions = { count: photos.length, rotate, reducedMotion: motion.matches, tabVisible: true, onScreen: true };
-    if (heroMode(conditions) === "still") return;
-
+    const conditions = {
+      count: photos.length,
+      rotate,
+      reducedMotion: motion.matches,
+      tabVisible: true,
+      onScreen: true,
+      hovered: false,
+    };
     let fadeTimer: number | undefined;
-    let r: HeroRotation | null = null;
     let observer: IntersectionObserver | undefined;
+    let idle = false;
+
+    const r = createHeroRotation({
+      count: rotate ? photos.length : 1,
+      start,
+      intervalMs,
+      onPreload: (index) => setIncoming(index),
+      onShow: (index) => {
+        setLeaving(shownRef.current);
+        shownRef.current = index;
+        setShown(index);
+        setIncoming(null);
+        window.clearTimeout(fadeTimer);
+        fadeTimer = window.setTimeout(() => setLeaving(null), fadeMs);
+      },
+      onChange: () => setBar((b) => ({ playing: r.playing(), elapsed: r.elapsed(), epoch: b.epoch + 1 })),
+    });
+    rotation.current = r;
 
     const sync = () => {
       conditions.reducedMotion = motion.matches;
       conditions.tabVisible = document.visibilityState === "visible";
-      if (!r) return;
-      if (heroMode(conditions) === "rotating") r.play();
+      conditions.hovered = hoverRef.current;
+      // Nothing but the first photo loads until the page has settled.
+      if (idle && heroMode(conditions) === "rotating") r.play();
       else r.pause();
     };
+    syncRef.current = sync;
 
-    // Nothing but the first photo loads until the page has settled.
     const cancelIdle = whenIdle(() => {
-      r = createHeroRotation({
-        count: photos.length,
-        start,
-        intervalMs,
-        onPreload: (index) => setIncoming(index),
-        onShow: (index) => {
-          setLeaving(shownRef.current);
-          shownRef.current = index;
-          setShown(index);
-          setIncoming(null);
-          window.clearTimeout(fadeTimer);
-          fadeTimer = window.setTimeout(() => setLeaving(null), fadeMs);
-        },
-      });
-      rotation.current = r;
+      idle = true;
+      setReady(true);
       if (heroRef.current && "IntersectionObserver" in window) {
         observer = new IntersectionObserver(([entry]) => {
           conditions.onScreen = entry.isIntersecting;
@@ -113,14 +148,43 @@ export default function HeroCarousel({
     motion.addEventListener("change", sync);
     return () => {
       cancelIdle();
-      r?.pause();
+      r.pause();
       observer?.disconnect();
       rotation.current = null;
+      syncRef.current = () => {};
       window.clearTimeout(fadeTimer);
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", sync);
     };
   }, [photos, start, intervalMs, fadeMs, rotate]);
+
+  useEffect(() => {
+    if (!stepping) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      if (isTyping(event.target)) return;
+      const r = rotation.current;
+      if (!r) return;
+      const from = r.current();
+      r.goTo(event.key === "ArrowRight" ? nextIndex(from, photos.length) : previousIndex(from, photos.length));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stepping, photos.length]);
+
+  const hover = (on: boolean) => {
+    hoverRef.current = on;
+    syncRef.current();
+  };
+  const hoverProps = {
+    onPointerEnter: (event: PointerEvent) => event.pointerType === "mouse" && hover(true),
+    onPointerLeave: (event: PointerEvent) => event.pointerType === "mouse" && hover(false),
+    onFocus: () => hover(true),
+    onBlur: (event: FocusEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) hover(false);
+    },
+  };
 
   // Below: the photo fading out. On top: the one on show (fading in when it
   // has just arrived). Mounted but invisible: the next one, loading.
@@ -193,10 +257,39 @@ export default function HeroCarousel({
 
       {children}
 
-      <footer className={styles.foot}>
-        {legal}
-        <HeroCredit photo={photos[shown]} />
-      </footer>
+      <div className={styles.bottom}>
+        {/* The card crossfades with its photo: the old one fades out in the first half, the new one in over the second. */}
+        <div className={styles.cardStack} {...hoverProps}>
+          {[leaving, shown]
+            .filter((index, i, all): index is number => index !== null && all.indexOf(index) === i)
+            .map((index) => (
+              <HeroTrailCard
+                key={photos[index].src}
+                photo={photos[index]}
+                winter={winter}
+                ready={ready}
+                hidden={index !== shown}
+                className={index === shown ? styles.cardShown : styles.cardLeaving}
+                style={{ "--card-fade": `${fadeMs}ms` } as CSSProperties}
+              />
+            ))}
+        </div>
+        {stepping && (
+          <HeroProgress
+            photos={photos}
+            shown={shown}
+            intervalMs={intervalMs}
+            bar={bar}
+            onJump={(index) => rotation.current?.goTo(index)}
+            {...hoverProps}
+          />
+        )}
+        <div className={styles.meta}>
+          {/* A photo linked to a trail credits its photographer here; an unlinked one does in its card. */}
+          {photos[shown].trail && <HeroCredit photo={photos[shown]} />}
+          {legal}
+        </div>
+      </div>
     </>
   );
 }

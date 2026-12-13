@@ -140,12 +140,14 @@ test("rotates only with motion allowed, rotation on, two or more photos, tab vis
   assert.equal(heroMode({ ...MOVING, count: 1 }), "still");
   assert.equal(heroMode({ ...MOVING, tabVisible: false }), "paused");
   assert.equal(heroMode({ ...MOVING, onScreen: false }), "paused");
+  assert.equal(heroMode({ ...MOVING, hovered: true }), "paused", "resting on the bars or the card pauses");
+  assert.equal(heroMode({ ...MOVING, reducedMotion: true, hovered: false }), "still");
 });
 
 // ---------------------------------------------------------------- admin list
 
 function adminImage(id: string, season: AdminHeroImage["season"], sort_order: number): AdminHeroImage {
-  return { ...image(id), season, sort_order, source: "commons", active: true, created_at: null };
+  return { ...image(id), season, sort_order, source: "commons", active: true, created_at: null, trail_id: null };
 }
 
 test("a season tab lists its own and both-season photos in order", () => {

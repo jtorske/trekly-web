@@ -31,6 +31,8 @@ from app.models.account import Profile
 from app.models.landing_hero import HERO_SEASONS, LandingHeroImage, LandingHeroSettings
 from app.models.trail import Trail
 from app.models.trail_photo import TrailPhotoCandidates, TrailPhotoReview
+from app.routers.trails import route_trailhead
+from app.schemas.trail import TrailheadOut
 from app.routers.admin_trail_photos import get_image_fetcher
 from app.trail_photos import (
     MAX_SOURCE_BYTES,
@@ -79,6 +81,40 @@ class SourcesOut(BaseModel):
     portrait_y: float
 
 
+class HeroTrailOut(BaseModel):
+    """The photo's linked trail, for the landing page's trail card: its
+    facts, and where to read today's weather (the browser asks Open-Meteo)."""
+    id: UUID
+    slug: str
+    name: str
+    park_name: str | None
+    terrain: str
+    distance_km: float | None
+    route_type: str | None
+    typical_duration_nights: int | None
+    winter_activities: list[str]
+    winter_route_ends: str | None
+    latitude: float | None
+    longitude: float | None
+    max_elevation_m: int | None
+    trailhead: TrailheadOut | None
+
+
+def _trail_out(trail: Trail | None) -> HeroTrailOut | None:
+    # A retired trail has no page to link to: the card falls back to the credit.
+    if trail is None or trail.retired_at is not None:
+        return None
+    num = lambda v: float(v) if v is not None else None  # noqa: E731
+    return HeroTrailOut(
+        id=trail.id, slug=trail.slug, name=trail.name, park_name=trail.park_name,
+        terrain=trail.terrain_difficulty, distance_km=num(trail.distance_km), route_type=trail.route_type,
+        typical_duration_nights=trail.typical_duration_nights,
+        winter_activities=list(trail.winter_activities or []), winter_route_ends=trail.winter_route_ends,
+        latitude=num(trail.latitude), longitude=num(trail.longitude), max_elevation_m=trail.max_elevation_m,
+        trailhead=route_trailhead(trail),
+    )
+
+
 class ImageOut(BaseModel):
     id: UUID
     url: str
@@ -98,9 +134,13 @@ class ImageOut(BaseModel):
     alt: str
     # None for photos made before the AVIF renditions (url etc. still work).
     sources: SourcesOut | None = None
+    # The trail it shows, when the admin linked one (and it isn't retired).
+    trail: HeroTrailOut | None = None
 
 
 class AdminImageOut(ImageOut):
+    # Kept even when the trail is retired, so the editor can show and clear it.
+    trail_id: UUID | None = None
     season: str
     active: bool
     sort_order: int
@@ -141,12 +181,12 @@ def _image_fields(row: LandingHeroImage) -> dict:
         small_url=public_photo_url(row.small_path), width=row.width, height=row.height,
         focal_x=row.focal_x, focal_y=row.focal_y, title=row.title, author=row.author, license=row.license,
         license_url=row.license_url, source_url=row.source_url, source=row.source, alt=row.alt_text,
-        sources=_sources(row.renditions),
+        sources=_sources(row.renditions), trail=_trail_out(row.trail),
     )
 
 
 def _admin_image(row: LandingHeroImage) -> AdminImageOut:
-    return AdminImageOut(**_image_fields(row), season=row.season, active=row.active,
+    return AdminImageOut(**_image_fields(row), trail_id=row.trail_id, season=row.season, active=row.active,
                          sort_order=row.sort_order, created_at=row.created_at)
 
 
@@ -505,6 +545,8 @@ class UpdateIn(BaseModel):
     license: str | None = Field(None, max_length=80)
     license_url: str | None = Field(None, max_length=hero.MAX_URL)
     source_url: str | None = Field(None, max_length=hero.MAX_URL)
+    # The trail the photo shows; null unlinks it.
+    trail_id: UUID | None = None
 
 
 CREDIT_FIELDS = ("source", "author", "license", "license_url", "source_url")
@@ -544,10 +586,14 @@ def update_image(image_id: UUID, body: UpdateIn, admin: CurrentUser = Depends(re
         raise HTTPException(status_code=422, detail="Add alt text before turning this photo on.")
     if changes.get("season") not in (None, row.season):
         _check_room(db, changes["season"], exclude=row.id)
+    if changes.get("trail_id") is not None:
+        linked = db.get(Trail, changes["trail_id"])
+        if linked is None or linked.retired_at is not None:
+            raise HTTPException(status_code=422, detail="That trail isn't in the catalogue.")
     before = {key: getattr(row, key) for key in changes}
     for key, value in changes.items():
         setattr(row, key, value)
-    changed = {k: v for k, v in changes.items() if before[k] != v}
+    changed = {k: (str(v) if isinstance(v, UUID) else v) for k, v in changes.items() if before[k] != v}
     old_portraits: list[str] = []
     new_portraits: list[str] = []
     if ({"focal_x", "focal_y"} & changed.keys()) and row.original_path and row.renditions:

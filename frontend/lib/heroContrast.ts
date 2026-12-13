@@ -1,20 +1,18 @@
 /**
  * How readable the landing hero's text is over a photo: the photo cropped as
  * the page crops it (object-fit: cover around the focal point), darkened by
- * the page's scrim, then measured behind each piece of text against WCAG AA
- * (3:1 for the large headline, 4.5:1 for the rest).
+ * the page's shade, then measured behind each piece of text against WCAG AA
+ * (3:1 for the large headline and the story bars, 4.5:1 for the rest).
  *
- * The scrim has four layers (app/landing/page.module.css, .hero variables),
- * each fading out on the same eased curve (EASE) so it reads as shade:
- * - base: a black wash over the whole photo (none since 2026-12-12);
- * - top: behind the navbar's logo and links (the bar draws nothing itself on /);
- * - band: behind the headline, search bar and map link. On the page it's a
- *   radial shade round that block; its profile through the centre (where the
- *   text is) is at least this model's: full strength over the block, then
- *   the eased fade over `feather`;
- * - foot: behind Privacy · Terms and the photo credit.
- * The search bar is solid white, so the photo can't affect it (its
- * placeholder is checked against white in the test).
+ * The shade sits only where text does (app/landing/page.module.css, .hero
+ * variables), each layer fading out on the same eased curve (EASE):
+ * - side (desktop): from the left edge, behind the headline column;
+ * - top (phones, where the headline is centred instead): from the top edge;
+ * - foot: from the bottom edge, behind the trail card, the bars and the credit.
+ * The trail card and the navbar's links (components/Navbar.module.css,
+ * .landing) sit on their own frosted tint; the search bar is solid white, so
+ * the photo can't affect it (its placeholder is checked against white in
+ * the test).
  *
  * Used by lib/heroContrast.test.ts (every built-in photo must pass) and the
  * admin page (/admin/landing-hero), which warns about a photo that doesn't.
@@ -33,29 +31,30 @@ export interface TextBox {
   bottom: number;
 }
 
-/** Black at these alphas, top to bottom: [y as a fraction of the hero, alpha]. */
-export type Scrim = [number, number][];
+/** Black's alpha at a point of the hero (x, y as fractions of its width and height). */
+export type Scrim = (x: number, y: number) => number;
 
-/** The scrim's strengths: keep in step with the .hero variables in app/landing/page.module.css. */
+/**
+ * The shade's strengths: keep in step with the .hero variables in
+ * app/landing/page.module.css (desktop first, then the phone block).
+ * Side and top lengths are fractions of the hero's width / height (CSS %);
+ * foot lengths are rem.
+ */
 export const SCRIM = {
-  base: 0,
-  top: 0.62,
-  /** rem: full strength from the top edge this far, then the eased fade to topHeight. */
-  topSolid: 2,
-  topHeight: 7.5,
-  band: 0.56,
-  /** rem: the band's feathered edge (5rem under 640 px). */
-  feather: 6,
-  phoneFeather: 5,
-  /** rem: how far the radial shade reaches past the block on each side (6rem under 640 px). */
-  spread: 12,
-  phoneSpread: 6,
-  foot: 0.58,
-  footSolid: 2.5,
-  footHeight: 7,
-  /** Phones: the foot can take two lines. */
-  phoneFootSolid: 3.5,
-  phoneFootHeight: 8,
+  side: 0.55,
+  sideSolid: 0.3,
+  sideEnd: 0.56,
+  foot: 0.56,
+  footSolid: 4,
+  footEnd: 9,
+  /** The trail card's own dark tint under its blur; the navbar's links on / use the same. */
+  card: 0.58,
+  phoneTop: 0.55,
+  phoneTopSolid: 0.38,
+  phoneTopEnd: 0.6,
+  phoneFoot: 0.56,
+  phoneFootSolid: 4.5,
+  phoneFootEnd: 10,
 } as const;
 
 /**
@@ -89,164 +88,148 @@ function ease(t: number): number {
 
 const REM = 16;
 
+/** One edge fade: full `alpha` from its edge to `solid` px, then EASE to nothing at `end` px. */
+export interface Layer {
+  from: "left" | "top" | "bottom";
+  alpha: number;
+  solid: number;
+  end: number;
+}
+
+/** The layer's alpha at (x, y), fractions of the viewport. */
+function layerAlpha(layer: Layer, viewport: Viewport, x: number, y: number): number {
+  const d =
+    layer.from === "left" ? x * viewport.width : layer.from === "top" ? y * viewport.height : (1 - y) * viewport.height;
+  if (d <= layer.solid) return layer.alpha;
+  return layer.alpha * ease((d - layer.solid) / (layer.end - layer.solid));
+}
+
+/** Every layer stacked, the way the browser composites black over black. */
+export function heroScrim(viewport: Viewport, layers: Layer[]): Scrim {
+  return (x, y) => 1 - layers.reduce((clear, layer) => clear * (1 - layerAlpha(layer, viewport, x, y)), 1);
+}
+
+/** A layer as a CSS gradient in px (the admin preview draws the page's shade from these). */
+export function layerGradient(layer: Layer): string {
+  const direction = layer.from === "left" ? "to right" : layer.from === "top" ? "to bottom" : "to top";
+  const px = (n: number) => `${+n.toFixed(1)}px`;
+  const stops = EASE.map(
+    ([t, k]) => `rgb(0 0 0 / ${+(layer.alpha * k).toFixed(3)}) ${px(layer.solid + (layer.end - layer.solid) * t)}`,
+  );
+  return `linear-gradient(${direction}, rgb(0 0 0 / ${layer.alpha}) 0px, ${stops.join(", ")})`;
+}
+
 /** A piece of hero text and the contrast it needs. */
 export interface HeroText {
-  name: "nav links" | "headline" | "map link" | "legal links" | "photo credit";
+  name: "nav links" | "headline" | "map link" | "trail card" | "story bars" | "legal links" | "photo credit";
   box: TextBox;
-  /** WCAG AA: 3 for large text, 4.5 otherwise. */
+  /** WCAG AA: 3 for large text and the bars, 4.5 otherwise. */
   min: number;
-  /** The text colour's opacity over the photo. */
-  opacity: number;
+  /** The text colour. */
+  rgb: [number, number, number];
+  /** Extra black under the text on top of the shade: the trail card's tint. */
+  tint?: number;
 }
 
 export interface Preview {
   name: "desktop" | "phone";
   viewport: Viewport;
-  /** Where the dark band sits, before feathering: the page's .lead block. */
-  band: TextBox;
   texts: HeroText[];
-  /** The model: every layer as one top-to-bottom profile (for the checks). */
+  layers: Layer[];
+  /** The model: the shade at any point (for the checks). */
   scrim: Scrim;
-  /** The scrim as the page draws it, as a CSS background (the admin preview). */
+  /** The shade as the page draws it, as a CSS background (the admin preview). */
   background: string;
 }
 
-interface ScrimSizes {
-  feather: number;
-  spread: number;
-  footSolid: number;
-  footHeight: number;
-}
-
-/** An edge layer's share of its strength `d` rem from its edge. */
-function edge(d: number, solid: number, height: number): number {
-  return d <= solid ? 1 : ease((d - solid) / (height - solid));
-}
-
-/**
- * The layers as one top-to-bottom gradient. `band` is in fractions of
- * `height` (px); between samples it's linear, like CSS.
- */
-export function heroScrim(
-  height: number,
-  band: { top: number; bottom: number },
-  sizes: Omit<ScrimSizes, "spread">,
-  { withBand = true }: { withBand?: boolean } = {},
-): Scrim {
-  const rem = (y: number) => (y * height) / REM;
-  const feather = (sizes.feather * REM) / height;
-  const bandAlpha = (y: number) => {
-    const into = Math.min(y - (band.top - feather), band.bottom + feather - y);
-    if (!withBand || into <= 0) return 0;
-    return into >= feather ? SCRIM.band : SCRIM.band * ease(1 - into / feather);
-  };
-  const steps = 480;
-  const scrim: Scrim = [];
-  for (let i = 0; i <= steps; i++) {
-    const y = i / steps;
-    const top = SCRIM.top * edge(rem(y), SCRIM.topSolid, SCRIM.topHeight);
-    const foot = SCRIM.foot * edge(rem(1 - y), sizes.footSolid, sizes.footHeight);
-    const alpha = 1 - (1 - SCRIM.base) * (1 - top) * (1 - bandAlpha(y)) * (1 - foot);
-    scrim.push([y, alpha]);
-  }
-  return scrim;
-}
-
 interface Boxes {
-  band: TextBox;
   headline: TextBox;
   nav: TextBox;
   map: TextBox;
+  card: TextBox;
+  bars: TextBox;
   legal: TextBox;
   credit: TextBox;
 }
 
-/** Where each text sits on the page (measured in headless Chrome, 2026-12-12, after the larger headline). */
+/**
+ * Where each text sits on the page (measured in headless Chrome, 2026-12-13,
+ * winter words, a linked trail's card with its weather line). The credit is
+ * widened for longer ones; on phones it can take two lines.
+ */
 const BOXES: Record<Preview["name"], Boxes> = {
   desktop: {
-    band: { left: 0.144, top: 0.347, right: 0.856, bottom: 0.599 },
-    headline: { left: 0.222, top: 0.339, right: 0.778, bottom: 0.453 },
-    nav: { left: 0.9, top: 0.033, right: 0.983, bottom: 0.058 },
-    map: { left: 0.453, top: 0.575, right: 0.547, bottom: 0.598 },
-    legal: { left: 0.017, top: 0.963, right: 0.074, bottom: 0.981 },
-    credit: { left: 0.75, top: 0.963, right: 0.983, bottom: 0.981 },
+    headline: { left: 0.06, top: 0.253, right: 0.42, bottom: 0.473 },
+    nav: { left: 0.885, top: 0.033, right: 0.975, bottom: 0.06 },
+    map: { left: 0.06, top: 0.597, right: 0.154, bottom: 0.622 },
+    card: { left: 0.06, top: 0.796, right: 0.269, bottom: 0.973 },
+    bars: { left: 0.472, top: 0.954, right: 0.572, bottom: 0.96 },
+    legal: { left: 0.926, top: 0.953, right: 0.983, bottom: 0.973 },
+    credit: { left: 0.7, top: 0.929, right: 0.983, bottom: 0.949 },
   },
   phone: {
-    band: { left: 0.062, top: 0.327, right: 0.938, bottom: 0.587 },
-    headline: { left: 0.13, top: 0.324, right: 0.87, bottom: 0.445 },
-    nav: { left: 0.63, top: 0.023, right: 0.949, bottom: 0.049 },
-    map: { left: 0.327, top: 0.562, right: 0.673, bottom: 0.585 },
-    legal: { left: 0.041, top: 0.961, right: 0.253, bottom: 0.98 },
-    // Room for a credit on two lines.
-    credit: { left: 0.3, top: 0.938, right: 0.959, bottom: 0.98 },
+    headline: { left: 0.062, top: 0.12, right: 0.938, bottom: 0.228 },
+    nav: { left: 0.607, top: 0.023, right: 0.915, bottom: 0.049 },
+    map: { left: 0.327, top: 0.342, right: 0.673, bottom: 0.369 },
+    card: { left: 0.041, top: 0.728, right: 0.959, bottom: 0.917 },
+    bars: { left: 0.345, top: 0.939, right: 0.655, bottom: 0.943 },
+    legal: { left: 0.041, top: 0.964, right: 0.253, bottom: 0.986 },
+    credit: { left: 0.3, top: 0.94, right: 0.959, bottom: 0.986 },
   },
 };
+
+const WHITE: [number, number, number] = [255, 255, 255];
+/** --summer-cream (#fefae0): the navbar's links over the photo. */
+const CREAM: [number, number, number] = [0xfe, 0xfa, 0xe0];
 
 /** The headline first: the busyness check reads texts[0]. */
 function texts(b: Boxes): HeroText[] {
   return [
-    { name: "headline", box: b.headline, min: 3, opacity: 1 },
-    { name: "nav links", box: b.nav, min: 4.5, opacity: 1 },
-    { name: "map link", box: b.map, min: 4.5, opacity: 1 },
-    { name: "legal links", box: b.legal, min: 4.5, opacity: 1 },
-    { name: "photo credit", box: b.credit, min: 4.5, opacity: 1 },
+    { name: "headline", box: b.headline, min: 3, rgb: WHITE },
+    { name: "nav links", box: b.nav, min: 4.5, rgb: CREAM, tint: SCRIM.card },
+    { name: "map link", box: b.map, min: 4.5, rgb: WHITE },
+    { name: "trail card", box: b.card, min: 4.5, rgb: WHITE, tint: SCRIM.card },
+    { name: "story bars", box: b.bars, min: 3, rgb: WHITE },
+    { name: "legal links", box: b.legal, min: 4.5, rgb: WHITE },
+    { name: "photo credit", box: b.credit, min: 4.5, rgb: WHITE },
   ];
 }
 
-/** The radial shade's inner share at full strength (page.module.css .lead::before). */
-const SHADE_CORE = 0.6;
-
-/**
- * The radial shade behind the headline block, as on the page: an ellipse
- * over the block grown by `spread` sideways and `feather` up and down, full
- * strength over its inner 60%, then the eased fade. Positioned in px.
- */
-export function radialShade(viewport: Viewport, band: TextBox, sizes: Pick<ScrimSizes, "feather" | "spread">): string {
-  const feather = sizes.feather * REM;
-  const spread = sizes.spread * REM;
-  const left = band.left * viewport.width - spread;
-  const top = band.top * viewport.height - feather;
-  const width = (band.right - band.left) * viewport.width + 2 * spread;
-  const height = (band.bottom - band.top) * viewport.height + 2 * feather;
-  const stops = [
-    `rgb(0 0 0 / ${SCRIM.band}) 0%`,
-    ...EASE.map(([t, k]) => `rgb(0 0 0 / ${+(SCRIM.band * k).toFixed(3)}) ${+((SHADE_CORE + (1 - SHADE_CORE) * t) * 100).toFixed(2)}%`),
-  ];
-  const px = (n: number) => `${+n.toFixed(1)}px`;
-  return `radial-gradient(closest-side, ${stops.join(", ")}) ${px(left)} ${px(top)} / ${px(width)} ${px(height)} no-repeat`;
+function preview(name: Preview["name"], viewport: Viewport, layers: Layer[]): Preview {
+  return {
+    name,
+    viewport,
+    texts: texts(BOXES[name]),
+    layers,
+    scrim: heroScrim(viewport, layers),
+    background: layers.filter((layer) => layer.alpha > 0).map(layerGradient).join(", "),
+  };
 }
 
-function preview(name: Preview["name"], viewport: Viewport, band: TextBox, sizes: ScrimSizes, texts: HeroText[]): Preview {
-  // The page: the edge layers as one gradient, the radial shade on top.
-  const edges = heroScrim(viewport.height, band, sizes, { withBand: false });
-  const background = `${radialShade(viewport, band, sizes)}, ${scrimGradient(edges, 160)}`;
-  return { name, viewport, band, texts, scrim: heroScrim(viewport.height, band, sizes), background };
-}
+const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
+const PHONE_VIEWPORT = { width: 390, height: 844 };
 
-/**
- * Measured from the landing page (winter words, a credit with its place):
- * 1440 x 900, and a 390 x 844 phone. The band is the headline-to-map-link
- * block (.lead).
- */
+/** The landing page at 1440 x 900, and a 390 x 844 phone. */
 export const PREVIEWS: Preview[] = [
-  preview(
-    "desktop",
-    { width: 1440, height: 900 },
-    BOXES.desktop.band,
-    { feather: SCRIM.feather, spread: SCRIM.spread, footSolid: SCRIM.footSolid, footHeight: SCRIM.footHeight },
-    texts(BOXES.desktop),
-  ),
-  preview(
-    "phone",
-    { width: 390, height: 844 },
-    BOXES.phone.band,
-    { feather: SCRIM.phoneFeather, spread: SCRIM.phoneSpread, footSolid: SCRIM.phoneFootSolid, footHeight: SCRIM.phoneFootHeight },
-    texts(BOXES.phone),
-  ),
+  preview("desktop", DESKTOP_VIEWPORT, [
+    {
+      from: "left",
+      alpha: SCRIM.side,
+      solid: SCRIM.sideSolid * DESKTOP_VIEWPORT.width,
+      end: SCRIM.sideEnd * DESKTOP_VIEWPORT.width,
+    },
+    { from: "bottom", alpha: SCRIM.foot, solid: SCRIM.footSolid * REM, end: SCRIM.footEnd * REM },
+  ]),
+  preview("phone", PHONE_VIEWPORT, [
+    {
+      from: "top",
+      alpha: SCRIM.phoneTop,
+      solid: SCRIM.phoneTopSolid * PHONE_VIEWPORT.height,
+      end: SCRIM.phoneTopEnd * PHONE_VIEWPORT.height,
+    },
+    { from: "bottom", alpha: SCRIM.phoneFoot, solid: SCRIM.phoneFootSolid * REM, end: SCRIM.phoneFootEnd * REM },
+  ]),
 ];
-
-/** --summer-cream (#fefae0), the hero's text colour in both seasons. */
-const TEXT_RGB: [number, number, number] = [0xfe, 0xfa, 0xe0];
 
 /**
  * Behind each text, the brightest tenth of the photo is what's measured:
@@ -275,27 +258,6 @@ export function contrastRatio(a: number, b: number): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** The scrim's alpha at a height (0 top, 1 bottom). */
-export function scrimAlpha(y: number, scrim: Scrim): number {
-  if (y <= scrim[0][0]) return scrim[0][1];
-  for (let i = 1; i < scrim.length; i++) {
-    const [y0, a0] = scrim[i - 1];
-    const [y1, a1] = scrim[i];
-    if (y <= y1) return a0 + ((a1 - a0) * (y - y0)) / (y1 - y0);
-  }
-  return scrim[scrim.length - 1][1];
-}
-
-/** The scrim as a CSS gradient (the admin page's preview draws it from here). */
-export function scrimGradient(scrim: Scrim, stops = 40): string {
-  const parts: string[] = [];
-  for (let i = 0; i <= stops; i++) {
-    const y = i / stops;
-    parts.push(`rgb(0 0 0 / ${scrimAlpha(y, scrim).toFixed(3)}) ${(y * 100).toFixed(1)}%`);
-  }
-  return `linear-gradient(to bottom, ${parts.join(", ")})`;
-}
-
 /**
  * Which part of an image (in its own pixels) fills a viewport under
  * object-fit: cover with object-position `focalX% focalY%`.
@@ -319,18 +281,17 @@ export interface ContrastResult {
 }
 
 /**
- * Black at `alpha` over a pixel, then the text at `opacity` over that, the way
- * the browser blends (in gamma-encoded sRGB): returns [text, background] luminance.
+ * Black at `alpha` over a pixel, then the text over that, the way the
+ * browser blends (in gamma-encoded sRGB): returns [text, background] luminance.
  */
-function blend(rgb: [number, number, number], alpha: number, opacity: number): [number, number] {
+function blend(rgb: [number, number, number], alpha: number, text: [number, number, number]): [number, number] {
   const bg = rgb.map((c) => c * (1 - alpha)) as [number, number, number];
-  const text = TEXT_RGB.map((c, i) => c * opacity + bg[i] * (1 - opacity)) as [number, number, number];
   return [relativeLuminance(...text), relativeLuminance(...bg)];
 }
 
 /**
  * `pixels` is RGBA (ImageData.data) of the image at `image` size; a small
- * rendition is plenty.
+ * rendition is plenty. `tint` is extra black under the text (the card's).
  */
 export function checkReadability(
   pixels: ArrayLike<number>,
@@ -340,7 +301,7 @@ export function checkReadability(
   focalX: number,
   focalY: number,
   scrim: Scrim,
-  opacity = 1,
+  { rgb = [255, 255, 255], tint = 0 }: { rgb?: [number, number, number]; tint?: number } = {},
 ): ContrastResult {
   const { x: ox, y: oy, scale } = visibleRect(image, viewport, focalX, focalY);
   const steps = 48;
@@ -348,14 +309,14 @@ export function checkReadability(
   const grid: number[][] = [];
   for (let j = 0; j < steps; j++) {
     const vy = box.top + ((box.bottom - box.top) * (j + 0.5)) / steps;
-    const alpha = scrimAlpha(vy, scrim);
     const row: number[] = [];
     for (let i = 0; i < steps; i++) {
       const vx = box.left + ((box.right - box.left) * (i + 0.5)) / steps;
+      const alpha = 1 - (1 - scrim(vx, vy)) * (1 - tint);
       const px = Math.min(image.width - 1, Math.max(0, Math.floor(ox + (vx * viewport.width) / scale)));
       const py = Math.min(image.height - 1, Math.max(0, Math.floor(oy + (vy * viewport.height) / scale)));
       const k = (py * image.width + px) * 4;
-      const [text, bg] = blend([pixels[k], pixels[k + 1], pixels[k + 2]], alpha, opacity);
+      const [text, bg] = blend([pixels[k], pixels[k + 1], pixels[k + 2]], alpha, rgb);
       ratios.push(contrastRatio(text, bg));
       // Perceptual (gamma) brightness for busyness: equal steps look equal.
       row.push(Math.cbrt(bg));
@@ -396,13 +357,14 @@ export function heroTextChecks(
   image: Viewport,
   focalX: number,
   focalY: number,
-  { credited = true }: { credited?: boolean } = {},
+  { credited = true, carded = true }: { credited?: boolean; carded?: boolean } = {},
 ): TextCheck[] {
   const checks: TextCheck[] = [];
   for (const { name, viewport, texts, scrim } of PREVIEWS) {
     for (const text of texts) {
       if (text.name === "photo credit" && !credited) continue;
-      const { contrast } = checkReadability(pixels, image, viewport, text.box, focalX, focalY, scrim, text.opacity);
+      if (text.name === "trail card" && !carded) continue;
+      const { contrast } = checkReadability(pixels, image, viewport, text.box, focalX, focalY, scrim, text);
       checks.push({ preview: name, text: text.name, contrast, min: text.min, passes: contrast >= text.min });
     }
   }
@@ -420,14 +382,14 @@ export function readabilityWarnings(
   for (const check of heroTextChecks(pixels, image, focalX, focalY)) {
     if (!check.passes) {
       warnings.push(
-        `On ${check.preview}, the photo is bright behind the ${check.text} (contrast ${check.contrast.toFixed(1)}:1, ` +
-          `needs ${check.min}:1); the text may be hard to read. Try another focal point.`,
+        `On ${check.preview}, the photo is too bright behind the ${check.text} (contrast ${check.contrast.toFixed(1)}:1, ` +
+          `needs ${check.min}:1): don't use it as is. Try another focal point, or another photo.`,
       );
     }
   }
   for (const { name, viewport, texts, scrim } of PREVIEWS) {
     const { busyness } = checkReadability(pixels, image, viewport, texts[0].box, focalX, focalY, scrim);
-    if (busyness > MAX_BUSYNESS) warnings.push(`On ${name}, the photo is busy behind the headline; the text may be hard to read.`);
+    if (busyness > MAX_BUSYNESS) warnings.push(`On ${name}, the photo is busy behind the headline; the text may be hard to read. Try another focal point, or another photo.`);
   }
   return warnings;
 }
