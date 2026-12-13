@@ -36,6 +36,7 @@ class LandingHeroImage(Base):
             name="landing_hero_images_credit_check",
         ),
         CheckConstraint("not active or length(trim(alt_text)) > 0", name="landing_hero_images_active_alt_check"),
+        CheckConstraint("text_side in ('left','right')", name="landing_hero_images_text_side_check"),
         Index("landing_hero_images_trail_id_idx", "trail_id"),
     )
 
@@ -70,6 +71,8 @@ class LandingHeroImage(Base):
     # links to it. Unlinked if the trail row ever goes.
     trail_id = Column(Uuid, ForeignKey("trails.id", ondelete="SET NULL"))
     trail = relationship("Trail", lazy="selectin", viewonly=True)
+    # Which side of the photo the headline sits on (desktop): over the darker half.
+    text_side = Column(Text, nullable=False, default="left", server_default="left")
     sort_order = Column(Integer, nullable=False, default=0, server_default="0")
     active = Column(Boolean, nullable=False, default=False, server_default="false")
     created_by = Column(Uuid, nullable=False)

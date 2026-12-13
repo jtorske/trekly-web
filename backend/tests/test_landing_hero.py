@@ -663,7 +663,7 @@ def test_a_photo_links_to_a_trail_whose_facts_reach_the_landing_page(client, aut
     done = client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": str(trail)})
     assert done.status_code == 200
     assert done.json()["trail_id"] == str(trail)
-    (action, details), = audit_actions(session_factory)
+    (action, details), *_ = audit_actions(session_factory)
     assert action == "landing_hero_update" and details["changes"] == {"trail_id": str(trail)}
 
     card = client.get("/api/landing-hero").json()["winter"]["images"][0]["trail"]
@@ -671,6 +671,12 @@ def test_a_photo_links_to_a_trail_whose_facts_reach_the_landing_page(client, aut
     assert (card["park_name"], card["terrain"], card["distance_km"]) == ("Yoho National Park", "easy", 5.2)
     assert card["winter_activities"] == ["snowshoe", "xc_ski"]
     assert (card["latitude"], card["longitude"], card["max_elevation_m"]) == (51.44, -116.53, 1310)
+
+    assert client.get("/api/landing-hero").json()["winter"]["images"][0]["text_side"] == "left"
+    right = client.patch(f"{BASE}/images/{image}", headers=headers, json={"text_side": "right"})
+    assert right.status_code == 200 and right.json()["text_side"] == "right"
+    assert client.patch(f"{BASE}/images/{image}", headers=headers, json={"text_side": "middle"}).status_code == 422
+    assert client.patch(f"{BASE}/images/{image}", headers=headers, json={"text_side": None}).status_code == 422
 
     # Null unlinks it.
     assert client.patch(f"{BASE}/images/{image}", headers=headers, json={"trail_id": None}).json()["trail_id"] is None

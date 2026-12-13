@@ -39,16 +39,17 @@
 }
 
 .hero {
-  --scrim-side: 0.55;
-  --scrim-side-solid: 30%;
-  --scrim-side-end: 56%;
+  --shade-rgb: 14 22 40;
+  --scrim-side: 0.62;
+  --scrim-side-solid: 32%;
+  --scrim-side-end: 50%;
   --scrim-top: 0;
   --scrim-top-solid: 0%;
   --scrim-top-end: 1%;
-  --scrim-foot: 0.56;
+  --scrim-foot: 0.63;
   --scrim-foot-solid: 4rem;
   --scrim-foot-end: 9rem;
-  --card-tint: 0.58;
+  --card-tint: 0.62;
   /* The headline column's left edge; the trail card lines up with it. */
   --hero-gutter: clamp(1.5rem, 6vw, 7rem);
 
@@ -59,6 +60,8 @@
   /* Clip sideways only, so the suggestions can still hang below the search bar. */
   overflow-x: clip;
   color: #ffffff;
+  /* The shade multiplies into the photo only, not the page behind. */
+  isolation: isolate;
 }
 
 .backdropContainer {
@@ -125,49 +128,90 @@
   }
 }
 
-.scrim {
+/* The shade: deep navy multiplied into the photo (it darkens bright snow
+   to a cool blue rather than greying it). Top (phones) and foot here; the
+   side fade is its own layer per side (.scrimSide), so it can cross over
+   when a photo puts its text on the right. */
+.scrim,
+.scrimSide {
   position: absolute;
   inset: 0;
   z-index: 1;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.scrim {
   /* Each layer: full strength, then the eased fade (EASE in lib/heroContrast.ts). */
   background:
     linear-gradient(
-      to right,
-      rgb(0 0 0 / var(--scrim-side)) 0,
-      rgb(0 0 0 / var(--scrim-side)) var(--scrim-side-solid),
-      rgb(0 0 0 / calc(var(--scrim-side) * 0.95)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.15),
-      rgb(0 0 0 / calc(var(--scrim-side) * 0.84)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.3),
-      rgb(0 0 0 / calc(var(--scrim-side) * 0.66)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.45),
-      rgb(0 0 0 / calc(var(--scrim-side) * 0.45)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.6),
-      rgb(0 0 0 / calc(var(--scrim-side) * 0.24)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.75),
-      rgb(0 0 0 / calc(var(--scrim-side) * 0.07)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.9),
-      transparent var(--scrim-side-end)
-    ),
-    linear-gradient(
       to bottom,
-      rgb(0 0 0 / var(--scrim-top)) 0,
-      rgb(0 0 0 / var(--scrim-top)) var(--scrim-top-solid),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.95)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.15),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.84)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.3),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.66)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.45),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.45)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.6),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.24)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.75),
-      rgb(0 0 0 / calc(var(--scrim-top) * 0.07)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.9),
+      rgb(var(--shade-rgb) / var(--scrim-top)) 0,
+      rgb(var(--shade-rgb) / var(--scrim-top)) var(--scrim-top-solid),
+      rgb(var(--shade-rgb) / calc(var(--scrim-top) * 0.95)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.15),
+      rgb(var(--shade-rgb) / calc(var(--scrim-top) * 0.84)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.3),
+      rgb(var(--shade-rgb) / calc(var(--scrim-top) * 0.66)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.45),
+      rgb(var(--shade-rgb) / calc(var(--scrim-top) * 0.45)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.6),
+      rgb(var(--shade-rgb) / calc(var(--scrim-top) * 0.24)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.75),
+      rgb(var(--shade-rgb) / calc(var(--scrim-top) * 0.07)) calc(var(--scrim-top-solid) + (var(--scrim-top-end) - var(--scrim-top-solid)) * 0.9),
       transparent var(--scrim-top-end)
     ),
     linear-gradient(
       to top,
-      rgb(0 0 0 / var(--scrim-foot)) 0,
-      rgb(0 0 0 / var(--scrim-foot)) var(--scrim-foot-solid),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.95)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.15),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.84)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.3),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.66)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.45),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.45)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.6),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.24)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.75),
-      rgb(0 0 0 / calc(var(--scrim-foot) * 0.07)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.9),
+      rgb(var(--shade-rgb) / var(--scrim-foot)) 0,
+      rgb(var(--shade-rgb) / var(--scrim-foot)) var(--scrim-foot-solid),
+      rgb(var(--shade-rgb) / calc(var(--scrim-foot) * 0.95)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.15),
+      rgb(var(--shade-rgb) / calc(var(--scrim-foot) * 0.84)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.3),
+      rgb(var(--shade-rgb) / calc(var(--scrim-foot) * 0.66)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.45),
+      rgb(var(--shade-rgb) / calc(var(--scrim-foot) * 0.45)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.6),
+      rgb(var(--shade-rgb) / calc(var(--scrim-foot) * 0.24)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.75),
+      rgb(var(--shade-rgb) / calc(var(--scrim-foot) * 0.07)) calc(var(--scrim-foot-solid) + (var(--scrim-foot-end) - var(--scrim-foot-solid)) * 0.9),
       transparent var(--scrim-foot-end)
     );
-  pointer-events: none;
+}
+
+.scrimSide {
+  opacity: 0;
+  transition: opacity var(--side-fade, 1s) ease-in-out;
+}
+
+.scrimSide[data-on] {
+  opacity: 1;
+}
+
+.scrimLeft {
+  background: linear-gradient(
+      to right,
+      rgb(var(--shade-rgb) / var(--scrim-side)) 0,
+      rgb(var(--shade-rgb) / var(--scrim-side)) var(--scrim-side-solid),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.95)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.15),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.84)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.3),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.66)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.45),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.45)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.6),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.24)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.75),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.07)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.9),
+      transparent var(--scrim-side-end)
+    );
+}
+
+.scrimRight {
+  background: linear-gradient(
+      to left,
+      rgb(var(--shade-rgb) / var(--scrim-side)) 0,
+      rgb(var(--shade-rgb) / var(--scrim-side)) var(--scrim-side-solid),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.95)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.15),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.84)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.3),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.66)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.45),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.45)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.6),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.24)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.75),
+      rgb(var(--shade-rgb) / calc(var(--scrim-side) * 0.07)) calc(var(--scrim-side-solid) + (var(--scrim-side-end) - var(--scrim-side-solid)) * 0.9),
+      transparent var(--scrim-side-end)
+    );
+}
+
+/* The text side's wrapper (HeroCarousel): no box of its own. */
+.stage {
+  display: contents;
 }
 
 /* The headline column: the left third, a little above the middle. */
@@ -181,6 +225,23 @@
   align-items: flex-start;
   justify-content: center;
   padding: calc(5rem + env(safe-area-inset-top, 0px)) 0 12rem var(--hero-gutter);
+  /* Crossing to the other side: out, across, back in (HeroCarousel). */
+  transition: opacity 300ms ease;
+}
+
+.stage[data-fading] .lead {
+  opacity: 0;
+}
+
+/* A photo whose darker half is on the right: the column moves across. */
+@media (min-width: 900px) {
+  .stage[data-text-side="right"] .lead {
+    margin-left: auto;
+    align-items: flex-end;
+    padding-right: var(--hero-gutter);
+    padding-left: 0;
+    text-align: right;
+  }
 }
 
 .headline {
@@ -207,16 +268,16 @@
   white-space: nowrap;
 }
 
-/* A thin pen line, drawn in once. */
+/* One thin pen stroke, drawn in once. */
 .squiggle {
   position: absolute;
   top: 100%;
-  left: -2%;
-  width: 104%;
+  left: -1%;
+  width: 102%;
   height: auto;
-  /* The viewBox's aspect (104 x 13), so the stroke isn't stretched. */
-  aspect-ratio: 8;
-  margin-top: -0.06em;
+  /* The viewBox's aspect (100 x 8), so the stroke isn't stretched. */
+  aspect-ratio: 12.5;
+  margin-top: -0.05em;
   overflow: visible;
   fill: none;
   /* The brand tan, as on the active navbar link over the photo. */
@@ -225,8 +286,9 @@
   stroke-dashoffset: 1;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.05;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+  /* ~2 px at 1440 (viewBox units scale with the word); thicker on phones below. */
+  stroke-width: 0.6;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
   animation: drawSquiggle 1.4s cubic-bezier(0.45, 0, 0.25, 1) 0.4s forwards;
 }
 
@@ -632,6 +694,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lead,
+  .scrimSide {
+    transition: none;
+  }
+
   .segmentFill[data-state="active"] {
     transform: scaleX(1);
     animation: none;
@@ -682,13 +749,17 @@
     --scrim-side: 0;
     --scrim-side-solid: 0%;
     --scrim-side-end: 1%;
-    --scrim-top: 0.55;
+    --scrim-top: 0.62;
     --scrim-top-solid: 38%;
     --scrim-top-end: 60%;
-    --scrim-foot: 0.56;
+    --scrim-foot: 0.63;
     --scrim-foot-solid: 4.5rem;
     --scrim-foot-end: 10rem;
     --hero-gutter: 1rem;
+  }
+
+  .scrimSide {
+    display: none;
   }
 
   .lead {
@@ -703,6 +774,10 @@
   .headline {
     font-size: clamp(2.5rem, 11.5vw, 4.5rem);
     line-height: 1.02;
+  }
+
+  .squiggle {
+    stroke-width: 1.1;
   }
 
   .search {

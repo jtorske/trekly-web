@@ -92,18 +92,17 @@ const PARK_HUBS = [
 const HEADLINE_FONT = "/fonts/fraunces-latin-v1.woff2";
 
 /**
- * The trail squiggle from the Trekly logo (public/TreklyLogoW.svg, its
- * stroke path), flattened to a 10:1 box to sit under the headline's
- * seasonal word, and drawn in once on load like a pen stroke (static under
- * prefers-reduced-motion). The CSS keeps the same aspect, so the stroke
- * scales evenly.
+ * A single pen stroke under the headline's seasonal word: thin, a little
+ * uneven, lifting at the end as a hand would. Drawn in once on load (static
+ * under prefers-reduced-motion). The CSS keeps the viewBox's aspect, so the
+ * line scales evenly.
  */
 function Squiggle() {
   return (
-    <svg aria-hidden="true" className={styles.squiggle} viewBox="-2 -1.5 104 13" preserveAspectRatio="none">
+    <svg aria-hidden="true" className={styles.squiggle} viewBox="0 0 100 8" preserveAspectRatio="none">
       <path
         pathLength={1}
-        d="M99.35 0.16 C98.93 0.16 90.99 0.16 78.87 0.18 C69.71 0.20 61.92 0.38 53.06 0.44 C46.97 0.49 40.92 0.63 37.78 0.70 C34.82 0.76 31.83 0.89 29.23 0.96 C26.33 1.03 22.53 1.19 19.49 1.32 C16.80 1.43 14.29 1.67 11.69 1.84 C9.09 2.01 6.50 2.18 3.90 2.46 C2.66 2.59 1.51 2.70 0.86 2.91 C0.51 3.03 0.64 3.21 0.86 3.34 C1.72 3.86 5.18 4.11 7.78 4.29 C10.92 4.49 14.92 4.50 19.14 4.57 C20.12 4.58 20.76 4.63 27.74 4.65 C34.71 4.67 48.00 4.67 55.17 4.70 C64.94 4.72 69.25 4.89 74.23 4.95 C77.35 4.99 79.86 5.36 82.46 5.62 C83.97 5.77 84.85 6.05 85.50 6.26 C86.95 6.74 84.20 7.12 83.56 7.34 C82.22 7.78 78.59 7.81 75.45 7.92 C72.67 8.01 69.72 8.15 66.89 8.28 C64.22 8.40 61.27 8.63 58.34 8.69 C55.13 8.76 52.18 9.01 49.36 9.29 C46.76 9.49 44.81 9.62 43.51 9.70 C42.86 9.74 42.22 9.79 41.56 9.83"
+        d="M1.5 5.7 C9 4.9 15.5 5.5 23 5 C31 4.4 38 5.4 47 4.9 C56 4.4 63 4.7 72 4.2 C80 3.8 87.5 4.3 93.5 3.7 C96 3.45 97.7 3.1 98.6 2.5"
       />
     </svg>
   );

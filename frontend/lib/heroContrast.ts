@@ -5,8 +5,11 @@
  * (3:1 for the large headline and the story bars, 4.5:1 for the rest).
  *
  * The shade sits only where text does (app/landing/page.module.css, .hero
- * variables), each layer fading out on the same eased curve (EASE):
- * - side (desktop): from the left edge, behind the headline column;
+ * variables), each layer fading out on the same eased curve (EASE). It is a
+ * deep navy multiplied into the photo (mix-blend-mode: multiply), so bright
+ * snow darkens to a cool blue instead of greying out:
+ * - side (desktop): from the photo's text side (left, or right when the
+ *   admin sets it), just behind the headline column;
  * - top (phones, where the headline is centred instead): from the top edge;
  * - foot: from the bottom edge, behind the trail card, the bars and the credit.
  * The trail card and the navbar's links (components/Navbar.module.css,
@@ -31,8 +34,19 @@ export interface TextBox {
   bottom: number;
 }
 
-/** Black's alpha at a point of the hero (x, y as fractions of its width and height). */
-export type Scrim = (x: number, y: number) => number;
+/**
+ * The shade at a point of the hero (x, y as fractions of its width and
+ * height): how much each channel of the photo is kept, as [r, g, b] factors.
+ */
+export type Scrim = (x: number, y: number) => [number, number, number];
+
+/** The shade's colour (--shade-rgb), multiplied into the photo. */
+export const SHADE_RGB: [number, number, number] = [14, 22, 40];
+
+/** The frosted backing of the trail card and the landing nav links (normal blending). */
+export const FROST_RGB: [number, number, number] = [12, 16, 10];
+
+export type TextSide = "left" | "right";
 
 /**
  * The shade's strengths: keep in step with the .hero variables in
@@ -41,18 +55,18 @@ export type Scrim = (x: number, y: number) => number;
  * foot lengths are rem.
  */
 export const SCRIM = {
-  side: 0.55,
-  sideSolid: 0.3,
-  sideEnd: 0.56,
-  foot: 0.56,
+  side: 0.62,
+  sideSolid: 0.32,
+  sideEnd: 0.5,
+  foot: 0.63,
   footSolid: 4,
   footEnd: 9,
   /** The trail card's own dark tint under its blur; the navbar's links on / use the same. */
-  card: 0.58,
-  phoneTop: 0.55,
+  card: 0.62,
+  phoneTop: 0.62,
   phoneTopSolid: 0.38,
   phoneTopEnd: 0.6,
-  phoneFoot: 0.56,
+  phoneFoot: 0.63,
   phoneFootSolid: 4.5,
   phoneFootEnd: 10,
 } as const;
@@ -90,7 +104,7 @@ const REM = 16;
 
 /** One edge fade: full `alpha` from its edge to `solid` px, then EASE to nothing at `end` px. */
 export interface Layer {
-  from: "left" | "top" | "bottom";
+  from: "left" | "right" | "top" | "bottom";
   alpha: number;
   solid: number;
   end: number;
@@ -99,24 +113,47 @@ export interface Layer {
 /** The layer's alpha at (x, y), fractions of the viewport. */
 function layerAlpha(layer: Layer, viewport: Viewport, x: number, y: number): number {
   const d =
-    layer.from === "left" ? x * viewport.width : layer.from === "top" ? y * viewport.height : (1 - y) * viewport.height;
+    layer.from === "left"
+      ? x * viewport.width
+      : layer.from === "right"
+        ? (1 - x) * viewport.width
+        : layer.from === "top"
+          ? y * viewport.height
+          : (1 - y) * viewport.height;
   if (d <= layer.solid) return layer.alpha;
   return layer.alpha * ease((d - layer.solid) / (layer.end - layer.solid));
 }
 
-/** Every layer stacked, the way the browser composites black over black. */
+/**
+ * Every layer multiplied in: navy at alpha `a` over a pixel under
+ * multiply keeps 1 - a(1 - navy) of each channel, and layers multiply.
+ */
 export function heroScrim(viewport: Viewport, layers: Layer[]): Scrim {
-  return (x, y) => 1 - layers.reduce((clear, layer) => clear * (1 - layerAlpha(layer, viewport, x, y)), 1);
+  const navy = SHADE_RGB.map((c) => c / 255);
+  return (x, y) =>
+    layers.reduce(
+      (keep, layer) => {
+        const a = layerAlpha(layer, viewport, x, y);
+        return keep.map((k, i) => k * (1 - a * (1 - navy[i]))) as [number, number, number];
+      },
+      [1, 1, 1] as [number, number, number],
+    );
 }
 
-/** A layer as a CSS gradient in px (the admin preview draws the page's shade from these). */
+/** The darkest share a shade keeps of any channel at a point (0 = black, 1 = untouched). */
+export function shadeStrength(scrim: Scrim, x: number, y: number): number {
+  return 1 - Math.max(...scrim(x, y));
+}
+
+/** A layer as a CSS gradient in px (the admin preview draws the page's shade from these, multiplied). */
 export function layerGradient(layer: Layer): string {
-  const direction = layer.from === "left" ? "to right" : layer.from === "top" ? "to bottom" : "to top";
+  const direction = { left: "to right", right: "to left", top: "to bottom", bottom: "to top" }[layer.from];
   const px = (n: number) => `${+n.toFixed(1)}px`;
+  const navy = SHADE_RGB.join(" ");
   const stops = EASE.map(
-    ([t, k]) => `rgb(0 0 0 / ${+(layer.alpha * k).toFixed(3)}) ${px(layer.solid + (layer.end - layer.solid) * t)}`,
+    ([t, k]) => `rgb(${navy} / ${+(layer.alpha * k).toFixed(3)}) ${px(layer.solid + (layer.end - layer.solid) * t)}`,
   );
-  return `linear-gradient(${direction}, rgb(0 0 0 / ${layer.alpha}) 0px, ${stops.join(", ")})`;
+  return `linear-gradient(${direction}, rgb(${navy} / ${layer.alpha}) 0px, ${stops.join(", ")})`;
 }
 
 /** A piece of hero text and the contrast it needs. */
@@ -127,12 +164,14 @@ export interface HeroText {
   min: number;
   /** The text colour. */
   rgb: [number, number, number];
-  /** Extra black under the text on top of the shade: the trail card's tint. */
+  /** A frosted backing under the text, on top of the shade (FROST_RGB at this alpha). */
   tint?: number;
 }
 
 export interface Preview {
   name: "desktop" | "phone";
+  /** The side the headline sits on (desktop; phones centre it). */
+  side: TextSide;
   viewport: Viewport;
   texts: HeroText[];
   layers: Layer[];
@@ -195,11 +234,20 @@ function texts(b: Boxes): HeroText[] {
   ];
 }
 
-function preview(name: Preview["name"], viewport: Viewport, layers: Layer[]): Preview {
+/** A box mirrored left to right. */
+function mirror(box: TextBox): TextBox {
+  return { left: 1 - box.right, top: box.top, right: 1 - box.left, bottom: box.bottom };
+}
+
+function preview(name: Preview["name"], viewport: Viewport, layers: Layer[], side: TextSide = "left"): Preview {
+  const boxes = BOXES[name];
+  // Text on the right: the headline column (headline, map link) moves across.
+  const placed = side === "right" ? { ...boxes, headline: mirror(boxes.headline), map: mirror(boxes.map) } : boxes;
   return {
     name,
+    side,
     viewport,
-    texts: texts(BOXES[name]),
+    texts: texts(placed),
     layers,
     scrim: heroScrim(viewport, layers),
     background: layers.filter((layer) => layer.alpha > 0).map(layerGradient).join(", "),
@@ -209,17 +257,31 @@ function preview(name: Preview["name"], viewport: Viewport, layers: Layer[]): Pr
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 
-/** The landing page at 1440 x 900, and a 390 x 844 phone. */
+function desktop(side: TextSide): Preview {
+  return preview(
+    "desktop",
+    DESKTOP_VIEWPORT,
+    [
+      {
+        from: side,
+        alpha: SCRIM.side,
+        solid: SCRIM.sideSolid * DESKTOP_VIEWPORT.width,
+        end: SCRIM.sideEnd * DESKTOP_VIEWPORT.width,
+      },
+      { from: "bottom", alpha: SCRIM.foot, solid: SCRIM.footSolid * REM, end: SCRIM.footEnd * REM },
+    ],
+    side,
+  );
+}
+
+/** The page at 1440 x 900 with the text on `side`, and a 390 x 844 phone (always centred). */
+export function previewsFor(side: TextSide = "left"): Preview[] {
+  return [desktop(side), PREVIEWS[1]];
+}
+
+/** The landing page at 1440 x 900 (text on the left), and a 390 x 844 phone. */
 export const PREVIEWS: Preview[] = [
-  preview("desktop", DESKTOP_VIEWPORT, [
-    {
-      from: "left",
-      alpha: SCRIM.side,
-      solid: SCRIM.sideSolid * DESKTOP_VIEWPORT.width,
-      end: SCRIM.sideEnd * DESKTOP_VIEWPORT.width,
-    },
-    { from: "bottom", alpha: SCRIM.foot, solid: SCRIM.footSolid * REM, end: SCRIM.footEnd * REM },
-  ]),
+  desktop("left"),
   preview("phone", PHONE_VIEWPORT, [
     {
       from: "top",
@@ -281,11 +343,17 @@ export interface ContrastResult {
 }
 
 /**
- * Black at `alpha` over a pixel, then the text over that, the way the
- * browser blends (in gamma-encoded sRGB): returns [text, background] luminance.
+ * The shade multiplied into a pixel, then the frosted backing over that (if
+ * any), the way the browser blends (in gamma-encoded sRGB): returns
+ * [text, background] luminance.
  */
-function blend(rgb: [number, number, number], alpha: number, text: [number, number, number]): [number, number] {
-  const bg = rgb.map((c) => c * (1 - alpha)) as [number, number, number];
+function blend(
+  rgb: [number, number, number],
+  keep: [number, number, number],
+  tint: number,
+  text: [number, number, number],
+): [number, number] {
+  const bg = rgb.map((c, i) => c * keep[i] * (1 - tint) + FROST_RGB[i] * tint) as [number, number, number];
   return [relativeLuminance(...text), relativeLuminance(...bg)];
 }
 
@@ -312,11 +380,11 @@ export function checkReadability(
     const row: number[] = [];
     for (let i = 0; i < steps; i++) {
       const vx = box.left + ((box.right - box.left) * (i + 0.5)) / steps;
-      const alpha = 1 - (1 - scrim(vx, vy)) * (1 - tint);
+      const keep = scrim(vx, vy);
       const px = Math.min(image.width - 1, Math.max(0, Math.floor(ox + (vx * viewport.width) / scale)));
       const py = Math.min(image.height - 1, Math.max(0, Math.floor(oy + (vy * viewport.height) / scale)));
       const k = (py * image.width + px) * 4;
-      const [text, bg] = blend([pixels[k], pixels[k + 1], pixels[k + 2]], alpha, rgb);
+      const [text, bg] = blend([pixels[k], pixels[k + 1], pixels[k + 2]], keep, tint, rgb);
       ratios.push(contrastRatio(text, bg));
       // Perceptual (gamma) brightness for busyness: equal steps look equal.
       row.push(Math.cbrt(bg));
@@ -357,10 +425,10 @@ export function heroTextChecks(
   image: Viewport,
   focalX: number,
   focalY: number,
-  { credited = true, carded = true }: { credited?: boolean; carded?: boolean } = {},
+  { credited = true, carded = true, side = "left" }: { credited?: boolean; carded?: boolean; side?: TextSide } = {},
 ): TextCheck[] {
   const checks: TextCheck[] = [];
-  for (const { name, viewport, texts, scrim } of PREVIEWS) {
+  for (const { name, viewport, texts, scrim } of previewsFor(side)) {
     for (const text of texts) {
       if (text.name === "photo credit" && !credited) continue;
       if (text.name === "trail card" && !carded) continue;
@@ -377,19 +445,36 @@ export function readabilityWarnings(
   image: Viewport,
   focalX: number,
   focalY: number,
+  side: TextSide = "left",
 ): string[] {
   const warnings: string[] = [];
-  for (const check of heroTextChecks(pixels, image, focalX, focalY)) {
+  const fix = "Try the other text side, another focal point, or another photo.";
+  for (const check of heroTextChecks(pixels, image, focalX, focalY, { side })) {
     if (!check.passes) {
       warnings.push(
         `On ${check.preview}, the photo is too bright behind the ${check.text} (contrast ${check.contrast.toFixed(1)}:1, ` +
-          `needs ${check.min}:1): don't use it as is. Try another focal point, or another photo.`,
+          `needs ${check.min}:1): don't use it as is. ${fix}`,
       );
     }
   }
-  for (const { name, viewport, texts, scrim } of PREVIEWS) {
+  for (const { name, viewport, texts, scrim } of previewsFor(side)) {
     const { busyness } = checkReadability(pixels, image, viewport, texts[0].box, focalX, focalY, scrim);
-    if (busyness > MAX_BUSYNESS) warnings.push(`On ${name}, the photo is busy behind the headline; the text may be hard to read. Try another focal point, or another photo.`);
+    if (busyness > MAX_BUSYNESS) warnings.push(`On ${name}, the photo is busy behind the headline; the text may be hard to read. ${fix}`);
   }
   return warnings;
+}
+
+/** The side with no warnings (contrast or busyness), preferring `preferred`; null when neither. */
+export function readableSide(
+  pixels: ArrayLike<number>,
+  image: Viewport,
+  focalX: number,
+  focalY: number,
+  preferred: TextSide = "left",
+): TextSide | null {
+  const other: TextSide = preferred === "left" ? "right" : "left";
+  for (const side of [preferred, other]) {
+    if (readabilityWarnings(pixels, image, focalX, focalY, side).length === 0) return side;
+  }
+  return null;
 }

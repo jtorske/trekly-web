@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } fro
 import { AlertTriangle, Crosshair } from "lucide-react";
 import ui from "@/components/ui.module.css";
 import { ApiError } from "@/lib/api";
-import { PREVIEWS, readabilityWarnings } from "@/lib/heroContrast";
+import { previewsFor, readabilityWarnings, readableSide, type TextSide } from "@/lib/heroContrast";
 import { focalPosition, photoFromApi } from "@/lib/landingPhotos";
 import { landingHeroAdminApi, type AdminHeroImage, type ImageSeason } from "@/lib/landingHeroAdminApi";
 import { toast } from "@/lib/toast";
@@ -84,6 +84,7 @@ export default function PhotoEditor({
   const [title, setTitle] = useState(image.title ?? "");
   const [season, setSeason] = useState<ImageSeason>(image.season);
   const [focal, setFocal] = useState({ x: image.focal_x, y: image.focal_y });
+  const [side, setSide] = useState<TextSide>(image.text_side === "right" ? "right" : "left");
   const [linked, setLinked] = useState<LinkedTrail>(image.trail_id ? { id: image.trail_id, trail: image.trail ?? null } : null);
   const savedCredit = useMemo(() => creditDraft(image), [image]);
   const [credit, setCredit] = useState<CreditDraft>(savedCredit);
@@ -107,21 +108,29 @@ export default function PhotoEditor({
         license_url: credit.licenseUrl.trim() || null,
         source_url: credit.sourceUrl.trim() || null,
         trail: linked?.trail ?? null,
+        text_side: side,
       }),
-    [image, alt, title, focal, source, credit, linked],
+    [image, alt, title, focal, source, credit, linked, side],
   );
   const warnings = useMemo(
     () =>
       pixels && pixels !== "loading"
-        ? readabilityWarnings(pixels.data, { width: pixels.width, height: pixels.height }, focal.x, focal.y)
+        ? readabilityWarnings(pixels.data, { width: pixels.width, height: pixels.height }, focal.x, focal.y, side)
         : [],
-    [pixels, focal],
+    [pixels, focal, side],
   );
+  // When this side fails but the other passes, say so.
+  const betterSide = useMemo(() => {
+    if (!pixels || pixels === "loading" || warnings.length === 0) return null;
+    const ok = readableSide(pixels.data, { width: pixels.width, height: pixels.height }, focal.x, focal.y, side);
+    return ok && ok !== side ? ok : null;
+  }, [pixels, focal, side, warnings.length]);
   const creditDirty = source !== image.source || !sameDraft(credit, savedCredit);
   const trailDirty = (linked?.id ?? null) !== (image.trail_id ?? null);
+  const sideDirty = side !== (image.text_side === "right" ? "right" : "left");
   const dirty =
     alt !== image.alt || title !== (image.title ?? "") || season !== image.season ||
-    focal.x !== image.focal_x || focal.y !== image.focal_y || creditDirty || trailDirty;
+    focal.x !== image.focal_x || focal.y !== image.focal_y || creditDirty || trailDirty || sideDirty;
   const creditIssue = creditDirty
     ? creditDraftProblem(credit, {
         needsSource: source !== "owner",
@@ -158,6 +167,7 @@ export default function PhotoEditor({
         focal_x: focal.x,
         focal_y: focal.y,
         ...(trailDirty ? { trail_id: linked?.id ?? null } : {}),
+        ...(sideDirty ? { text_side: side } : {}),
         ...(creditDirty
           ? {
               ...(source !== image.source ? { source: source as "owner" | "external" } : {}),
@@ -232,6 +242,18 @@ export default function PhotoEditor({
         </fieldset>
 
         <fieldset className={styles.seasonPick}>
+          <legend className={ui.label}>Text side</legend>
+          <div className={ui.segmented}>
+            {(["left", "right"] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}>
+                {value === "left" ? "Left" : "Right"}
+              </button>
+            ))}
+          </div>
+          <p className={ui.hint}>On desktop, the headline and search sit on this side: pick the photo&apos;s darker half.</p>
+        </fieldset>
+
+        <fieldset className={styles.seasonPick}>
           <legend className={ui.label}>Show in</legend>
           <div className={ui.segmented}>
             {SEASON_OPTIONS.map((option) => (
@@ -273,6 +295,7 @@ export default function PhotoEditor({
               {warnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}
+              {betterSide && <li>With the text on the {betterSide}, every check passes.</li>}
             </ul>
           </div>
         )}
@@ -288,13 +311,14 @@ export default function PhotoEditor({
       </div>
 
       <div className={styles.previews}>
-        {PREVIEWS.map((preview) => (
+        {previewsFor(side).map((preview) => (
           <HeroPreview
             key={preview.name}
             photo={{ ...draft, position: focalPosition(focal.x, focal.y) }}
             viewport={preview.viewport}
             scrimBackground={preview.background}
             variant={preview.name}
+            side={preview.side}
             winter={winter}
           />
         ))}

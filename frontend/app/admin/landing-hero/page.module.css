@@ -323,10 +323,22 @@
   object-fit: cover;
 }
 
-/* The landing page's shade: drawn from lib/heroContrast (HeroPreview). */
+/* The landing page's shade: drawn from lib/heroContrast (HeroPreview), multiplied like the page's. */
 .previewScrim {
   position: absolute;
   inset: 0;
+  mix-blend-mode: multiply;
+}
+
+.previewHero {
+  isolation: isolate;
+}
+
+.previewRight .previewContent {
+  right: 86px;
+  left: auto;
+  align-items: flex-end;
+  text-align: right;
 }
 
 /* A mock of app/landing at the preview's size: the page's sizes in px at
@@ -339,7 +351,7 @@
   gap: 1.5rem;
   border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 9999px;
-  background: rgb(12 16 10 / 0.58);
+  background: rgb(12 16 10 / 0.62);
   padding: 0.5rem 1.25rem;
   color: var(--summer-cream);
   font-size: 0.9375rem;

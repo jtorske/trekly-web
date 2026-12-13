@@ -136,6 +136,8 @@ class ImageOut(BaseModel):
     sources: SourcesOut | None = None
     # The trail it shows, when the admin linked one (and it isn't retired).
     trail: HeroTrailOut | None = None
+    # The side the headline sits on (desktop).
+    text_side: str = "left"
 
 
 class AdminImageOut(ImageOut):
@@ -181,7 +183,7 @@ def _image_fields(row: LandingHeroImage) -> dict:
         small_url=public_photo_url(row.small_path), width=row.width, height=row.height,
         focal_x=row.focal_x, focal_y=row.focal_y, title=row.title, author=row.author, license=row.license,
         license_url=row.license_url, source_url=row.source_url, source=row.source, alt=row.alt_text,
-        sources=_sources(row.renditions), trail=_trail_out(row.trail),
+        sources=_sources(row.renditions), trail=_trail_out(row.trail), text_side=row.text_side or "left",
     )
 
 
@@ -547,6 +549,7 @@ class UpdateIn(BaseModel):
     source_url: str | None = Field(None, max_length=hero.MAX_URL)
     # The trail the photo shows; null unlinks it.
     trail_id: UUID | None = None
+    text_side: Literal["left", "right"] | None = None
 
 
 CREDIT_FIELDS = ("source", "author", "license", "license_url", "source_url")
@@ -586,6 +589,8 @@ def update_image(image_id: UUID, body: UpdateIn, admin: CurrentUser = Depends(re
         raise HTTPException(status_code=422, detail="Add alt text before turning this photo on.")
     if changes.get("season") not in (None, row.season):
         _check_room(db, changes["season"], exclude=row.id)
+    if "text_side" in changes and changes["text_side"] is None:
+        raise HTTPException(status_code=422, detail="The text side is left or right.")
     if changes.get("trail_id") is not None:
         linked = db.get(Trail, changes["trail_id"])
         if linked is None or linked.retired_at is not None:

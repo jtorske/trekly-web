@@ -86,6 +86,8 @@ export interface ImageChanges {
   source_url?: string | null;
   /** The trail the photo shows (the landing page's trail card); null unlinks it. */
   trail_id?: string | null;
+  /** The side the headline sits on (desktop). */
+  text_side?: "left" | "right";
 }
 
 const BASE = "/api/admin/landing-hero";

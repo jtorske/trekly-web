@@ -85,6 +85,12 @@ export default function HeroCarousel({
   const syncRef = useRef<() => void>(() => {});
   const hoverRef = useRef(false);
   const { intervalMs, fadeMs, rotate } = settings;
+  // The side the headline sits on: the photo's own, held while the search
+  // has focus (so the box never jumps away from someone typing).
+  const wantedSide = photos[shown].textSide ?? "left";
+  const [side, setSide] = useState(wantedSide);
+  const [fading, setFading] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   // The drift lasts the photo's whole time on screen: fading in, shown, fading out.
   const driftMs = intervalMs + 2 * fadeMs;
   // With rotation off, one photo per visit: no bars, no keys.
@@ -173,6 +179,29 @@ export default function HeroCarousel({
     return () => window.removeEventListener("keydown", onKey);
   }, [stepping, photos.length]);
 
+  useEffect(() => {
+    if (wantedSide === side) return;
+    const lead = stageRef.current;
+    let timer: number | undefined;
+    const cross = () => {
+      if (lead?.querySelector(":focus-within, :focus")) return;
+      setFading(true);
+      timer = window.setTimeout(() => {
+        setSide(wantedSide);
+        setFading(false);
+      }, 300);
+    };
+    // Out, across, back in; or, while typing, once focus leaves the column.
+    const onFocusOut = () => window.setTimeout(cross, 0);
+    lead?.addEventListener("focusout", onFocusOut);
+    const start = window.setTimeout(cross, 0);
+    return () => {
+      lead?.removeEventListener("focusout", onFocusOut);
+      window.clearTimeout(start);
+      window.clearTimeout(timer);
+    };
+  }, [wantedSide, side]);
+
   const hover = (on: boolean) => {
     hoverRef.current = on;
     syncRef.current();
@@ -255,7 +284,19 @@ export default function HeroCarousel({
       </div>
       <RememberPhoto src={photos[shown].src} />
 
-      {children}
+      {/* The side fade behind the headline column, crossing over with it. */}
+      {(["left", "right"] as const).map((s) => (
+        <div
+          key={s}
+          aria-hidden="true"
+          className={`${styles.scrimSide} ${s === "left" ? styles.scrimLeft : styles.scrimRight}`}
+          data-on={side === s ? "" : undefined}
+          style={{ "--side-fade": `${fadeMs}ms` } as CSSProperties}
+        />
+      ))}
+      <div ref={stageRef} className={styles.stage} data-text-side={side} data-fading={fading ? "" : undefined}>
+        {children}
+      </div>
 
       <div className={styles.bottom}>
         {/* The card crossfades with its photo: the old one fades out in the first half, the new one in over the second. */}

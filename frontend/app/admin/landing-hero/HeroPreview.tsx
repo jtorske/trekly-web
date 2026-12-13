@@ -19,6 +19,7 @@ export default function HeroPreview({
   viewport,
   scrimBackground,
   variant,
+  side = "left",
   winter,
 }: {
   photo: LandingPhoto;
@@ -26,6 +27,8 @@ export default function HeroPreview({
   /** The landing page's shade at this size, as the page draws it (lib/heroContrast). */
   scrimBackground: string;
   variant: "desktop" | "phone";
+  /** The headline's side (desktop). */
+  side?: "left" | "right";
   winter: boolean;
 }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -51,7 +54,7 @@ export default function HeroPreview({
         inert
       >
         <div
-          className={`${styles.previewHero} ${variant === "phone" ? styles.previewPhone : ""}`}
+          className={`${styles.previewHero} ${variant === "phone" ? styles.previewPhone : side === "right" ? styles.previewRight : ""}`}
           style={{ width: viewport.width, height: viewport.height, transform: `scale(${scale})` }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- a scaled mock, not a page image */}

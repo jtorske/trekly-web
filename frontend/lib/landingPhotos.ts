@@ -75,6 +75,8 @@ export interface LandingPhoto {
   sources?: HeroSources | null;
   /** The trail it shows, for the trail card; none for an unlinked photo. */
   trail?: HeroTrail | null;
+  /** The side the headline sits on (desktop): the photo's darker half. Left when unset. */
+  textSide?: "left" | "right";
 }
 
 export interface HeroSettings {
@@ -169,6 +171,8 @@ export interface ApiHeroImage {
   } | null;
   /** The linked trail (GET /api/landing-hero); null when none, or it was retired. */
   trail?: HeroTrail | null;
+  /** "left" (default) or "right". */
+  text_side?: string;
 }
 
 export interface ApiHeroSettings {
@@ -223,6 +227,7 @@ export function photoFromApi(image: ApiHeroImage): LandingPhoto {
     },
     sources: sourcesFromApi(image.sources),
     trail: image.trail?.slug && image.trail.name ? image.trail : null,
+    textSide: image.text_side === "right" ? "right" : "left",
   };
 }
 
